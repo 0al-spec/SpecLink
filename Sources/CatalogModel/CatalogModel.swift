@@ -102,7 +102,7 @@ public struct Catalog: Equatable, Sendable {
     }
 
     public static func read(_ data: Data) throws -> Self {
-        let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+        let snapshot = try CheckedJSON.decode(Snapshot.self, from: data)
         let value = Catalog(snapshot: snapshot, digest: sha256(data))
         try value.validate()
         return value
@@ -123,6 +123,9 @@ public struct Catalog: Equatable, Sendable {
         guard anchor.language == "swift", [anchor.repository, anchor.revision, anchor.module,
               anchor.path, anchor.symbol].allSatisfy({ !$0.isEmpty }) else {
             throw Problem("Expected a complete Swift source anchor.")
+        }
+        guard RepositoryPath.isCanonical(anchor.path) else {
+            throw Problem("Expected a canonical repository-relative Swift anchor path.")
         }
         let names = sites.map(\.name) + obligations.map(\.name)
         let codes = sites.map(\.code) + obligations.map(\.code)
@@ -157,15 +160,15 @@ public struct Catalog: Equatable, Sendable {
     private func dependencies(for site: Site) -> String {
         // read(_:) has already validated that every requirement resolves to a unique port.
         let fields = site.requires.map { key in ports.first { $0.capability == key }! }
-        let parameters = fields.map { "`\($0.name)`: any \($0.interface)" }.joined(separator: ", ")
+        let parameters = fields.map { "`\($0.name)`: any `\($0.interface)`" }.joined(separator: ", ")
         var lines = ["    public protocol \(site.sourceType) {"]
         for port in fields {
-            lines.append("        var `\(port.name)`: any \(port.interface) { get }")
+            lines.append("        var `\(port.name)`: any `\(port.interface)` { get }")
         }
         lines.append("    }")
         lines.append("    public struct \(site.dependencyType): Sendable {")
         for port in fields {
-            lines.append("        public let `\(port.name)`: any \(port.interface)")
+            lines.append("        public let `\(port.name)`: any `\(port.interface)`")
         }
         lines.append("        public init(\(parameters)) {")
         for port in fields {
@@ -182,7 +185,7 @@ public struct Catalog: Equatable, Sendable {
     }
 
     public var generatedSource: String {
-        let header = "// Generated from Catalog.json. Do not edit.\nimport SpecLink\npublic enum \(namespace) {"
+        let header = "// Generated from Catalog.json. Do not edit.\nimport SpecLink\npublic enum `\(namespace)` {"
         let declarations = sites.map { "    public static let \u{60}\($0.name)\u{60} = SpecSite(code: \($0.code), catalogDigest: \"\(digest)\")" }
         let tests = obligations.map { "    public static let \u{60}\($0.name)\u{60} = TestObligation(code: \($0.code), catalogDigest: \"\(digest)\")" }
         return ([header] + declarations + tests + sites.map(dependencies) + ["}", ""]).joined(separator: "\n")

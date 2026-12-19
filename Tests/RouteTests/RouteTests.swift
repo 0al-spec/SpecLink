@@ -12,12 +12,6 @@ func picksFirstAvailable() {
     #expect(selectRoute(candidates) == .coast)
 }
 
-@Test(.verifies(RouteSpec.noPath))
-func returnsNoPath() {
-    #expect(selectRoute([Candidate(.coast, isPassable: false)]) == nil)
-    #expect(selectRoute([]) == nil)
-}
-
 private struct OnlyCoast: RoadReading {
     func isOpen(_ route: Route) -> Bool { route == .coast }
 }

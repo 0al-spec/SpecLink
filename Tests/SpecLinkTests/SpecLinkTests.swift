@@ -52,6 +52,10 @@ func nestedScopesDoNotLeak() {
     _ = increment(3)
     #expect(sink.hits.map(\.operation) == [10, 11, 10])
     #expect(sink.hits.allSatisfy { $0.site == Keys.entry })
+    let declaration = sink.hits.first?.source
+    #expect(declaration?.path.hasSuffix("Tests/SpecLinkTests/SpecLinkTests.swift") == true)
+    #expect((declaration?.line ?? 0) > 0 && (declaration?.column ?? 0) > 0)
+    #expect(sink.hits.allSatisfy { $0.source == declaration })
 }
 
 @Test

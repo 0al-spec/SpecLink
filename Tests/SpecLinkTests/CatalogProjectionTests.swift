@@ -65,7 +65,7 @@ func regeneratePinnedSnapshot() throws {
     let model = try Catalog.read(projected)
     #expect(model.passport.digest == Catalog.sha256(input.passport))
     #expect(model.generatedSource.contains(Catalog.sha256(projected)))
-    #expect(model.generatedSource.contains("any RoadReading"))
+    #expect(model.generatedSource.contains("any `RoadReading`"))
     #expect(model.sites[0].binding == "selection-binding")
     #expect(model.sites[0].probe == "demo.route.entry")
     #expect(model.sites[0].anchor.symbol == "RouteSelector.callAsFunction")
@@ -92,7 +92,7 @@ func rejectDriftAtBothVerificationBoundaries(_ key: String) throws {
     // Even a newly recorded event under a changed catalog must match the actual passport.
     let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 28, code: 17)
-    let entry = #"{"operation":42,"site":17,"catalogDigest":"\#(model.digest)","event":"test","timeMS":1700000000000}"#
+    let entry = #"{"operation":42,"site":17,"catalogDigest":"\#(model.digest)","event":"test","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","line":28,"column":1}}"#
     let report = try LocalReport(catalog: model, links: [link], xunit: Data("<testsuites/>".utf8), entryLines: entry)
     #expect(throws: Catalog.Problem.self) {
         try PassportCheck.validate(report: report, catalog: model, passport: input.passport)
@@ -111,6 +111,59 @@ func enforceTheDeclaredSwiftAnchorEvenWithTheRightSiteCode() throws {
             try LocalReport(catalog: model, links: [wrong], xunit: Data("<testsuites/>".utf8))
         }
     }
+}
+
+@Test
+func rejectNoncanonicalAnchorPaths() throws {
+    let input = try Fixture()
+    let original = "Sources/RouteExample/RouteExample.swift"
+    for path in ["/tmp/RouteExample.swift", "../outside/RouteExample.swift", "./\(original)", "Sources//RouteExample.swift"] {
+        let passport = String(decoding: input.passport, as: UTF8.self).replacingOccurrences(of: original, with: path)
+        #expect(throws: Catalog.Problem.self) { try input.project(passport: Data(passport.utf8)) }
+    }
+}
+
+@Test
+func rejectAmbiguousJSONBeforeProjecting() throws {
+    let input = try Fixture()
+    let passport = String(decoding: input.passport, as: UTF8.self).replacingOccurrences(
+        of: #""path": "Sources/RouteExample/RouteExample.swift""#,
+        with: #""path": "Sources/Other.swift", "p\u0061th": "Sources/RouteExample/RouteExample.swift""#)
+    #expect(throws: Catalog.Problem.self) { try input.project(passport: Data(passport.utf8)) }
+    let mapping = String(decoding: input.mapping, as: UTF8.self).replacingOccurrences(
+        of: #""namespace": "RouteSpec""#, with: #""namespace": "OtherSpec", "namespace": "RouteSpec""#)
+    #expect(throws: Catalog.Problem.self) { try input.project(mapping: Data(mapping.utf8)) }
+    let catalog = String(decoding: input.catalog, as: UTF8.self).replacingOccurrences(
+        of: #""mode" : "pinned""#, with: #""mode": "other", "mode" : "pinned""#)
+    #expect(throws: Catalog.Problem.self) { try Catalog.read(Data(catalog.utf8)) }
+}
+
+@Test
+func interpretOnlyTheSelectedContractLocatorAndBinding() throws {
+    let input = try Fixture()
+    let passport = try edit(input.passport) { object in
+        var spec = try #require(object["spec"] as? Object)
+        var references = try #require(spec["contract_refs"] as? [Object])
+        references.append(["id": "provider-constraint", "relation": "constrained_by", "provider": "adr",
+                           "locator": ["workspace": ["name": "design"]]])
+        spec["contract_refs"] = references
+        var intent = try #require(spec["intent"] as? Object)
+        var criteria = try #require(intent["acceptance_criteria"] as? [Object])
+        criteria.append(["id": "local-only", "text": "An independent local criterion"])
+        intent["acceptance_criteria"] = criteria
+        spec["intent"] = intent
+        var implementation = try #require(spec["implementation"] as? Object)
+        var bindings = try #require(implementation["bindings"] as? [Object])
+        bindings.append(["id": "local-binding", "acceptance_criteria_ids": ["local-only"],
+                         "element_ids": ["candidate-selection"]])
+        implementation["bindings"] = bindings
+        spec["implementation"] = implementation
+        object["spec"] = spec
+    }
+    let projected = try Catalog.read(input.project(passport: passport))
+    #expect(projected.contract.reference == "route-contract")
+    #expect(projected.sites[0].binding == "selection-binding")
+    #expect(projected.sites[0].criteria == ["deterministic-selection"])
 }
 
 @Test

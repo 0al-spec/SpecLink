@@ -20,9 +20,11 @@ jobs:
           persist-credentials: false
       - name: Prepare pinned packages
         run: sh Tools/prepare.sh
+      - name: Reject stale dependency preparation
+        run: sh Tools/check-preparation.sh
       - name: Verify snapshot, tests and local observation
-        run: sh Tools/check.sh
+        run: sh Tools/check.sh --expect-fixture full
       - name: Filter one test and retain evidence gaps
-        run: sh Tools/check.sh --filter picksFirstAvailable
+        run: sh Tools/check.sh --expect-fixture filtered --filter picksFirstAvailable
       - name: Check compile-time dependency boundaries
         run: sh Tools/check-injection.sh

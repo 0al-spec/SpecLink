@@ -27,10 +27,24 @@ public macro Implements(_ site: SpecSite) =
 public macro SpecScope(_ site: SpecSite) =
     #externalMacro(module: "SpecLinkMacros", type: "ScopeMacro")
 
+/// Physical Swift declaration coordinates supplied by the body macro. The host
+/// normalizes the path against its repository before joining the observation.
+public struct ProbeSource: Codable, Hashable, Sendable {
+    public let path: String
+    public let line, column: Int
+
+    public init(path: String, line: Int, column: Int) {
+        self.path = path
+        self.line = line
+        self.column = column
+    }
+}
+
 /// This is a local observation. No domain arguments, result values or free text.
 public struct ProbeHit: Equatable, Sendable {
     public let operation: UInt64
     public let site: SpecSite
+    public let source: ProbeSource?
 }
 
 public protocol ProbeSink: Sendable {
@@ -62,9 +76,9 @@ public enum SpecRuntime {
     }
 
     /// Entry point for code emitted by the macro.
-    public static func enter(_ site: SpecSite) {
+    public static func enter(_ site: SpecSite, source: ProbeSource? = nil) {
         guard let context = active else { return }
-        context.sink.offer(ProbeHit(operation: context.id, site: site))
+        context.sink.offer(ProbeHit(operation: context.id, site: site, source: source))
     }
 }
 

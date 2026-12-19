@@ -19,7 +19,7 @@ public enum PassportCheck {
               report.entries.count == 1, let hit = report.entries.first,
               hit.site == site.code, hit.reference == "\(catalog.namespace).\(site.name)",
               report.links.filter({ $0.kind == "scope" && $0.reference == hit.reference &&
-                  $0.code == site.code }).count == 1,
+                  $0.code == site.code && $0.source == hit.source }).count == 1,
               site.element == hit.element, site.probe == hit.probe, site.criteria == hit.criteria,
               let eventID = hit.event, !eventID.isEmpty, let time = hit.timeMS else {
             throw Catalog.Problem("Expected one timestamped hit and the pinned local passport")

@@ -5,7 +5,7 @@ import Yams
 /// An explicit refresh reads external sources. Ordinary plugin builds read the snapshot only.
 public enum CatalogProjection {
     public static func generate(workspace: URL, passport: Data, mapping: Data) throws -> Data {
-        let names = try JSONDecoder().decode(Catalog.Mapping.self, from: mapping)
+        let names = try CheckedJSON.decode(Catalog.Mapping.self, from: mapping)
         let source = try PassportBinding(passport, element: names.element, criterion: names.criterion)
         let root = workspace.standardizedFileURL.resolvingSymlinksInPath()
         func read(_ relative: String) throws -> Data {

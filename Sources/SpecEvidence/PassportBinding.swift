@@ -10,6 +10,7 @@ struct PassportBinding {
     let anchor: Catalog.Anchor
 
     init(_ bytes: Data, element: String, criterion: String) throws {
+        try CheckedJSON.validateUniqueMembers(bytes)
         let issues = try PassportValidator().validate(bytes)
         if let problem = issues.first {
             throw Catalog.Problem("passport.\(problem.code): \(problem.message)")
@@ -23,14 +24,15 @@ struct PassportBinding {
         let match = try one(spec.implementation.bindings.filter {
             $0.element_ids.contains(element) && $0.acceptance_criteria_ids.contains(criterion)
         }, "binding for element \(element) and criterion \(criterion)")
+        let contractIDs = match.contract_ref_ids ?? []
         let reference = try one(spec.contract_refs.filter {
-            match.contract_ref_ids.contains($0.id) && $0.provider == "specgraph" && $0.relation == "implements"
+            contractIDs.contains($0.id) && $0.provider == "specgraph" && $0.relation == "implements"
         }, "specgraph contract for binding \(match.id)")
         let observation = try one(spec.evidence.probes.filter {
             $0.event == "fp.feature.code_path.executed" && $0.element_ids?.contains(element) == true
         }, "code-path probe for element \(element)")
 
-        let locator = reference.locator
+        let locator = try Document.locator(for: reference.id, in: bytes)
         guard let workspace = locator.workspace, let node = locator.node_id,
               let scenario = locator.scenario_id, let revision = locator.spec_sha256,
               let file = locator.node_file, locator.review_state == "reviewed" else {
@@ -79,11 +81,11 @@ private struct Document: Decodable {
     }
     struct Reference: Decodable {
         let id, relation, provider: String
-        let locator: Locator
     }
     struct Binding: Decodable {
         let id: String
-        let contract_ref_ids, element_ids, acceptance_criteria_ids: [String]
+        let contract_ref_ids: [String]?
+        let element_ids, acceptance_criteria_ids: [String]
     }
     struct Probe: Decodable {
         let id, event: String
@@ -105,4 +107,19 @@ private struct Document: Decodable {
     }
     let metadata: Metadata
     let spec: Spec
+
+    // Other providers own their opaque locator formats. Interpret only the
+    // selected SpecGraph locator, after the passport's IDs have been validated.
+    static func locator(for id: String, in bytes: Data) throws -> Locator {
+        guard let root = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              let spec = root["spec"] as? [String: Any],
+              let references = spec["contract_refs"] as? [[String: Any]] else {
+            throw Catalog.Problem("Missing passport contract references")
+        }
+        let reference = try one(references.filter { $0["id"] as? String == id }, "contract reference \(id)")
+        guard let locator = reference["locator"] as? [String: Any] else {
+            throw Catalog.Problem("Missing locator for contract reference \(id)")
+        }
+        return try JSONDecoder().decode(Locator.self, from: JSONSerialization.data(withJSONObject: locator))
+    }
 }

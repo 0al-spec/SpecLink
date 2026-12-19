@@ -37,7 +37,7 @@ let package = Package(
         .target(name: "SpecTesting", dependencies: ["SpecLink"]),
         .target(name: "CatalogModel", dependencies: [.product(name: "Crypto", package: "swift-crypto")]),
         .target(name: "SpecEvidence", dependencies: [
-            "CatalogModel", "FeaturePassport", "Yams"
+            "CatalogModel", "FeaturePassport", "Yams", "SpecLink"
         ]),
         .executableTarget(name: "SpecCatalog", dependencies: ["CatalogModel", "SpecEvidence"]),
         .executableTarget(name: "CatalogGenerator", dependencies: ["CatalogModel"]),

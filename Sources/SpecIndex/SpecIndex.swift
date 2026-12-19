@@ -20,43 +20,65 @@ final class Index: SyntaxVisitor {
         super.init(viewMode: .sourceAccurate)
     }
 
+    private func identifierName(_ token: TokenSyntax) -> String {
+        let text = token.text
+        return text.hasPrefix("`") && text.hasSuffix("`") ? String(text.dropFirst().dropLast()) : text
+    }
+
+    private func referenceName(_ expression: ExprSyntax?) -> String? {
+        guard let ref = expression?.as(MemberAccessExprSyntax.self),
+              let base = ref.base?.as(DeclReferenceExprSyntax.self),
+              identifierName(base.baseName) == catalog.namespace,
+              ref.declName.argumentNames == nil else { return nil }
+        return identifierName(ref.declName.baseName)
+    }
+
+    private func attributeName(_ attribute: AttributeSyntax) -> String {
+        if let qualified = attribute.attributeName.as(MemberTypeSyntax.self),
+           let module = qualified.baseType.as(IdentifierTypeSyntax.self) {
+            let owner = identifierName(module.name)
+            let name = identifierName(qualified.name)
+            if owner == "SpecLink" && ["SpecObject", "SpecScope", "Implements"].contains(name) ||
+                owner == "Testing" && name == "Test" { return name }
+        }
+        return attribute.attributeName.trimmedDescription
+    }
+
     override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
         for element in node.attributes {
             guard let attribute = element.as(AttributeSyntax.self),
-                  attribute.attributeName.trimmedDescription == "SpecObject" else { continue }
+                  attributeName(attribute) == "SpecObject" else { continue }
             let line = locations.location(for: attribute.positionAfterSkippingLeadingTrivia).line
             let calls = node.memberBlock.members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }
                 .filter { $0.name.text == "callAsFunction" }
             guard node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true,
                   calls.count == 1, let call = calls.first,
                   case .argumentList(let args) = attribute.arguments, args.count == 1,
-                  let ref = args.first?.expression.as(MemberAccessExprSyntax.self),
-                  ref.base?.trimmedDescription == catalog.namespace,
-                  let site = catalog.sites.first(where: { $0.name == ref.declName.baseName.text }) else {
+                  let name = referenceName(args.first?.expression),
+                  let site = catalog.sites.first(where: { $0.name == name }) else {
                 problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
                 continue
             }
-            let callLine = locations.location(for: call.funcKeyword.positionAfterSkippingLeadingTrivia).line
+            let location = locations.location(for: call.funcKeyword.positionAfterSkippingLeadingTrivia)
             links.append(Link(kind: "scope", reference: "\(catalog.namespace).\(site.name)",
-                              symbol: "\(node.name.text).callAsFunction",
-                              path: file, line: callLine, code: site.code))
+                              symbol: "\(identifierName(node.name)).callAsFunction",
+                              path: file, line: location.line, column: location.column, code: site.code))
         }
         return .visitChildren
     }
 
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
-        let line = locations.location(for: node.positionAfterSkippingLeadingTrivia).line
+        let location = locations.location(for: node.funcKeyword.positionAfterSkippingLeadingTrivia)
+        let line = location.line
         func link(_ kind: String, _ expression: ExprSyntax?) {
             guard node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true else {
                 problems.append("\(file):\(line) only top-level functions are supported")
                 return
             }
-            guard let ref = expression?.as(MemberAccessExprSyntax.self),
-                  ref.base?.trimmedDescription == catalog.namespace else {
+            guard let name = referenceName(expression) else {
                 problems.append("\(file):\(line) expected a direct catalog reference")
                 return
             }
-            let name = ref.declName.baseName.text
             let id = kind == "verifies" ? catalog.obligations.first { $0.name == name }?.code
                                        : catalog.sites.first { $0.name == name }?.code
             guard let code = id else {
@@ -64,12 +86,13 @@ final class Index: SyntaxVisitor {
                 return
             }
             links.append(Link(kind: kind, reference: "\(catalog.namespace).\(name)",
-                              symbol: node.name.text, path: file, line: line, code: code))
+                              symbol: identifierName(node.name), path: file, line: line,
+                              column: location.column, code: code))
         }
         for element in node.attributes {
             guard let attribute = element.as(AttributeSyntax.self),
                   case .argumentList(let arguments) = attribute.arguments else { continue }
-            switch attribute.attributeName.trimmedDescription {
+            switch attributeName(attribute) {
             case "SpecScope": link("scope", arguments.first?.expression)
             case "Implements": link("implements", arguments.first?.expression)
             case "Test":
@@ -104,7 +127,7 @@ struct SpecIndex {
                 try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
             }
             let catalog = try Catalog.read(read(2))
-            let report = try JSONDecoder().decode(LocalReport.self, from: read(3))
+            let report = try CheckedJSON.decode(LocalReport.self, from: read(3))
             let matched = try PassportCheck.validate(report: report, catalog: catalog, passport: read(4))
             try matched.observation.write(to: URL(fileURLWithPath: arguments[5]), options: .atomic)
             print(String(decoding: try encoder.encode(matched.evaluation), as: UTF8.self))
@@ -113,10 +136,23 @@ struct SpecIndex {
         }
         if arguments.count == 4, arguments[1] == "--find" {
             let data = try Data(contentsOf: URL(fileURLWithPath: arguments[2]))
-            let report = try JSONDecoder().decode(LocalReport.self, from: data)
+            let report = try CheckedJSON.decode(LocalReport.self, from: data)
             print(String(decoding: try encoder.encode(report.select(arguments[3])), as: UTF8.self))
             return
         }
+        if arguments.count == 5, arguments[1] == "--expect-fixture",
+           let expectation = RouteFixtureExpectation(rawValue: arguments[2]) {
+            let report = try CheckedJSON.decode(LocalReport.self, from: Data(contentsOf: URL(fileURLWithPath: arguments[3])))
+            try expectation.verify(report, xunit: Data(contentsOf: URL(fileURLWithPath: arguments[4])))
+            print("Verified \(expectation.rawValue) fixture findings")
+            return
+        }
+        var repository = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
+        if arguments.count >= 3, arguments[1] == "--root" {
+            repository = URL(fileURLWithPath: arguments[2], isDirectory: true)
+            arguments.removeSubrange(1...2)
+        }
+        repository = repository.standardizedFileURL.resolvingSymlinksInPath()
         var xml: Data?
         if arguments.count >= 3, arguments[1] == "--xunit" {
             xml = try Data(contentsOf: URL(fileURLWithPath: arguments[2]))
@@ -127,11 +163,21 @@ struct SpecIndex {
             hits = try String(contentsOfFile: arguments[2], encoding: .utf8)
             arguments.removeSubrange(1...2)
         }
-        guard arguments.count >= 3 else { throw Catalog.Problem("Usage: spec-index [--xunit results.xml [--entries hits.jsonl]] Catalog.json file.swift ...") }
+        var packageFiles: [String]?
+        if arguments.count >= 3, arguments[1] == "--package-description" {
+            let description = try Data(contentsOf: URL(fileURLWithPath: arguments[2]))
+            packageFiles = try PackageSources.routeFixture(description, repository: repository)
+            arguments.removeSubrange(1...2)
+        }
+        guard packageFiles == nil ? arguments.count >= 3 : arguments.count == 2 else {
+            throw Catalog.Problem("Usage: spec-index [--root repository] [--xunit results.xml [--entries hits.jsonl]] [--package-description file.json] Catalog.json [file.swift ...]")
+        }
         let catalog = try Catalog.read(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
         var links: [Link] = []
-        for file in arguments.dropFirst(2) {
-            let source = try String(contentsOfFile: file, encoding: .utf8)
+        let files = try (packageFiles ?? Array(arguments.dropFirst(2))).map { try RepositoryPath.relative($0, to: repository) }
+        guard Set(files).count == files.count else { throw Catalog.Problem("Duplicate indexed source paths") }
+        for file in files {
+            let source = try String(contentsOf: repository.appendingPathComponent(file), encoding: .utf8)
             let tree = Parser.parse(source: source)
             guard !tree.hasError else { throw Catalog.Problem("Syntax error in \(file)") }
             let index = Index(catalog: catalog, file: file, tree: tree)
@@ -140,7 +186,8 @@ struct SpecIndex {
             links += index.links
         }
         if let xml {
-            let report = try LocalReport(catalog: catalog, links: links, xunit: xml, entryLines: hits)
+            let report = try LocalReport(catalog: catalog, links: links, xunit: xml, entryLines: hits,
+                                         repository: repository)
             print(String(decoding: try encoder.encode(report), as: UTF8.self))
         } else {
             try validateSourceLinks(links, catalog: catalog)

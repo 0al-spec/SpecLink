@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+sh Tools/prepare.sh --verify
 sdk="swift-6.4.4-RELEASE_wasm"
 swift build --swift-sdk "$sdk" --product route-demo --disable-experimental-prebuilts -j 4 "$@"
 bin="$(swift build --swift-sdk "$sdk" --show-bin-path)"

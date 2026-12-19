@@ -3,31 +3,39 @@ import Foundation
 import FoundationXML
 #endif
 import CatalogModel
+import SpecLink
 
 public struct Link: Codable, Sendable {
     public let kind, reference, symbol, path: String
-    public let line: Int
+    public let line, column: Int
     public let code: UInt32
-    public init(kind: String, reference: String, symbol: String, path: String, line: Int, code: UInt32) {
+    public init(kind: String, reference: String, symbol: String, path: String,
+                line: Int, column: Int = 1, code: UInt32) {
         self.kind = kind
         self.reference = reference
         self.symbol = symbol
         self.path = path
         self.line = line
+        self.column = column
         self.code = code
     }
+
+    var source: ProbeSource { .init(path: path, line: line, column: column) }
 }
 
 /// Compare the repository-relative Swift path and syntactic symbol only.
 /// The revision is a passport declaration until resolved against a checkout.
 public func validateSourceLinks(_ links: [Link], catalog: Catalog) throws {
     let site = catalog.sites[0]
-    for link in links where link.kind == "scope" || link.kind == "implements" {
+    let implementation = links.filter { $0.kind == "scope" || $0.kind == "implements" }
+    for link in implementation {
         guard link.code == site.code, link.reference == "\(catalog.namespace).\(site.name)",
-              link.path == site.anchor.path, link.symbol == site.anchor.symbol else {
+              link.path == site.anchor.path, link.symbol == site.anchor.symbol,
+              link.line > 0, link.column > 0 else {
             throw Catalog.Problem("site.anchor mismatch at \(link.path):\(link.line) \(link.symbol)")
         }
     }
+    guard implementation.count <= 1 else { throw Catalog.Problem("Ambiguous Swift source binding") }
 }
 
 public enum CheckState: String, Codable, Sendable {
@@ -49,6 +57,7 @@ public struct LocalEntry: Codable, Sendable {
     public let timeMS: Int64?
     public let reference, element, probe: String
     public let criteria: [String]
+    public let source: ProbeSource
 }
 
 public struct ReportIdentity: Codable, Equatable, Sendable {
@@ -83,28 +92,36 @@ public struct LocalReport: Codable, Sendable {
 
     public let entries: [LocalEntry]
 
-    public init(catalog: Catalog, links: [Link], xunit: Data, entryLines: String = "") throws {
+    public init(catalog: Catalog, links: [Link], xunit: Data, entryLines: String = "",
+                repository: URL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)) throws {
         struct RawHit: Decodable {
             let operation: UInt64
             let site: UInt32
             let catalogDigest: String?
             let event: String?
             let timeMS: Int64?
+            let source: ProbeSource?
         }
         try validateSourceLinks(links, catalog: catalog)
         entries = try entryLines.split(separator: "\n").map { line in
-            let hit = try JSONDecoder().decode(RawHit.self, from: Data(line.utf8))
+            let hit = try CheckedJSON.decode(RawHit.self, from: Data(line.utf8))
             guard hit.catalogDigest == catalog.digest else {
                 throw Catalog.Problem("entry.catalogDigest missing or stale")
             }
             guard let site = catalog.sites.first(where: { $0.code == hit.site }),
-                  links.filter({ $0.kind == "scope" && $0.code == hit.site &&
-                      $0.reference == "\(catalog.namespace).\(site.name)" }).count == 1 else {
+                  let scope = links.first(where: { $0.kind == "scope" && $0.code == hit.site &&
+                      $0.reference == "\(catalog.namespace).\(site.name)" }) else {
                 throw Catalog.Problem("Unmapped or ambiguous local probe site")
+            }
+            guard let emitted = hit.source else { throw Catalog.Problem("entry.source missing") }
+            let source = try ProbeSource(path: RepositoryPath.relative(emitted.path, to: repository),
+                                         line: emitted.line, column: emitted.column)
+            guard source == scope.source else {
+                throw Catalog.Problem("entry.source does not identify the indexed Swift declaration")
             }
             return LocalEntry(operation: hit.operation, site: hit.site, event: hit.event, timeMS: hit.timeMS,
                               reference: "\(catalog.namespace).\(site.name)",
-                              element: site.element, probe: site.probe, criteria: site.criteria)
+                              element: site.element, probe: site.probe, criteria: site.criteria, source: source)
         }
         mode = "local_pinned"
         identity = ReportIdentity(catalog)
@@ -152,40 +169,78 @@ public struct LocalReport: Codable, Sendable {
     }
 }
 
+/// The CI demonstration exercises two different test selections. Its expected
+/// gaps remain visible in a successful report; a missing filtered test is an
+/// error in that specific demonstration.
+public enum RouteFixtureExpectation: String, Sendable {
+    case full, filtered
+
+    public func verify(_ report: LocalReport, xunit: Data) throws {
+        let expected: [String: CheckState] = [
+            "RouteSpec.firstAvailable": .passed,
+            "RouteSpec.noPath": self == .full ? .passed : .noResult,
+            "RouteSpec.unchangedWorld": .missingBinding
+        ]
+        guard report.findings.count == expected.count,
+              Set(report.findings.map(\.obligation)) == Set(expected.keys),
+              report.findings.allSatisfy({ expected[$0.obligation] == $0.status }) else {
+            throw Catalog.Problem("Unexpected \(rawValue) fixture findings")
+        }
+        if self == .filtered {
+            let cases = try XUnitReader.read(xunit)
+            guard cases == ["RouteTests.picksFirstAvailable()": [.passed]] else {
+                throw Catalog.Problem("Expected exactly the passing picksFirstAvailable() test")
+            }
+        }
+    }
+}
+
 // Intentionally limited to trusted local XML generated by swift test in this run.
 private final class XUnitReader: NSObject, XMLParserDelegate {
     private var key: String?
     private var status: CheckState = .passed
     private var cases: [String: [CheckState]] = [:]
     private var invalid = false
+    private var elements: [String] = []
+    private var sawRoot = false
 
     static func read(_ bytes: Data) throws -> [String: [CheckState]] {
         let reader = XUnitReader()
         let parser = XMLParser(data: bytes)
         parser.shouldResolveExternalEntities = false
         parser.delegate = reader
-        guard parser.parse(), !reader.invalid else { throw Catalog.Problem("Invalid local xUnit report") }
+        guard parser.parse(), !reader.invalid, reader.sawRoot, reader.elements.isEmpty else {
+            throw Catalog.Problem("Invalid local xUnit report")
+        }
         return reader.cases
     }
 
     func parser(_ parser: XMLParser, didStartElement elementName: String,
                 namespaceURI: String?, qualifiedName: String?, attributes a: [String: String]) {
-        switch elementName {
-        case "testcase":
+        let parent = elements.last
+        elements.append(elementName)
+        switch (parent, elementName) {
+        case (nil, "testsuites"), (nil, "testsuite"):
+            if sawRoot { invalid = true }
+            sawRoot = true
+        case ("testsuites", "testsuite"), ("testsuite", "testsuite"):
+            break
+        case ("testsuite", "testcase"):
             guard key == nil, let suite = a["classname"], let test = a["name"] else {
                 invalid = true
                 return
             }
             key = suite + "." + test
             status = .passed
-        case "error", "failure": status = .failed
-        case "skipped": if status != .failed { status = .skipped }
-        default: if key != nil { invalid = true }
+        case ("testcase", "error"), ("testcase", "failure"): status = .failed
+        case ("testcase", "skipped"): if status != .failed { status = .skipped }
+        default: invalid = true
         }
     }
 
     func parser(_ parser: XMLParser, didEndElement elementName: String,
                 namespaceURI: String?, qualifiedName: String?) {
+        guard elements.popLast() == elementName else { invalid = true; return }
         if elementName == "testcase", let key {
             cases[key, default: []].append(status)
             self.key = nil

@@ -7,12 +7,27 @@ import SpecificationCore
 
 // Single-threaded demonstration only. A production sink would enqueue a small record.
 private struct DemoSink: ProbeSink {
+    private struct Entry: Encodable {
+        let operation: UInt64
+        let site: UInt32
+        let catalogDigest, event: String
+        let timeMS: Int64
+        let source: ProbeSource?
+    }
+
     let entriesOnly: Bool
     func offer(_ hit: ProbeHit) {
         if entriesOnly {
             let time = Int64(Date().timeIntervalSince1970 * 1_000)
             let id = UUID().uuidString
-            print(#"{"operation":\#(hit.operation),"site":\#(hit.site.code),"catalogDigest":"\#(hit.site.catalogDigest)","event": "\#(id)","timeMS":\#(time)}"#)
+            let entry = Entry(operation: hit.operation, site: hit.site.code,
+                              catalogDigest: hit.site.catalogDigest, event: id, timeMS: time,
+                              source: hit.source)
+            do {
+                print(String(decoding: try JSONEncoder().encode(entry), as: UTF8.self))
+            } catch {
+                preconditionFailure("Could not encode the local entry: \(error)")
+            }
             return
         }
         print("local entry operation=\(hit.operation) site=\(hit.site.code)")

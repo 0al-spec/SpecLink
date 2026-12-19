@@ -20,6 +20,11 @@ private func siteReference(_ attribute: AttributeSyntax) throws -> ExprSyntax {
     return expression.trimmed
 }
 
+private func identifierName(_ token: TokenSyntax) -> String {
+    let text = token.text
+    return text.hasPrefix("`") && text.hasSuffix("`") ? String(text.dropFirst().dropLast()) : text
+}
+
 struct ImplementsMacro: PeerMacro {
     static func expansion(
         of node: AttributeSyntax, providingPeersOf declaration: some DeclSyntaxProtocol,
@@ -44,8 +49,14 @@ struct ScopeMacro: BodyMacro {
             throw Problem("@SpecScope requires a function body.")
         }
         let reference = try siteReference(node)
+        guard let location = context.location(of: function.funcKeyword, at: .afterLeadingTrivia,
+                                              filePathMode: .filePath) else {
+            throw Problem("@SpecScope requires a known Swift source declaration.")
+        }
         // Do not wrap the application code in a closure. Keep throws, isolation and defer in place.
-        let mark: CodeBlockItemSyntax = "SpecLink.SpecRuntime.enter(\(reference))"
+        let mark: CodeBlockItemSyntax = """
+            SpecLink.SpecRuntime.enter(\(reference), source: .init(path: \(location.file), line: \(location.line), column: \(location.column)))
+            """
         if function.signature.returnClause != nil, body.statements.count == 1,
            let item = body.statements.first, case .expr(let expression) = item.item {
             return [mark, "return \(expression)"]
@@ -79,7 +90,11 @@ struct ObjectMacro: MemberMacro, MemberAttributeMacro {
         for member in members {
             if let property = member.as(VariableDeclSyntax.self),
                !property.modifiers.contains(where: { $0.name.text == "static" }),
-               property.bindings.contains(where: { $0.accessorBlock == nil }) {
+               property.bindings.contains(where: { binding in
+                   guard let block = binding.accessorBlock else { return true }
+                   guard case .accessors(let accessors) = block.accessors else { return false }
+                   return accessors.contains { ["willSet", "didSet"].contains($0.accessorSpecifier.text) }
+               }) {
                 throw Problem("Declare dependencies in the catalog. Keep request data in callAsFunction parameters.")
             }
         }
@@ -87,7 +102,7 @@ struct ObjectMacro: MemberMacro, MemberAttributeMacro {
         guard let member = ref.as(MemberAccessExprSyntax.self), let base = member.base else {
             throw Problem("Expected a reference such as RouteSpec.selection.")
         }
-        let site = member.declName.baseName.text
+        let site = identifierName(member.declName.baseName)
         let stem = site.prefix(1).uppercased() + site.dropFirst()
         let typeName = stem + "Dependencies"
         let sourceName = stem + "Source"

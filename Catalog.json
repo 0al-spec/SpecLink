@@ -27,10 +27,10 @@
     }
   ],
   "passport" : {
-    "digest" : "sha256:03510988c39de6ec89874beb812b0b55926ba7241efab5c3c8e911605d560250",
+    "digest" : "sha256:38be3cb0bb0d7a155359c326007328a96cfceb4ec1ddfd4382f0b89124e702f3",
     "feature" : "feature.demo.route",
     "id" : "fp.demo.route",
-    "version" : "0.1.0"
+    "version" : "0.2.0"
   },
   "ports" : [
     {

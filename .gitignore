@@ -7,3 +7,10 @@ Tools/Web/*.wasm
 Dependencies
 LOCAL-HANDOFF.md
 .specgraph-workspace/runs/
+.prepare.*
+# Local run artifacts from previous experiments
+Examples/Full/
+Examples/Filtered/
+Examples/Tracing.xml
+Examples/MacroExpansion.txt
+Examples/SpecCatalog.generated.swift

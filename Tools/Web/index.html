@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpecLink · Проверка Wasm</title>
+<style>
+body { font: 16px/1.55 system-ui,sans-serif; color:#153732; max-width:44rem; margin:10vh auto; padding:1.25rem; background:#f4f7f5 }
+small { font:600 13px ui-monospace,monospace; color:#3a6660; letter-spacing:.1em }
+h1 { font-weight:640; line-height:1.1; letter-spacing:-.04em }
+pre { background:#153732; color:#dcf5e9; padding:1.4rem; border-radius:.8rem; font:14px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+</style>
+<small>SPECLINK / SWIFT WASM</small>
+<h1 id="state">Выполняется проверка…</h1>
+<p>Swift выбирает первый доступный маршрут. Макрос отдельно фиксирует вход в функцию. Строки ниже выводит локальный модуль WebAssembly.</p>
+<pre id="output" aria-live="polite"></pre>
+<p>Пример работает локально. События остаются в этой вкладке.</p>
+<script type="module">
+import { WASI, File, OpenFile, ConsoleStdout } from "./node_modules/@bjorn3/browser_wasi_shim/dist/index.js"
+const state = document.getElementById("state")
+const output = document.getElementById("output")
+const write = line => { output.textContent += line + "\n" }
+try {
+  const wasi = new WASI(["route-demo"], [], [new OpenFile(new File([])),
+    ConsoleStdout.lineBuffered(write), ConsoleStdout.lineBuffered(write)])
+  const module = await WebAssembly.compileStreaming(fetch("./route-demo.wasm"))
+  const instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi.wasiImport})
+  const exitCode = wasi.start(instance)
+  const ok = exitCode === 0 && [
+    "local entry operation=42 site=17\ndomain result=coast",
+    "local entry operation=42 site=17\ncore trace=unsatisfied,satisfied\ndomain result=coast"
+  ].includes(output.textContent.trim())
+  state.textContent = ok ? "Маршрут найден, вход записан" : "Проверка не прошла"
+  document.body.dataset.status = ok ? "ok" : "error"
+} catch (error) {
+  state.textContent = "Ошибка выполнения"
+  write(String(error))
+  document.body.dataset.status = "error"
+}
+</script>
+</html>

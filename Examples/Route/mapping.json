@@ -1,0 +1,14 @@
+{
+  "namespace": "RouteSpec",
+  "element": "candidate-selection",
+  "criterion": "deterministic-selection",
+  "site": {"name": "selection", "code": 17},
+  "obligations": [
+    {"name": "firstAvailable", "code": 31},
+    {"name": "noPath", "code": 32},
+    {"name": "unchangedWorld", "code": 33}
+  ],
+  "ports": [
+    {"capability": "roads.read", "name": "roads", "interface": "RoadReading"}
+  ]
+}

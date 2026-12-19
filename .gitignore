@@ -1,0 +1,16 @@
+.build/
+.swiftpm/
+.evidence
+Tools/Web/node_modules/
+Tools/Web/*.wasm
+.DS_Store
+Dependencies
+LOCAL-HANDOFF.md
+.specgraph-workspace/runs/
+.prepare.*
+# Local run artifacts from previous experiments
+Examples/Full/
+Examples/Filtered/
+Examples/Tracing.xml
+Examples/MacroExpansion.txt
+Examples/SpecCatalog.generated.swift

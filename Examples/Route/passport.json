@@ -1,0 +1,99 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.demo.route",
+    "feature_id": "feature.demo.route",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "fixture",
+    "title": "Route selection",
+    "owner": "route-demo"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Choose an open route using an ordered list of candidates.",
+      "acceptance_criteria": [
+        {
+          "id": "deterministic-selection",
+          "text": "Pick the first passable open route or no route, leaving the input untouched."
+        }
+      ]
+    },
+    "contract_refs": [
+      {
+        "id": "route-contract",
+        "relation": "implements",
+        "provider": "specgraph",
+        "locator": {
+          "workspace": "route-demo",
+          "node_id": "DEMO-SPEC-0001",
+          "scenario_id": "DEMO-ROUTE-001",
+          "review_state": "reviewed",
+          "node_file": "specs/nodes/DEMO-SPEC-0001.yaml",
+          "spec_sha256": "sha256:3ac2eca00e1f6aa0b36124ae80c7ff3e61d6096c3dbb83c425efc1a68bff83cf"
+        }
+      }
+    ],
+    "implementation": {
+      "repositories": [
+        {
+          "name": "route-demo"
+        }
+      ],
+      "elements": [
+        {
+          "id": "candidate-selection",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteExample",
+              "path": "Sources/RouteExample/RouteExample.swift",
+              "symbol": "RouteSelector.callAsFunction"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "selection-binding",
+          "contract_ref_ids": [
+            "route-contract"
+          ],
+          "acceptance_criteria_ids": [
+            "deterministic-selection"
+          ],
+          "element_ids": [
+            "candidate-selection"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L6",
+      "probes": [
+        {
+          "id": "demo.route.entry",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "candidate-selection"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

@@ -1,0 +1,193 @@
+import Crypto
+import Foundation
+
+/// The host builds a snapshot. Application targets import only its typed Swift projection.
+public struct Catalog: Equatable, Sendable {
+    public struct Port: Codable, Equatable, Sendable {
+        public let capability, name, interface: String
+    }
+    public struct Anchor: Codable, Equatable, Sendable {
+        public let repository, revision, language, module, path, symbol: String
+    }
+    public struct Site: Codable, Equatable, Sendable {
+        public let name, binding, element, probe: String
+        public let anchor: Anchor
+        public let code: UInt32
+        public let criteria: [String]
+        public let requires: [String]
+        var stem: String { name.prefix(1).uppercased() + name.dropFirst() }
+        var dependencyType: String { stem + "Dependencies" }
+        var sourceType: String { stem + "Source" }
+    }
+    public struct Obligation: Codable, Equatable, Sendable {
+        public let name, criterion: String
+        public let code: UInt32
+    }
+    public struct Problem: Error, CustomStringConvertible {
+        public let description: String
+        public init(_ description: String) { self.description = description }
+    }
+    public struct Contract: Codable, Equatable, Sendable {
+        public let provider, reference, workspace, node, scenario, revision: String
+        public init(reference: String, workspace: String, node: String, scenario: String, revision: String) {
+            self.provider = "specgraph"
+            self.reference = reference
+            self.workspace = workspace
+            self.node = node
+            self.scenario = scenario
+            self.revision = revision
+        }
+    }
+    public struct Passport: Codable, Equatable, Sendable {
+        public let id, feature, version, digest: String
+        public init(id: String, feature: String, version: String, digest: String) {
+            self.id = id
+            self.feature = feature
+            self.version = version
+            self.digest = digest
+        }
+    }
+    // Only read(_:) can create a usable catalog. Decoding an unchecked wire
+    // document must never bypass validation or lose the digest of its bytes.
+    private struct Snapshot: Codable, Equatable, Sendable {
+        let version: Int
+        let namespace, mode: String
+        let sites: [Site]
+        let ports: [Port]
+        let obligations: [Obligation]
+        let passport: Passport
+        let contract: Contract
+    }
+    private let snapshot: Snapshot
+    public let digest: String
+    public var version: Int { snapshot.version }
+    public var namespace: String { snapshot.namespace }
+    public var mode: String { snapshot.mode }
+    public var sites: [Site] { snapshot.sites }
+    public var ports: [Port] { snapshot.ports }
+    public var obligations: [Obligation] { snapshot.obligations }
+    public var passport: Passport { snapshot.passport }
+    public var contract: Contract { snapshot.contract }
+
+    public static func sha256(_ data: Data) -> String {
+        "sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    public struct Mapping: Decodable, Sendable {
+        public struct Key: Decodable, Sendable {
+            public let name: String
+            public let code: UInt32
+        }
+        public let namespace, element, criterion: String
+        public let site: Key
+        public let obligations: [Key]
+        public let ports: [Port]
+    }
+
+    public static func snapshot(mapping: Mapping, contract: Contract, passport: Passport,
+                                binding: String, probe: String, anchor: Anchor, requires: [String]) throws -> Data {
+        let site = Site(name: mapping.site.name, binding: binding, element: mapping.element, probe: probe,
+                        anchor: anchor, code: mapping.site.code, criteria: [mapping.criterion], requires: requires)
+        let obligations = mapping.obligations.map {
+            Obligation(name: $0.name, criterion: mapping.criterion, code: $0.code)
+        }
+        let value = Snapshot(version: 3, namespace: mapping.namespace, mode: "pinned",
+                            sites: [site], ports: mapping.ports.filter { requires.contains($0.capability) },
+                            obligations: obligations, passport: passport, contract: contract)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
+        let bytes = try encoder.encode(value) + Data([10])
+        _ = try read(bytes)
+        return bytes
+    }
+
+    public static func read(_ data: Data) throws -> Self {
+        let snapshot = try CheckedJSON.decode(Snapshot.self, from: data)
+        let value = Catalog(snapshot: snapshot, digest: sha256(data))
+        try value.validate()
+        return value
+    }
+
+    private func validate() throws {
+        guard version == 3, mode == "pinned", sites.count == 1, sites[0].criteria.count == 1 else {
+            throw Problem("Expected a pinned v3 catalog for one site and one criterion.")
+        }
+        guard contract.provider == "specgraph",
+              [contract.reference, contract.workspace, contract.node, contract.scenario,
+               passport.id, passport.feature, passport.version].allSatisfy({ !$0.isEmpty }),
+              [contract.revision, passport.digest].allSatisfy({ value in
+                  value.hasPrefix("sha256:") && value.utf8.count == 71 &&
+                  value.dropFirst(7).allSatisfy { $0.isASCII && $0.isHexDigit && !$0.isUppercase }
+              }) else { throw Problem("Invalid contract or passport identity.") }
+        let anchor = sites[0].anchor
+        guard anchor.language == "swift", [anchor.repository, anchor.revision, anchor.module,
+              anchor.path, anchor.symbol].allSatisfy({ !$0.isEmpty }) else {
+            throw Problem("Expected a complete Swift source anchor.")
+        }
+        guard RepositoryPath.isCanonical(anchor.path) else {
+            throw Problem("Expected a canonical repository-relative Swift anchor path.")
+        }
+        let names = sites.map(\.name) + obligations.map(\.name)
+        let codes = sites.map(\.code) + obligations.map(\.code)
+        func identifier(_ name: String) -> Bool {
+            guard let first = name.first, first.isLetter else { return false }
+            return name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
+        }
+        guard identifier(namespace), names.allSatisfy(identifier),
+              Set(names).count == names.count, Set(codes).count == codes.count,
+              !codes.contains(0) else {
+            throw Problem("Invalid or duplicate catalog identifier or code.")
+        }
+        let portIDs = Set(ports.map(\.capability))
+        let typeNames = sites.flatMap { [$0.dependencyType, $0.sourceType] }
+        guard portIDs.count == ports.count, !portIDs.contains(""),
+              Set(ports.map(\.name)).count == ports.count,
+              ports.allSatisfy({ identifier($0.name) && identifier($0.interface) }),
+              Set(typeNames).count == typeNames.count, Set(typeNames).isDisjoint(with: names),
+              sites.allSatisfy({ Set($0.requires).count == $0.requires.count &&
+                  Set($0.requires).isSubset(of: portIDs) }) else {
+            throw Problem("Missing, duplicate or invalid capability binding.")
+        }
+        let criteria = Set(sites.flatMap(\.criteria))
+        guard !sites.isEmpty, !obligations.isEmpty,
+              sites.allSatisfy({ !$0.binding.isEmpty && !$0.element.isEmpty &&
+                !$0.probe.isEmpty && !$0.criteria.isEmpty && !$0.criteria.contains("") }),
+              obligations.allSatisfy({ criteria.contains($0.criterion) }) else {
+            throw Problem("Missing site, probe, binding, or referenced criterion.")
+        }
+    }
+
+    private func dependencies(for site: Site) -> String {
+        // read(_:) has already validated that every requirement resolves to a unique port.
+        let fields = site.requires.map { key in ports.first { $0.capability == key }! }
+        let parameters = fields.map { "`\($0.name)`: any `\($0.interface)`" }.joined(separator: ", ")
+        var lines = ["    public protocol \(site.sourceType) {"]
+        for port in fields {
+            lines.append("        var `\(port.name)`: any `\(port.interface)` { get }")
+        }
+        lines.append("    }")
+        lines.append("    public struct \(site.dependencyType): Sendable {")
+        for port in fields {
+            lines.append("        public let `\(port.name)`: any `\(port.interface)`")
+        }
+        lines.append("        public init(\(parameters)) {")
+        for port in fields {
+            lines.append("            self.`\(port.name)` = `\(port.name)`")
+        }
+        lines.append("        }")
+        lines.append("        public init(from source: some \(site.sourceType)) {")
+        for port in fields {
+            lines.append("            self.`\(port.name)` = source.`\(port.name)`")
+        }
+        lines.append("        }")
+        lines.append("    }")
+        return lines.joined(separator: "\n")
+    }
+
+    public var generatedSource: String {
+        let header = "// Generated from Catalog.json. Do not edit.\nimport SpecLink\npublic enum `\(namespace)` {"
+        let declarations = sites.map { "    public static let \u{60}\($0.name)\u{60} = SpecSite(code: \($0.code), catalogDigest: \"\(digest)\")" }
+        let tests = obligations.map { "    public static let \u{60}\($0.name)\u{60} = TestObligation(code: \($0.code), catalogDigest: \"\(digest)\")" }
+        return ([header] + declarations + tests + sites.map(dependencies) + ["}", ""]).joined(separator: "\n")
+    }
+}

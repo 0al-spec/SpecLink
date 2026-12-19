@@ -1,0 +1,6 @@
+artifact_kind: specgraph_project_config
+schema_version: 1
+project_id: route-demo
+governance_profile: product_workspace
+workspace:
+  specs_root: specs/

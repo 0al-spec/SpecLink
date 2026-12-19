@@ -1,0 +1,18 @@
+id: DEMO-SPEC-0001
+kind: spec
+status: reviewed
+title: Choose the first available route
+created_at: '2026-12-10T00:00:00Z'
+updated_at: '2026-12-10T00:00:00Z'
+acceptance:
+  - Return the first passable candidate on an open road, or no route.
+  - Leave the input candidates and road snapshot unchanged.
+specification:
+  bdd_scenarios:
+    - id: DEMO-ROUTE-001
+      scenario: Select from an ordered list using a road snapshot
+      requires: [roads.read]
+      steps:
+        - Given two passable routes with the first road closed
+        - When the selector runs
+        - Then the second route is chosen and the snapshot stays unchanged

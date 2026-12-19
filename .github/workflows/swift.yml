@@ -1,0 +1,30 @@
+name: Swift
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 30
+    steps:
+      - name: Install archive and checksum tools
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl git libdigest-sha-perl
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare pinned packages
+        run: sh Tools/prepare.sh
+      - name: Reject stale dependency preparation
+        run: sh Tools/check-preparation.sh
+      - name: Verify snapshot, tests and local observation
+        run: sh Tools/check.sh --expect-fixture full
+      - name: Filter one test and retain evidence gaps
+        run: sh Tools/check.sh --expect-fixture filtered --filter picksFirstAvailable
+      - name: Check compile-time dependency boundaries
+        run: sh Tools/check-injection.sh

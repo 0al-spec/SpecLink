@@ -1,0 +1,67 @@
+diff --git a/Sources/SpecificationCore/Tracing/SpecificationTraceRuntime.swift b/Sources/SpecificationCore/Tracing/SpecificationTraceRuntime.swift
+index 40f6e91..6e174b6 100644
+--- a/Sources/SpecificationCore/Tracing/SpecificationTraceRuntime.swift
++++ b/Sources/SpecificationCore/Tracing/SpecificationTraceRuntime.swift
+@@ -116,7 +116,7 @@
+             let position = timeline?.mark()
+             return (
+                 id: nextID,
+-                startUptimeNanoseconds: DispatchTime.now().uptimeNanoseconds,
++                startUptimeNanoseconds: specificationTraceUptime(),
+                 position: position
+             )
+         }
+@@ -249,7 +249,7 @@
+             let durationNanoseconds: UInt64 = if let startPosition = start.position, let completionPosition {
+                 completionPosition.elapsedNanoseconds - startPosition.elapsedNanoseconds
+             } else {
+-                DispatchTime.now().uptimeNanoseconds - start.startUptimeNanoseconds
++                specificationTraceUptime() - start.startUptimeNanoseconds
+             }
+             context.recorder.append(SpecificationTraceEvent(
+                 id: start.id,
+diff --git a/Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift b/Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift
+index 10a3dac..16b50a2 100644
+--- a/Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift
++++ b/Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift
+@@ -1,6 +1,22 @@
+ #if Tracing
+     import Foundation
+
++    #if os(WASI)
++        private let traceClockOrigin = ContinuousClock.now
++    #endif
++
++    // Local monotonic offsets only. Keep DispatchTime on the original targets.
++    func specificationTraceUptime() -> UInt64 {
++        #if os(WASI)
++            let origin = traceClockOrigin
++            let elapsed = origin.duration(to: .now).components
++            return UInt64(elapsed.seconds) * 1_000_000_000
++                + UInt64(elapsed.attoseconds / 1_000_000_000)
++        #else
++            return DispatchTime.now().uptimeNanoseconds
++        #endif
++    }
++
+     /// A position on one explicitly shared specification trace timeline.
+     public struct SpecificationTracePosition: Hashable, Sendable {
+         /// The unique, increasing mark number within one timeline.
+@@ -24,7 +40,7 @@
+     /// allocation; the monotonic origin is immutable after initialization.
+     public final class SpecificationTraceTimeline: @unchecked Sendable {
+         private let lock = NSLock()
+-        private let origin = DispatchTime.now().uptimeNanoseconds
++        private let origin = specificationTraceUptime()
+         private var nextSequence: UInt64 = 0
+
+         public init() {}
+@@ -38,7 +54,7 @@
+             defer { lock.unlock() }
+
+             nextSequence += 1
+-            let elapsedNanoseconds = DispatchTime.now().uptimeNanoseconds - origin
++            let elapsedNanoseconds = specificationTraceUptime() - origin
+             return SpecificationTracePosition(
+                 sequence: nextSequence,
+                 elapsedNanoseconds: elapsedNanoseconds

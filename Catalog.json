@@ -1,0 +1,66 @@
+{
+  "contract" : {
+    "node" : "DEMO-SPEC-0001",
+    "provider" : "specgraph",
+    "reference" : "route-contract",
+    "revision" : "sha256:3ac2eca00e1f6aa0b36124ae80c7ff3e61d6096c3dbb83c425efc1a68bff83cf",
+    "scenario" : "DEMO-ROUTE-001",
+    "workspace" : "route-demo"
+  },
+  "mode" : "pinned",
+  "namespace" : "RouteSpec",
+  "obligations" : [
+    {
+      "code" : 31,
+      "criterion" : "deterministic-selection",
+      "name" : "firstAvailable"
+    },
+    {
+      "code" : 32,
+      "criterion" : "deterministic-selection",
+      "name" : "noPath"
+    },
+    {
+      "code" : 33,
+      "criterion" : "deterministic-selection",
+      "name" : "unchangedWorld"
+    }
+  ],
+  "passport" : {
+    "digest" : "sha256:03510988c39de6ec89874beb812b0b55926ba7241efab5c3c8e911605d560250",
+    "feature" : "feature.demo.route",
+    "id" : "fp.demo.route",
+    "version" : "0.1.0"
+  },
+  "ports" : [
+    {
+      "capability" : "roads.read",
+      "interface" : "RoadReading",
+      "name" : "roads"
+    }
+  ],
+  "sites" : [
+    {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "RouteExample",
+        "path" : "Sources/RouteExample/RouteExample.swift",
+        "repository" : "route-demo",
+        "revision" : "fixture",
+        "symbol" : "RouteSelector.callAsFunction"
+      },
+      "binding" : "selection-binding",
+      "code" : 17,
+      "criteria" : [
+        "deterministic-selection"
+      ],
+      "element" : "candidate-selection",
+      "name" : "selection",
+      "probe" : "demo.route.entry",
+      "requires" : [
+        "roads.read"
+      ]
+    }
+  ],
+  "version" : 3
+}

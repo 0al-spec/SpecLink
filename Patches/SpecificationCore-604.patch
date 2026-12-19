@@ -1,0 +1,85 @@
+diff --git a/Package.swift b/Package.swift
+index 3f83377..8688c84 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -25,10 +25,10 @@ let package = Package(
+         .trait(name: "Tracing", description: "Emit opt-in specification evaluation traces")
+     ],
+     dependencies: [
+-        // Depend on the latest Swift Syntax package for macro support.
+-        .package(url: "https://github.com/swiftlang/swift-syntax", from: "601.0.0"),
++        // Use the SwiftSyntax baseline shared with FeaturePassport.
++        .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
+         // Add swift-macro-testing for a simplified macro testing experience.
+-        .package(url: "https://github.com/pointfreeco/swift-macro-testing", from: "0.4.0"),
++        .package(url: "https://github.com/pointfreeco/swift-macro-testing", from: "0.7.0"),
+         // Add Swift-DocC Plugin for documentation generation
+         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.0.0")
+     ],
+--- a/Package.resolved
++++ b/Package.resolved
+@@ -1,5 +1,5 @@
+ {
+-  "originHash" : "51432de653614b7de6c8066bbcbdf28c0007722b4c29e010a65e85e5a3ed7290",
++  "originHash" : "d6526f992b6480cd8f429dc3126429d040d8fea3302839e6f17b26c23c6f1e83",
+   "pins" : [
+     {
+       "identity" : "swift-custom-dump",
+@@ -33,8 +33,8 @@
+       "kind" : "remoteSourceControl",
+       "location" : "https://github.com/pointfreeco/swift-macro-testing",
+       "state" : {
+-        "revision" : "9ab11325daa51c7c5c10fcf16c92bac906717c7e",
+-        "version" : "0.6.4"
++        "revision" : "0b6bd11ea72e07eec539f2f000efad0b363a90cc",
++        "version" : "0.7.0"
+       }
+     },
+     {
+@@ -42,17 +42,17 @@
+       "kind" : "remoteSourceControl",
+       "location" : "https://github.com/pointfreeco/swift-snapshot-testing",
+       "state" : {
+-        "revision" : "a8b7c5e0ed33d8ab8887d1654d9b59f2cbad529b",
+-        "version" : "1.18.7"
++        "revision" : "1488390b0735e726564b948bf08b384398bdab5c",
++        "version" : "1.19.7"
+       }
+     },
+     {
+       "identity" : "swift-syntax",
+       "kind" : "remoteSourceControl",
+-      "location" : "https://github.com/swiftlang/swift-syntax",
++      "location" : "https://github.com/swiftlang/swift-syntax.git",
+       "state" : {
+-        "revision" : "f99ae8aa18f0cf0d53481901f88a0991dc3bd4a2",
+-        "version" : "601.0.1"
++        "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
++        "version" : "604.0.0"
+       }
+     },
+     {
+diff --git a/Sources/SpecificationCoreMacros/AutoContextMacro.swift b/Sources/SpecificationCoreMacros/AutoContextMacro.swift
+index 78c2968..b9cea0b 100644
+--- a/Sources/SpecificationCoreMacros/AutoContextMacro.swift
++++ b/Sources/SpecificationCoreMacros/AutoContextMacro.swift
+@@ -35,6 +35,7 @@ public struct AutoContextMacro: MemberMacro {
+     public static func expansion(
+         of node: AttributeSyntax,
+         providingMembersOf declaration: some DeclGroupSyntax,
++        conformingTo _: [TypeSyntax],
+         in context: some MacroExpansionContext
+     ) throws -> [DeclSyntax] {
+         // Parse arguments from the attribute
+diff --git a/Sources/SpecificationCoreMacros/SpecMacro.swift b/Sources/SpecificationCoreMacros/SpecMacro.swift
+index 5228093..b54e97f 100644
+--- a/Sources/SpecificationCoreMacros/SpecMacro.swift
++++ b/Sources/SpecificationCoreMacros/SpecMacro.swift
+@@ -93,6 +93,7 @@ public struct SpecsMacro: MemberMacro {
+     public static func expansion(
+         of node: AttributeSyntax,
+         providingMembersOf declaration: some DeclGroupSyntax,
++        conformingTo _: [TypeSyntax],
+         in context: some MacroExpansionContext
+     ) throws -> [DeclSyntax] {
+         // Ensure there's at least one specification provided.

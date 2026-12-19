@@ -1,0 +1,1 @@
+Bind a Swift implementation, its declared dependencies, tests and runtime observations to a specific revision of a SpecGraph node and FeaturePassport. Expose missing or inconsistent evidence without granting admission.

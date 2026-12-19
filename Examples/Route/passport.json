@@ -4,7 +4,7 @@
   "metadata": {
     "passport_id": "fp.demo.route",
     "feature_id": "feature.demo.route",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "status": "draft",
     "issuer": "fixture",
     "title": "Route selection",
@@ -86,6 +86,20 @@
           "required_runtime_fields": [
             "operation_id",
             "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "rule_id",
+            "rule_match",
+            "selection_decision"
           ]
         }
       ]

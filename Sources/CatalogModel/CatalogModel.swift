@@ -73,6 +73,11 @@ public struct Catalog: Equatable, Sendable {
         "sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
+    public static func isSHA256(_ value: String) -> Bool {
+        value.hasPrefix("sha256:") && value.utf8.count == 71 &&
+            value.dropFirst(7).allSatisfy { $0.isASCII && $0.isHexDigit && !$0.isUppercase }
+    }
+
     public struct Mapping: Decodable, Sendable {
         public struct Key: Decodable, Sendable {
             public let name: String
@@ -115,10 +120,9 @@ public struct Catalog: Equatable, Sendable {
         guard contract.provider == "specgraph",
               [contract.reference, contract.workspace, contract.node, contract.scenario,
                passport.id, passport.feature, passport.version].allSatisfy({ !$0.isEmpty }),
-              [contract.revision, passport.digest].allSatisfy({ value in
-                  value.hasPrefix("sha256:") && value.utf8.count == 71 &&
-                  value.dropFirst(7).allSatisfy { $0.isASCII && $0.isHexDigit && !$0.isUppercase }
-              }) else { throw Problem("Invalid contract or passport identity.") }
+              [contract.revision, passport.digest].allSatisfy(Self.isSHA256) else {
+            throw Problem("Invalid contract or passport identity.")
+        }
         let anchor = sites[0].anchor
         guard anchor.language == "swift", [anchor.repository, anchor.revision, anchor.module,
               anchor.path, anchor.symbol].allSatisfy({ !$0.isEmpty }) else {

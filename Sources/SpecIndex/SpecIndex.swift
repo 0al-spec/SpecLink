@@ -122,10 +122,22 @@ struct SpecIndex {
         var arguments = CommandLine.arguments
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        if arguments.count == 6, arguments[1] == "--passport" {
-            func read(_ index: Int) throws -> Data {
-                try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
+        func read(_ index: Int) throws -> Data {
+            try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
+        }
+        if arguments.dropFirst().first == "--decision" {
+            guard arguments.count >= 6 else {
+                throw Catalog.Problem("Usage: spec-index --decision workspace passport mapping request observations...")
             }
+            let report = try SelectionDecision.read(
+                workspace: URL(fileURLWithPath: arguments[2], isDirectory: true),
+                passport: read(3), mapping: read(4), request: read(5),
+                observations: arguments.indices.dropFirst(6).map(read)
+            )
+            print(String(decoding: try encoder.encode(report), as: UTF8.self))
+            return
+        }
+        if arguments.count == 6, arguments[1] == "--passport" {
             let catalog = try Catalog.read(read(2))
             let report = try CheckedJSON.decode(LocalReport.self, from: read(3))
             let matched = try PassportCheck.validate(report: report, catalog: catalog, passport: read(4))

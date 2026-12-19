@@ -18,6 +18,7 @@ swift package describe --type json > "$out/package.json"
 capture_inputs() {
     shasum -a 256 Package.swift Package.resolved Dependencies/SpecificationCore/Package.swift \
         Dependencies/FeaturePassport/Package.swift Dependencies/.speclink-604 Examples/Route/*.json \
+        Examples/Route/Decision/*.json \
         Examples/Route/Workspace/specgraph.project.yaml Examples/Route/Workspace/specs/nodes/*.yaml \
         Catalog.json Tools/check.sh Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
@@ -61,8 +62,22 @@ verify_inputs
 "$bin/spec-index" --passport "$out/catalog.json" "$out/report.json" \
     Examples/Route/passport.json \
     "$out/observation.json" > "$out/evaluation.json"
+# This is a separate synthetic operation. The local macro hit contains no decision.
+example=Examples/Route
+read_decision() {
+    "$bin/spec-index" --decision "$example/Workspace" "$example/passport.json" \
+        "$example/mapping.json" "$example/Decision/request.json" "$@"
+}
+read_decision "$example/Decision/selected.json" > "$out/synthetic-decision.json"
+test -s "$out/synthetic-decision.json"
+if read_decision > "$out/missing.stdout" 2> "$out/missing.stderr"; then
+    echo "Unexpected decision without a probe observation" >&2
+    exit 1
+fi
+test ! -s "$out/missing.stdout"
+grep -Fq 'Missing observation for demo.route.entry' "$out/missing.stderr"
 verify_inputs
-(cd "$out" && shasum -a 256 evaluation.json observation.json catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
+(cd "$out" && shasum -a 256 evaluation.json observation.json synthetic-decision.json catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
 "$bin/spec-index" --find "$out/report.json" deterministic-selection
 echo "Report: $out/report.json"
 if [ -n "$expectation" ]; then

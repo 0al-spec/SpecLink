@@ -143,6 +143,7 @@ struct SpecIndex {
             let report = try LocalReport(catalog: catalog, links: links, xunit: xml, entryLines: hits)
             print(String(decoding: try encoder.encode(report), as: UTF8.self))
         } else {
+            try validateSourceLinks(links, catalog: catalog)
             print(String(decoding: try encoder.encode(links), as: UTF8.self))
         }
     }

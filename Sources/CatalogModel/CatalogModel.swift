@@ -6,8 +6,12 @@ public struct Catalog: Equatable, Sendable {
     public struct Port: Codable, Equatable, Sendable {
         public let capability, name, interface: String
     }
+    public struct Anchor: Codable, Equatable, Sendable {
+        public let repository, revision, language, module, path, symbol: String
+    }
     public struct Site: Codable, Equatable, Sendable {
         public let name, binding, element, probe: String
+        public let anchor: Anchor
         public let code: UInt32
         public let criteria: [String]
         public let requires: [String]
@@ -81,9 +85,9 @@ public struct Catalog: Equatable, Sendable {
     }
 
     public static func snapshot(mapping: Mapping, contract: Contract, passport: Passport,
-                                binding: String, probe: String, requires: [String]) throws -> Data {
+                                binding: String, probe: String, anchor: Anchor, requires: [String]) throws -> Data {
         let site = Site(name: mapping.site.name, binding: binding, element: mapping.element, probe: probe,
-                        code: mapping.site.code, criteria: [mapping.criterion], requires: requires)
+                        anchor: anchor, code: mapping.site.code, criteria: [mapping.criterion], requires: requires)
         let obligations = mapping.obligations.map {
             Obligation(name: $0.name, criterion: mapping.criterion, code: $0.code)
         }
@@ -115,6 +119,11 @@ public struct Catalog: Equatable, Sendable {
                   value.hasPrefix("sha256:") && value.utf8.count == 71 &&
                   value.dropFirst(7).allSatisfy { $0.isASCII && $0.isHexDigit && !$0.isUppercase }
               }) else { throw Problem("Invalid contract or passport identity.") }
+        let anchor = sites[0].anchor
+        guard anchor.language == "swift", [anchor.repository, anchor.revision, anchor.module,
+              anchor.path, anchor.symbol].allSatisfy({ !$0.isEmpty }) else {
+            throw Problem("Expected a complete Swift source anchor.")
+        }
         let names = sites.map(\.name) + obligations.map(\.name)
         let codes = sites.map(\.code) + obligations.map(\.code)
         func identifier(_ name: String) -> Bool {

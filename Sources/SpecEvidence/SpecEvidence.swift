@@ -18,6 +18,18 @@ public struct Link: Codable, Sendable {
     }
 }
 
+/// Compare the repository-relative Swift path and syntactic symbol only.
+/// The revision is a passport declaration until resolved against a checkout.
+public func validateSourceLinks(_ links: [Link], catalog: Catalog) throws {
+    let site = catalog.sites[0]
+    for link in links where link.kind == "scope" || link.kind == "implements" {
+        guard link.code == site.code, link.reference == "\(catalog.namespace).\(site.name)",
+              link.path == site.anchor.path, link.symbol == site.anchor.symbol else {
+            throw Catalog.Problem("site.anchor mismatch at \(link.path):\(link.line) \(link.symbol)")
+        }
+    }
+}
+
 public enum CheckState: String, Codable, Sendable {
     case passed, failed, skipped, ambiguous
     case missingBinding = "missing_binding"
@@ -41,12 +53,14 @@ public struct LocalEntry: Codable, Sendable {
 
 public struct ReportIdentity: Codable, Equatable, Sendable {
     public let catalogDigest, binding: String
+    public let anchor: Catalog.Anchor
     public let contract: Catalog.Contract
     public let passport: Catalog.Passport
 
     init(_ catalog: Catalog) {
         catalogDigest = catalog.digest
         binding = catalog.sites[0].binding
+        anchor = catalog.sites[0].anchor
         contract = catalog.contract
         passport = catalog.passport
     }
@@ -77,6 +91,7 @@ public struct LocalReport: Codable, Sendable {
             let event: String?
             let timeMS: Int64?
         }
+        try validateSourceLinks(links, catalog: catalog)
         entries = try entryLines.split(separator: "\n").map { line in
             let hit = try JSONDecoder().decode(RawHit.self, from: Data(line.utf8))
             guard hit.catalogDigest == catalog.digest else {

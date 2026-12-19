@@ -7,6 +7,7 @@ struct PassportBinding {
     let passport: Catalog.Passport
     let contract: Catalog.Contract
     let nodeFile, binding, probe: String
+    let anchor: Catalog.Anchor
 
     init(_ bytes: Data, element: String, criterion: String) throws {
         let issues = try PassportValidator().validate(bytes)
@@ -15,6 +16,10 @@ struct PassportBinding {
         }
         let document = try JSONDecoder().decode(Document.self, from: bytes)
         let spec = document.spec
+        let declaration = try one(spec.implementation.elements.filter { $0.id == element },
+                                  "implementation element \(element)")
+        anchor = try one(declaration.anchors.filter { $0.language == "swift" },
+                         "Swift source anchor for element \(element)")
         let match = try one(spec.implementation.bindings.filter {
             $0.element_ids.contains(element) && $0.acceptance_criteria_ids.contains(criterion)
         }, "binding for element \(element) and criterion \(criterion)")
@@ -49,6 +54,7 @@ struct PassportBinding {
         guard catalog.passport == passport else { throw Catalog.Problem("passport identity or digest mismatch") }
         try checkContract(catalog.contract, contract)
         guard catalog.sites[0].binding == binding else { throw Catalog.Problem("site.binding mismatch") }
+        guard catalog.sites[0].anchor == anchor else { throw Catalog.Problem("site.anchor mismatch") }
         guard catalog.sites[0].probe == probe else { throw Catalog.Problem("site.probe mismatch") }
     }
 }
@@ -83,7 +89,14 @@ private struct Document: Decodable {
         let id, event: String
         let element_ids: [String]?
     }
-    struct Implementation: Decodable { let bindings: [Binding] }
+    struct Element: Decodable {
+        let id: String
+        let anchors: [Catalog.Anchor]
+    }
+    struct Implementation: Decodable {
+        let elements: [Element]
+        let bindings: [Binding]
+    }
     struct Evidence: Decodable { let probes: [Probe] }
     struct Spec: Decodable {
         let contract_refs: [Reference]

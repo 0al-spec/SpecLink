@@ -41,6 +41,14 @@
   ],
   "sites" : [
     {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "RouteExample",
+        "path" : "Sources/RouteExample/RouteExample.swift",
+        "repository" : "route-demo",
+        "revision" : "fixture",
+        "symbol" : "RouteSelector.callAsFunction"
+      },
       "binding" : "selection-binding",
       "code" : 17,
       "criteria" : [

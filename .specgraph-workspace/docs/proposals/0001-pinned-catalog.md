@@ -10,7 +10,7 @@ The original index mapped a small integer back to the currently supplied catalog
 
 ## Decision proposed
 
-Use an explicit local generation step. Select one implementation element and one passport criterion. Follow their shared binding to a single SpecGraph contract and resolve one probe for this element. Require a matching workspace, node, source digest, review state and scenario. Reject ambiguous or incomplete joins. Preserve the distinction between a passport criterion and a SpecGraph acceptance item. No text matching or assumed one-to-one mapping is involved.
+Use an explicit local generation step. Select one implementation element and one passport criterion. Follow their shared binding to a single SpecGraph contract and resolve one probe for this element. Require a matching workspace, node, source digest, review state and scenario. Require one Swift anchor for the selected element. Check the repository-relative path and syntactic symbol. Carry the declared implementation revision separately from the spec digest. Reject ambiguous or incomplete joins. Preserve the distinction between a passport criterion and a SpecGraph acceptance item. No text matching or assumed one-to-one mapping is involved.
 
 Read the optional capability list only from the selected scenario in this profile. The Swift mapping provides aliases, numeric codes, test obligation names and capability-to-protocol mappings. If the scenario requests no ports, the object receives none. This is a local projection convention and grants no authority over external APIs.
 

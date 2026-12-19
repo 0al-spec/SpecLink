@@ -35,7 +35,7 @@ func staticBindingsAreNotRuntimeHits() throws {
         .deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().appendingPathComponent("Catalog.json")
     let catalog = try Catalog.read(Data(contentsOf: url))
-    let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "selectRoute",
+    let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 16, code: 17)
     let xml = Data("<testsuites/>".utf8)
     let withoutHits = try LocalReport(catalog: catalog, links: [link], xunit: xml)
@@ -62,7 +62,7 @@ func passportMatchesTheLocalProbeAndRejectsAnUnpinnedDocument() throws {
     let catalog = try Catalog.read(Data(contentsOf: root.appendingPathComponent("Catalog.json")))
     let passport = try Data(contentsOf: root.appendingPathComponent(
         "Examples/Route/passport.json"))
-    let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "selectRoute",
+    let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 16, code: 17)
     let report = try LocalReport(catalog: catalog, links: [link], xunit: Data("<testsuites/>".utf8),
         entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"event":"test-1","timeMS":1700000000000}"#)

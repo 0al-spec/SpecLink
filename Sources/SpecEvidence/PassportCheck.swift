@@ -9,6 +9,7 @@ public enum PassportCheck {
         let site = catalog.sites[0]
         let source = try PassportBinding(passport, element: site.element, criterion: site.criteria[0])
         try source.check(catalog)
+        try validateSourceLinks(report.links, catalog: catalog)
         let digest = source.passport.digest
         let feature = source.passport.feature
         let id = source.passport.id

@@ -34,7 +34,7 @@ public enum CatalogProjection {
         }
         return try Catalog.snapshot(mapping: names, contract: source.contract, passport: source.passport,
                                     binding: source.binding, probe: source.probe,
-                                    requires: scenarios[0].requires ?? [])
+                                    anchor: source.anchor, requires: scenarios[0].requires ?? [])
     }
 
     /// Compare with an independently regenerated snapshot, including Swift-only mappings.
@@ -44,6 +44,9 @@ public enum CatalogProjection {
         try checkContract(actual.contract, expected.contract)
         guard actual.sites[0].binding == expected.sites[0].binding else {
             throw Catalog.Problem("site.binding mismatch")
+        }
+        guard actual.sites[0].anchor == expected.sites[0].anchor else {
+            throw Catalog.Problem("site.anchor mismatch")
         }
         guard actual.passport == expected.passport else { throw Catalog.Problem("passport mismatch") }
         guard bytes == expectedBytes else { throw Catalog.Problem("catalog bytes differ from the projection") }

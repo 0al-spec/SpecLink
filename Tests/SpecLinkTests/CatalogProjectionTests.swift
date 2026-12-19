@@ -68,6 +68,7 @@ func regeneratePinnedSnapshot() throws {
     #expect(model.generatedSource.contains("any RoadReading"))
     #expect(model.sites[0].binding == "selection-binding")
     #expect(model.sites[0].probe == "demo.route.entry")
+    #expect(model.sites[0].anchor.symbol == "RouteSelector.callAsFunction")
 }
 
 @Test(arguments: ["workspace", "scenario", "revision", "binding"])
@@ -95,6 +96,20 @@ func rejectDriftAtBothVerificationBoundaries(_ key: String) throws {
     let report = try LocalReport(catalog: model, links: [link], xunit: Data("<testsuites/>".utf8), entryLines: entry)
     #expect(throws: Catalog.Problem.self) {
         try PassportCheck.validate(report: report, catalog: model, passport: input.passport)
+    }
+}
+
+@Test
+func enforceTheDeclaredSwiftAnchorEvenWithTheRightSiteCode() throws {
+    let input = try Fixture()
+    let model = try Catalog.read(input.catalog)
+    let anchor = model.sites[0].anchor
+    for (path, symbol) in [(anchor.path, "wrongMethod"), ("Sources/Other.swift", anchor.symbol)] {
+        let wrong = Link(kind: "scope", reference: "RouteSpec.selection", symbol: symbol,
+                         path: path, line: 1, code: 17)
+        #expect(throws: Catalog.Problem.self) {
+            try LocalReport(catalog: model, links: [wrong], xunit: Data("<testsuites/>".utf8))
+        }
     }
 }
 

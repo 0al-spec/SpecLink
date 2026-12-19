@@ -30,11 +30,12 @@ public macro SpecScope(_ site: SpecSite) =
 /// Physical Swift declaration coordinates supplied by the body macro. The host
 /// normalizes the path against its repository before joining the observation.
 public struct ProbeSource: Codable, Hashable, Sendable {
-    public let path: String
+    public let path, symbol: String
     public let line, column: Int
 
-    public init(path: String, line: Int, column: Int) {
+    public init(path: String, symbol: String, line: Int, column: Int) {
         self.path = path
+        self.symbol = symbol
         self.line = line
         self.column = column
     }

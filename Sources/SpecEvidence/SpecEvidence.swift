@@ -20,7 +20,7 @@ public struct Link: Codable, Sendable {
         self.code = code
     }
 
-    var source: ProbeSource { .init(path: path, line: line, column: column) }
+    var source: ProbeSource { .init(path: path, symbol: symbol, line: line, column: column) }
 }
 
 /// Compare the repository-relative Swift path and syntactic symbol only.
@@ -115,6 +115,7 @@ public struct LocalReport: Codable, Sendable {
             }
             guard let emitted = hit.source else { throw Catalog.Problem("entry.source missing") }
             let source = try ProbeSource(path: RepositoryPath.relative(emitted.path, to: repository),
+                                         symbol: emitted.symbol,
                                          line: emitted.line, column: emitted.column)
             guard source == scope.source else {
                 throw Catalog.Problem("entry.source does not identify the indexed Swift declaration")

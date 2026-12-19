@@ -92,7 +92,7 @@ func rejectDriftAtBothVerificationBoundaries(_ key: String) throws {
     // Even a newly recorded event under a changed catalog must match the actual passport.
     let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 28, code: 17)
-    let entry = #"{"operation":42,"site":17,"catalogDigest":"\#(model.digest)","event":"test","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","line":28,"column":1}}"#
+    let entry = #"{"operation":42,"site":17,"catalogDigest":"\#(model.digest)","event":"test","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":28,"column":1}}"#
     let report = try LocalReport(catalog: model, links: [link], xunit: Data("<testsuites/>".utf8), entryLines: entry)
     #expect(throws: Catalog.Problem.self) {
         try PassportCheck.validate(report: report, catalog: model, passport: input.passport)

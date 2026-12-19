@@ -25,6 +25,18 @@ private func identifierName(_ token: TokenSyntax) -> String {
     return text.hasPrefix("`") && text.hasSuffix("`") ? String(text.dropFirst().dropLast()) : text
 }
 
+private func declarationSymbol(_ function: FunctionDeclSyntax, context: some MacroExpansionContext) -> String {
+    let owners = context.lexicalContext.reversed().compactMap { syntax -> String? in
+        if let type = syntax.as(StructDeclSyntax.self) { return identifierName(type.name) }
+        if let type = syntax.as(ClassDeclSyntax.self) { return identifierName(type.name) }
+        if let type = syntax.as(EnumDeclSyntax.self) { return identifierName(type.name) }
+        if let type = syntax.as(ActorDeclSyntax.self) { return identifierName(type.name) }
+        if let type = syntax.as(ExtensionDeclSyntax.self) { return type.extendedType.trimmedDescription }
+        return nil
+    }
+    return (owners + [identifierName(function.name)]).joined(separator: ".")
+}
+
 struct ImplementsMacro: PeerMacro {
     static func expansion(
         of node: AttributeSyntax, providingPeersOf declaration: some DeclSyntaxProtocol,
@@ -53,9 +65,10 @@ struct ScopeMacro: BodyMacro {
                                               filePathMode: .filePath) else {
             throw Problem("@SpecScope requires a known Swift source declaration.")
         }
+        let symbol = declarationSymbol(function, context: context)
         // Do not wrap the application code in a closure. Keep throws, isolation and defer in place.
         let mark: CodeBlockItemSyntax = """
-            SpecLink.SpecRuntime.enter(\(reference), source: .init(path: \(location.file), line: \(location.line), column: \(location.column)))
+            SpecLink.SpecRuntime.enter(\(reference), source: .init(path: \(location.file), symbol: \(literal: symbol), line: \(location.line), column: \(location.column)))
             """
         if function.signature.returnClause != nil, body.statements.count == 1,
            let item = body.statements.first, case .expr(let expression) = item.item {

@@ -44,7 +44,7 @@ func staticBindingsAreNotRuntimeHits() throws {
     let withoutHits = try LocalReport(catalog: catalog, links: [link], xunit: xml)
     #expect(withoutHits.entries.isEmpty)
     let withHit = try LocalReport(catalog: catalog, links: [link], xunit: xml,
-                                  entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"source":{"path":"Sources/RouteExample/RouteExample.swift","line":16,"column":1}}"#)
+                                  entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}}"#)
     #expect(withHit.select("candidate-selection").entries.first?.operation == 42)
     #expect(withHit.select("DEMO-SPEC-0001").findings.map(\.status) == Array(repeating: .missingBinding, count: 3))
     for entry in [#"{"operation":42,"site":17}"#, #"{"operation":42,"site":17,"catalogDigest":"old"}"#] {
@@ -56,8 +56,9 @@ func staticBindingsAreNotRuntimeHits() throws {
         try LocalReport(catalog: catalog, links: [link], xunit: xml,
                         entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":19}"#)
     }
-    let source = #"{"path":"Sources/RouteExample/RouteExample.swift","line":16,"column":1}"#
+    let source = #"{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}"#
     for wrong in [source.replacingOccurrences(of: "RouteExample.swift", with: "Other.swift"),
+                  source.replacingOccurrences(of: "RouteSelector.callAsFunction", with: "AnotherSelector.callAsFunction"),
                   source.replacingOccurrences(of: #""line":16"#, with: #""line":17"#),
                   source.replacingOccurrences(of: #""column":1"#, with: #""column":2"#), "null"] {
         #expect(throws: Catalog.Problem.self) {
@@ -80,7 +81,7 @@ func passportMatchesTheLocalProbeAndRejectsAnUnpinnedDocument() throws {
     let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 16, code: 17)
     let report = try LocalReport(catalog: catalog, links: [link], xunit: Data("<testsuites/>".utf8),
-        entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"event":"test-1","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","line":16,"column":1}}"#)
+        entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"event":"test-1","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}}"#)
     let match = try PassportCheck.validate(report: report, catalog: catalog, passport: passport)
     #expect(match.evaluation.verdict.rawValue == "matched_untrusted")
     #expect(match.evaluation.issues.isEmpty)

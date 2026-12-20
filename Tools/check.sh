@@ -21,6 +21,7 @@ capture_inputs() {
         Examples/Route/Decision/*.json Examples/Route/Selection/*.json \
         Examples/Route/Observed/*.json Examples/Route/Observed/request.json.in Tools/check-use.sh \
         Examples/Route/Workspace/specgraph.project.yaml Examples/Route/Workspace/specs/nodes/*.yaml \
+        Design/DecisionUse/supervisor-passport.json Design/DecisionUse/supervisor-plan.json \
         Catalog.json Tools/check.sh Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
     LC_ALL=C sort "$out/source-hashes"

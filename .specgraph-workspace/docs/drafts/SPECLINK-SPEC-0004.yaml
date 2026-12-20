@@ -1,0 +1,41 @@
+id: SPECLINK-SPEC-0004
+title: Check the prompt prepared for a Supervisor selection in an isolated dry run
+kind: spec
+created_at: '2026-12-20T16:34:28Z'
+updated_at: '2026-12-20T16:38:50Z'
+status: idea
+draft_status: pre_canonical
+inputs:
+- docs/proposals/0004-supervisor-prompt-use.md
+acceptance:
+- Pin the SpecGraph revision and Swift binary. Use only synthetic nodes in a fresh workspace and never
+  execute an agent.
+- Require Python and Swift to agree on the selected node and state. Compare the selection passed to the
+  dry run with the emitted prompt ID, title, goal and allowed path. Check both possible winners.
+- Reject a different node or a substituted goal even when both headers still name the selected node. Missing
+  or ambiguous prompt evidence cannot pass.
+- On a goal change during rendering require stale_preview with empty stdout. Reject reuse of the old state
+  even if the ranking snapshot and selected ID stay the same.
+- Retain only local provider_reported observations with admission not_evaluated.
+specification:
+  bdd_scenarios:
+  - id: SPECLINK-PROMPT-001
+    scenario: Prepare the selected receipt task
+    steps:
+    - Given equally ranked receipt and shipment tasks in a fresh workspace
+    - When Swift selects the receipt and Python builds the prompt
+    - Then the emitted task, goal and path match the receipt
+    - When only the receipt maturity rises to 0.10
+    - Then the selected and emitted task switches to the shipment
+  - id: SPECLINK-PROMPT-002
+    scenario: The shared renderer substitutes a shipment
+    steps:
+    - Given both selectors and both headers name the receipt
+    - When the shared renderer uses the shipment node or only its goal
+    - Then the observer identifies the conflicting fields even if the two outputs agree
+  - id: SPECLINK-PROMPT-003
+    scenario: The goal changes after selection
+    steps:
+    - Given the receipt has been selected
+    - When its goal changes while the prompt is being built
+    - Then no prompt or header is released and the old state cannot be reused

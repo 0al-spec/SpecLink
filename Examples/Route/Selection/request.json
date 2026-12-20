@@ -1,0 +1,22 @@
+{
+  "operationID": "synthetic-run-02",
+  "artifactDigest": "sha256:3a3436765885cdf2edc179512c22dd4c4259410f0d18f391cbc8d83a837c678e",
+  "ruleID": "choose-open-route",
+  "selectionPlan": {
+    "attempts": [
+      {
+        "component": "ridge",
+        "element": "route-check"
+      },
+      {
+        "component": "coast",
+        "element": "route-check"
+      },
+      {
+        "component": "valley",
+        "element": "route-check"
+      }
+    ],
+    "finalElement": "route-output"
+  }
+}

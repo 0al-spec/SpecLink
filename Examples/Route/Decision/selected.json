@@ -5,8 +5,8 @@
   "feature_passport": {
     "feature_id": "feature.demo.route",
     "passport_id": "fp.demo.route",
-    "version": "0.2.0",
-    "digest": "sha256:38be3cb0bb0d7a155359c326007328a96cfceb4ec1ddfd4382f0b89124e702f3",
+    "version": "0.3.0",
+    "digest": "sha256:0c2e94ce58397c52efb260ca34c9ce55ee5596f11212ddb83cfe88eabf5e17fc",
     "probe_id": "demo.route.entry"
   },
   "implementation_element_id": "candidate-selection",

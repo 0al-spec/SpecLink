@@ -8,6 +8,8 @@ draft_status: pre_canonical
 inputs:
 - docs/proposals/0003-selection-use.md
 acceptance:
+- Match the plan to the final element's declared invokes and evaluates edges. Exclude test elements from
+  runtime roles.
 - Check every attempt, one decision and one final event against the independent plan, operation, delivery,
   passport binding, source anchors and scenario.
 - Reconstruct the candidate order and require a matched first_available decision and the exact first available

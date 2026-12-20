@@ -1,0 +1,46 @@
+{
+  "artifact_kind": "feature_observation",
+  "schema_version": 1,
+  "event_name": "fp.feature.code_path.executed",
+  "feature_passport": {
+    "feature_id": "feature.demo.route",
+    "passport_id": "fp.demo.route",
+    "version": "0.3.0",
+    "digest": "sha256:0c2e94ce58397c52efb260ca34c9ce55ee5596f11212ddb83cfe88eabf5e17fc",
+    "probe_id": "demo.route.attempt"
+  },
+  "implementation_element_id": "route-check",
+  "delivery": {
+    "environment": "synthetic",
+    "platform": "fixture",
+    "git_sha": "fixture",
+    "artifact_digest": "sha256:3a3436765885cdf2edc179512c22dd4c4259410f0d18f391cbc8d83a837c678e"
+  },
+  "runtime": {
+    "operation_id": "synthetic-run-02",
+    "invocation_id": "selection-call-2"
+  },
+  "observation": {
+    "occurred_at": "2026-12-10T00:00:00Z",
+    "result": "success",
+    "attributes": {
+      "contract_ref_id": "route-contract",
+      "spec_id": "DEMO-SPEC-0001",
+      "scenario_id": "DEMO-ROUTE-001",
+      "spec_review_state": "reviewed",
+      "spec_digest": "sha256:3ac2eca00e1f6aa0b36124ae80c7ff3e61d6096c3dbb83c425efc1a68bff83cf",
+      "source_repository": "route-demo",
+      "source_revision": "fixture",
+      "source_path": "Sources/RouteExample/RouteExample.swift",
+      "source_symbol": "RoadSnapshot.isOpen",
+      "trace_sequence": "2",
+      "invocation_order": "1",
+      "component_id": "coast",
+      "candidate_outcome": "route"
+    }
+  },
+  "integrity": {
+    "event_id": "selection-event-2",
+    "idempotency_key": "selection-event-2"
+  }
+}

@@ -4,7 +4,7 @@
   "metadata": {
     "passport_id": "fp.demo.route",
     "feature_id": "feature.demo.route",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "status": "draft",
     "issuer": "fixture",
     "title": "Route selection",
@@ -55,6 +55,55 @@
               "symbol": "RouteSelector.callAsFunction"
             }
           ]
+        },
+        {
+          "id": "route-check",
+          "role": "strategy",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteExample",
+              "path": "Sources/RouteExample/RouteExample.swift",
+              "symbol": "RoadSnapshot.isOpen"
+            }
+          ]
+        },
+        {
+          "id": "route-output",
+          "role": "composition",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteDemo",
+              "path": "Sources/RouteDemo/RouteDemo.swift",
+              "symbol": "Demo.main"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "route-check",
+              "relation": "invokes",
+              "invocation_order": 0
+            },
+            {
+              "element_id": "route-check",
+              "relation": "invokes",
+              "invocation_order": 1
+            },
+            {
+              "element_id": "route-check",
+              "relation": "invokes",
+              "invocation_order": 2
+            },
+            {
+              "element_id": "candidate-selection",
+              "relation": "evaluates"
+            }
+          ]
         }
       ],
       "bindings": [
@@ -67,7 +116,9 @@
             "deterministic-selection"
           ],
           "element_ids": [
-            "candidate-selection"
+            "candidate-selection",
+            "route-check",
+            "route-output"
           ]
         }
       ]
@@ -99,7 +150,66 @@
             "source_symbol",
             "rule_id",
             "rule_match",
-            "selection_decision"
+            "selection_decision",
+            "trace_sequence",
+            "ordered_candidate_references"
+          ]
+        },
+        {
+          "id": "demo.route.attempt",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "route-check"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "trace_sequence",
+            "invocation_order",
+            "component_id",
+            "candidate_outcome"
+          ]
+        },
+        {
+          "id": "demo.route.result",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "route-output"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "trace_sequence",
+            "result_kind",
+            "selected_candidate_reference",
+            "selected_component_id",
+            "selected_element_id"
           ]
         }
       ]

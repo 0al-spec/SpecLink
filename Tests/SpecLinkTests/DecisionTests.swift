@@ -25,7 +25,7 @@ private struct DecisionFixture {
 
 private typealias Object = [String: Any]
 
-private func changing(_ bytes: Data, _ path: String, to value: Any?) throws -> Data {
+func changing(_ bytes: Data, _ path: String, to value: Any?) throws -> Data {
     func replace(_ object: Object, _ keys: ArraySlice<String>) throws -> Object {
         var result = object
         let first = try #require(keys.first)

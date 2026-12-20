@@ -77,7 +77,7 @@ let result = try trace.observeReturn(at: RouteSites.output) { operation in
 ## Материалы для ревью
 
 - [План маршрута](route-plan.json) ссылается на [существующий паспорт](../../Examples/Route/passport.json) и проверяет согласие выхода с решением.
-- [План Supervisor](supervisor-plan.json) требует наблюдения на входе рендерера. [Паспорт](supervisor-passport.json) описывает предлагаемые точки наблюдения. В закреплённом Supervisor эти события ещё не выпускаются.
+- [План Supervisor](supervisor-plan.json) требует наблюдения на входе рендерера. [Паспорт](supervisor-passport.json) описывает три точки наблюдения. [Изолированный эксперимент](../../Experiments/SupervisorPrompt/README.md#проверка-через-featurepassport) записывает эти события при вызове закреплённого Supervisor. В сам Supervisor наблюдатель не встроен.
 - Эти два плана иллюстрируют проект. Команда `spec-index --verify-use` принимает [отдельный план маршрута с наблюдением входа](../../Examples/Route/Observed/plan.json). Смысл связей `consumes` определяет профиль SpecLink.
 
 Для проверки объявлений из корня SpecLink нужны [CLI FeaturePassport на закреплённой ревизии](https://github.com/0al-spec/FeaturePassport/tree/d41deca2cd548d21a8599fd6532dac493697b10e) и локальный репозиторий SpecGraph с коммитом `a7531de82c0fd30160fd0c08c6c3cb76497c21b1`.
@@ -94,4 +94,4 @@ feature-passport resolve-sources Design/DecisionUse/supervisor-passport.json \
 В контрольном прогоне проверили две границы ответственности.
 
 - В копии пятого события маршрута заменили ссылку на `candidate:2:route` и компонент на `valley`. FeaturePassport вернул `matched_untrusted` для этого события. Действующий `spec-index --verify-selection` отклонил журнал, поскольку по предыдущим событиям ожидал `candidate:1:route`.
-- Три синтетических события Supervisor по отдельности соответствовали описаниям проб. FeaturePassport отклонил незаявленное поле с текстом задания и отсутствие обязательного `invocation_id`. Удаление `decision_event_id` прошло проверку отдельного события. Обязательность этой ссылки и принадлежность одной операции предстоит проверять в SpecLink.
+- Три синтетических события Supervisor по отдельности соответствовали описаниям проб. FeaturePassport отклонил незаявленное поле с текстом задания и отсутствие обязательного `invocation_id`. Удаление `decision_event_id` прошло проверку отдельного события. При проверке всей операции SpecLink обнаружил отсутствие этой ссылки, а также подмену `render_event_id` ссылкой на другой запуск той же задачи.

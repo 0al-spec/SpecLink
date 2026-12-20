@@ -4,7 +4,9 @@ Proposed for [SPECLINK-SPEC-0005](../drafts/SPECLINK-SPEC-0005.yaml). Builds on 
 
 ## Implementation status
 
-The [route run](../../../Tools/check-use.sh) exercises the [observation boundary](../../../Sources/SpecLink/DecisionFlow.swift) and [shared trace checks](../../../Sources/SpecEvidence/DecisionTrace.swift). Its [observed_use plan](../../../Examples/Route/Observed/plan.json) pins a separate passport with an input probe. The legacy five events still support only output agreement. The new CLI checks the plan before loading observations and reports the first error. Supervisor integration, collecting multiple findings and standalone distribution remain proposals.
+The [route run](../../../Tools/check-use.sh) exercises the [observation boundary](../../../Sources/SpecLink/DecisionFlow.swift) and [shared trace checks](../../../Sources/SpecEvidence/DecisionTrace.swift). Its [observed_use plan](../../../Examples/Route/Observed/plan.json) pins a separate passport with an input probe. The legacy five events still support only output agreement. The new CLI checks the plan before loading observations and reports the first error.
+
+The [isolated Supervisor experiment](../../../Experiments/SupervisorPrompt/README.md#проверка-через-featurepassport) uses the same trace checks in a test adapter. Eight operations cover the original choice, an edited goal, a changed ranking, restoration, two injected faults and two stale refusals. Built-in Supervisor instrumentation, collecting multiple findings and standalone distribution remain proposals.
 
 ## The question
 
@@ -82,7 +84,7 @@ Require all allowlisted attributes of these three probes as strings. Use the sam
 
 Use synthetic documents for replay. For real projects process sensitive text locally, retain allowlisted fields only and expose missing replay material explicitly. Avoid collecting raw prompts in telemetry.
 
-[Experiment 0004](../../../Experiments/SupervisorPrompt/README.md) exercised these comparisons locally. It did not emit these passport events. Its JSON cannot be promoted to an `observed_use` report by assigning IDs afterwards. The current Swift-only catalog and resolver also cannot resolve the Python consumers. Report that gap separately.
+The original summary from [experiment 0004](../../../Experiments/SupervisorPrompt/README.md) cannot be promoted to an `observed_use` report by assigning IDs afterwards. The optional `--capture-use` mode records new events at the validated Swift response, the actual renderer call and the final dry-run output. The test compares the released document with the original synthetic task. The Swift-only source resolver still cannot verify the Python anchors. They remain declarations.
 
 ## What the reader gets
 

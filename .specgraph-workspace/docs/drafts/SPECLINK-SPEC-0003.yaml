@@ -1,0 +1,44 @@
+id: SPECLINK-SPEC-0003
+title: Check whether a reported final route agrees with the decision and ordered attempts
+kind: spec
+created_at: '2026-12-20T10:05:05Z'
+updated_at: '2026-12-20T10:05:05Z'
+status: idea
+draft_status: pre_canonical
+inputs:
+- docs/proposals/0003-selection-use.md
+acceptance:
+- Check every attempt, one decision and one final event against the independent plan, operation, delivery,
+  passport binding, source anchors and scenario.
+- Reconstruct the candidate order and require a matched first_available decision and the exact first available
+  reference, component and element in the application result.
+- When all attempts report no_path, require no_match, no_route and a final no_path with no selected identity.
+- Identify incomplete evidence separately from inconsistent evidence. Neither case emits a successful
+  report.
+- Retain event identities and digests. Keep the result provider_reported and admission not_evaluated.
+specification:
+  bdd_scenarios:
+  - id: SPECLINK-SELECTION-001
+    scenario: Two available candidates after a closed route
+    steps:
+    - Given three planned attempts with the first unavailable
+    - When the rule reports first_available and the application returns the second candidate
+    - Then the verification succeeds even if the observation files arrive out of order
+  - id: SPECLINK-SELECTION-002
+    scenario: A plausible but incorrect final choice
+    steps:
+    - Given the second and third candidates are available
+    - When the application returns the third candidate or a nonexistent candidate
+    - Then the verification rejects the final reference
+  - id: SPECLINK-SELECTION-003
+    scenario: No route exists
+    steps:
+    - Given every planned attempt reported no_path
+    - When the application reports no_path after the rule reports no_match
+    - Then the verification requires all selected identity fields to be absent
+  - id: SPECLINK-SELECTION-004
+    scenario: The application never reports its result
+    steps:
+    - Given a decision and its complete attempt history
+    - When the final event is missing
+    - Then the verifier identifies the missing evidence without claiming use

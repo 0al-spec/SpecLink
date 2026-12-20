@@ -11,7 +11,9 @@ struct PassportBinding {
 
     let passport: Catalog.Passport
     let contract: Catalog.Contract
-    let nodeFile, binding, probe: String
+    let nodeFile, binding: String
+    let probeDeclaration: DecisionUsePlan.Probe
+    var probe: String { probeDeclaration.id }
     let anchor: Catalog.Anchor
     let role: String
     let uses: [Use]
@@ -58,7 +60,10 @@ struct PassportBinding {
         passport = .init(id: metadata.passport_id, feature: metadata.feature_id,
                          version: metadata.version, digest: Catalog.sha256(bytes))
         binding = match.id
-        probe = observation.id
+        probeDeclaration = .init(id: observation.id,
+                                 requiredRuntimeFields: Set(observation.required_runtime_fields ?? []),
+                                 allowedAttributes: Set(observation.attributes ?? []),
+                                 consumes: uses.filter { $0.relation == "consumes" }.map(\.element_id))
     }
 
     func check(_ catalog: Catalog) throws {
@@ -98,7 +103,7 @@ private struct Document: Decodable {
     }
     struct Probe: Decodable {
         let id, event: String
-        let element_ids: [String]?
+        let element_ids, required_runtime_fields, attributes: [String]?
     }
     struct Element: Decodable {
         let id, role: String

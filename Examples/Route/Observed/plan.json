@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "profile": "first_available_v1",
+  "passport_digest": "sha256:1090b203b0a0b368861b0d19f0a638af22635e19febafe772d9586eb351f7579",
+  "binding_id": "selection-binding",
+  "criterion_id": "deterministic-selection",
+  "scope": "observed_use",
+  "inputs": [
+    {
+      "element_id": "route-check",
+      "probe_id": "demo.route.attempt"
+    }
+  ],
+  "decision": {
+    "element_id": "candidate-selection",
+    "probe_id": "demo.route.entry"
+  },
+  "consumer": {
+    "element_id": "route-consumer",
+    "probe_id": "demo.route.input"
+  },
+  "output": {
+    "element_id": "route-output",
+    "probe_id": "demo.route.result"
+  }
+}

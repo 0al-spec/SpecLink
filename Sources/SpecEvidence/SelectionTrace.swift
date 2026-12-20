@@ -1,21 +1,17 @@
 import CatalogModel
 import Foundation
 
-public struct MissingSelectionEvidence: Error, CustomStringConvertible {
-    public let description: String
-
-    init(_ item: String) { description = "missing_evidence: \(item)" }
-}
-
 /// The plan comes from the caller. A shorter or reordered journal cannot redefine the attempts.
 struct SelectionPlan: Decodable {
+    static let links = DecisionUsePlan.Links(input: "decision_event_id", output: "consumer_event_id")
+
     struct Attempt: Decodable {
         let component, element: String
     }
     let attempts: [Attempt]
     let finalElement: String
 
-    func resolve(in catalog: Catalog, passport: Data) throws -> [String: PassportBinding] {
+    func resolve(in catalog: Catalog, passport: Data, use: DecisionUsePlan?) throws -> [String: PassportBinding] {
         let site = catalog.sites[0]
         let elements = Set(attempts.map(\.element))
         guard !attempts.isEmpty, attempts.allSatisfy({ present($0.component) && present($0.element) }),
@@ -23,8 +19,17 @@ struct SelectionPlan: Decodable {
               !elements.contains(site.element), !elements.contains(finalElement) else {
             throw Catalog.Problem("Expected planned attempts and distinct attempt, decision and final elements")
         }
+        var required = elements.union([finalElement, site.element])
+        if let use {
+            guard use.profile == "first_available_v1",
+                  use.inputs.count == elements.count, Set(use.inputs.map(\.element_id)) == elements,
+                  use.decision.element_id == site.element, use.output.element_id == finalElement,
+                  required.insert(use.consumer.element_id).inserted else {
+                throw Catalog.Problem("Expected planned route roles and a distinct consumer")
+            }
+        }
         var bindings: [String: PassportBinding] = [:]
-        for element in elements.union([finalElement, site.element]).sorted() {
+        for element in required.sorted() {
             let source = try PassportBinding(passport, element: element, criterion: site.criteria[0])
             let anchor = source.anchor
             guard source.binding == site.binding, source.contract == catalog.contract,
@@ -37,7 +42,32 @@ struct SelectionPlan: Decodable {
             bindings[element] = source
         }
         try checkComposition(bindings[finalElement]?.uses ?? [], decision: site.element)
+        if let use {
+            try use.checkBindings(bindings.mapValues(\.probeDeclaration), links: Self.links)
+            try checkAttributes(use, bindings)
+        }
         return bindings
+    }
+
+    private func checkAttributes(_ use: DecisionUsePlan, _ bindings: [String: PassportBinding]) throws {
+        let source = ["contract_ref_id", "spec_id", "spec_review_state", "scenario_id", "spec_digest",
+                      "source_repository", "source_revision", "source_path", "source_symbol"]
+        let selected = ["result_kind", "selected_candidate_reference", "selected_component_id", "selected_element_id"]
+        for role in use.inputs + [use.decision, use.consumer, use.output] {
+            let fields: [String]
+            switch role.element_id {
+            case use.decision.element_id:
+                fields = selected + ["rule_id", "rule_match", "selection_decision", "ordered_candidate_references"]
+            case use.consumer.element_id, use.output.element_id:
+                fields = selected
+            default:
+                fields = ["invocation_order", "component_id", "candidate_outcome"]
+            }
+            let allowed = bindings[role.element_id]?.probeDeclaration.allowedAttributes ?? []
+            if let missing = (source + fields).first(where: { !allowed.contains($0) }) {
+                throw Catalog.Problem("Missing declaration of \(missing) for \(role.probe_id)")
+            }
+        }
     }
 
     private func checkComposition(_ uses: [PassportBinding.Use], decision: String) throws {
@@ -54,69 +84,6 @@ struct SelectionPlan: Decodable {
         }
         guard invoked.count == attempts.count else {
             throw Catalog.Problem("The invokes edges of \(finalElement) do not cover the planned attempts")
-        }
-    }
-}
-
-/// Route producers number events from 1 and attempts from 0. File order is irrelevant.
-struct SelectionTrace {
-    private let bySequence: [Int: ObservedEvent]
-
-    init(_ events: [ObservedEvent], count: Int) throws {
-        var indexed: [Int: ObservedEvent] = [:]
-        var eventIDs = Set<String>()
-        var invocations = Set<String>()
-        var keys = Set<String>()
-        for event in events {
-            let packet = event.packet
-            let number = try event.required("trace_sequence")
-            guard let sequence = Int(number), String(sequence) == number, (1...count).contains(sequence),
-                  indexed[sequence] == nil else {
-                throw Catalog.Problem("Unexpected or duplicate trace_sequence \(number)")
-            }
-            guard packet.delivery == events.first?.packet.delivery,
-                  packet.runtime?.sessionID == events.first?.packet.runtime?.sessionID,
-                  packet.runtime?.userHash == events.first?.packet.runtime?.userHash else {
-                throw Catalog.Problem("Mixed delivery or runtime context at trace_sequence \(number)")
-            }
-            guard let invocation = packet.runtime?.invocationID, present(invocation),
-                  present(packet.integrity.eventID), present(packet.integrity.idempotencyKey),
-                  invocations.insert(invocation).inserted,
-                  eventIDs.insert(packet.integrity.eventID).inserted,
-                  keys.insert(packet.integrity.idempotencyKey).inserted else {
-                throw Catalog.Problem("Missing or reused event identity at trace_sequence \(number)")
-            }
-            guard packet.observation.result == .success else {
-                throw Catalog.Problem("Unsuccessful observation at trace_sequence \(number)")
-            }
-            indexed[sequence] = event
-        }
-        bySequence = indexed
-    }
-
-    func event(_ sequence: Int, element: String, probe: String) throws -> ObservedEvent {
-        guard let event = bySequence[sequence] else {
-            throw MissingSelectionEvidence("trace_sequence \(sequence) for \(element) (\(probe))")
-        }
-        guard event.packet.implementationElementID == element, event.packet.featurePassport.probeID == probe else {
-            throw Catalog.Problem("Expected \(element) (\(probe)) at trace_sequence \(sequence)")
-        }
-        return event
-    }
-}
-
-extension ObservedEvent {
-    func required(_ key: String) throws -> String {
-        guard let value = packet.observation.attributes[key] else {
-            throw MissingSelectionEvidence("\(key) for \(packet.featurePassport.probeID)")
-        }
-        return value
-    }
-
-    func require(_ key: String, equals expected: String) throws {
-        let actual = try required(key)
-        guard actual == expected else {
-            throw Catalog.Problem("\(key) mismatch for \(packet.featurePassport.probeID): expected \(expected), got \(actual)")
         }
     }
 }

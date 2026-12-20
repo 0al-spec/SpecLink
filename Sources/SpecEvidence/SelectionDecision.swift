@@ -13,16 +13,13 @@ public struct SelectionDecision: Encodable, Equatable, Sendable {
 
     public static func read(workspace: URL, passport: Data, mapping: Data, request: Data,
                             observations: [Data]) throws -> Self {
-        try DecisionOperation(workspace: workspace, passport: passport, mapping: mapping,
-                              request: request, observations: observations).decision()
+        let operation = try DecisionOperation(workspace: workspace, passport: passport,
+                                              mapping: mapping, request: request)
+        return try operation.decision(in: operation.read(observations))
     }
 }
 
-struct ObservedEvent {
-    let packet: RuntimeObservation
-    let digest: String
-    let verdict: RuntimeEvaluation.Verdict
-
+extension ObservedEvent {
     func checkSource(contract: Catalog.Contract, anchor: Catalog.Anchor) throws {
         let fields = packet.observation.attributes
         for (key, expected) in [
@@ -39,10 +36,11 @@ struct ObservedEvent {
 /// Both readers validate the same original envelopes before interpreting their roles.
 struct DecisionOperation {
     let catalog: Catalog
-    let events: [ObservedEvent]
+    var delivery: DecisionDelivery? { expected.delivery }
+    private let passport: Data
     private let expected: Expectation
 
-    init(workspace: URL, passport: Data, mapping: Data, request: Data, observations: [Data]) throws {
+    init(workspace: URL, passport: Data, mapping: Data, request: Data) throws {
         let expected = try CheckedJSON.decode(Expectation.self, from: request)
         try expected.validate()
         let catalog = try Catalog.read(CatalogProjection.generate(
@@ -50,20 +48,16 @@ struct DecisionOperation {
         ))
         self.catalog = catalog
         self.expected = expected
-        let evaluator = RuntimeObservationEvaluator()
-        events = try observations.map { bytes in
-            let packet = try CheckedJSON.decode(RuntimeObservation.self, from: bytes)
-            let evaluation = try evaluator.evaluate(passportData: passport, passportDigest: catalog.passport.digest,
-                                                    observationData: bytes)
-            guard evaluation.matched, evaluation.verdict == .matchedUntrusted else {
-                throw Catalog.Problem(evaluation.issues.first?.message ?? "Unmatched passport observation")
-            }
-            try expected.check(packet, revision: catalog.sites[0].anchor.revision)
-            return ObservedEvent(packet: packet, digest: Catalog.sha256(bytes), verdict: evaluation.verdict)
-        }
+        self.passport = passport
     }
 
-    func decision() throws -> SelectionDecision {
+    func read(_ observations: [Data]) throws -> [ObservedEvent] {
+        try ObservationContext(operationID: expected.operationID, artifactDigest: expected.artifactDigest,
+                               revision: catalog.sites[0].anchor.revision, delivery: expected.delivery)
+            .read(observations, passport: passport)
+    }
+
+    func decision(in events: [ObservedEvent]) throws -> SelectionDecision {
         let site = catalog.sites[0]
         var selected: SelectionDecision?
         for event in events {
@@ -83,17 +77,15 @@ struct DecisionOperation {
 
 private struct Expectation: Decodable {
     let operationID, artifactDigest, ruleID: String
+    let delivery: DecisionDelivery?
 
     func validate() throws {
         guard present(operationID), present(ruleID), Catalog.isSHA256(artifactDigest) else {
             throw Catalog.Problem("Expected operationID, ruleID and a SHA-256 artifactDigest")
         }
-    }
-
-    func check(_ event: RuntimeObservation, revision: String) throws {
-        guard event.runtime?.operationID == operationID else { throw Catalog.Problem("operation_id mismatch") }
-        guard event.delivery.artifactDigest == artifactDigest else { throw Catalog.Problem("artifact_digest mismatch") }
-        guard event.delivery.gitSHA == revision else { throw Catalog.Problem("git_sha mismatch") }
+        if let delivery, !present(delivery.environment) || !present(delivery.platform) {
+            throw Catalog.Problem("Expected delivery environment and platform")
+        }
     }
 
     func report(_ event: RuntimeObservation, catalog: Catalog, digest: String,

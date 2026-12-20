@@ -4,10 +4,17 @@ import Foundation
 
 /// A projection of the fields used by this profile. FeaturePassport owns validation.
 struct PassportBinding {
+    struct Use: Decodable {
+        let element_id, relation: String
+        let invocation_order: Int?
+    }
+
     let passport: Catalog.Passport
     let contract: Catalog.Contract
     let nodeFile, binding, probe: String
     let anchor: Catalog.Anchor
+    let role: String
+    let uses: [Use]
 
     init(_ bytes: Data, element: String, criterion: String) throws {
         try CheckedJSON.validateUniqueMembers(bytes)
@@ -19,6 +26,8 @@ struct PassportBinding {
         let spec = document.spec
         let declaration = try one(spec.implementation.elements.filter { $0.id == element },
                                   "implementation element \(element)")
+        role = declaration.role
+        uses = declaration.uses ?? []
         anchor = try one(declaration.anchors.filter { $0.language == "swift" },
                          "Swift source anchor for element \(element)")
         let match = try one(spec.implementation.bindings.filter {
@@ -92,8 +101,9 @@ private struct Document: Decodable {
         let element_ids: [String]?
     }
     struct Element: Decodable {
-        let id: String
+        let id, role: String
         let anchors: [Catalog.Anchor]
+        let uses: [PassportBinding.Use]?
     }
     struct Implementation: Decodable {
         let elements: [Element]

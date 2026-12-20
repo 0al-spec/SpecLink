@@ -18,7 +18,7 @@ swift package describe --type json > "$out/package.json"
 capture_inputs() {
     shasum -a 256 Package.swift Package.resolved Dependencies/SpecificationCore/Package.swift \
         Dependencies/FeaturePassport/Package.swift Dependencies/.speclink-604 Examples/Route/*.json \
-        Examples/Route/Decision/*.json \
+        Examples/Route/Decision/*.json Examples/Route/Selection/*.json \
         Examples/Route/Workspace/specgraph.project.yaml Examples/Route/Workspace/specs/nodes/*.yaml \
         Catalog.json Tools/check.sh Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
@@ -76,8 +76,27 @@ if read_decision > "$out/missing.stdout" 2> "$out/missing.stderr"; then
 fi
 test ! -s "$out/missing.stdout"
 grep -Fq 'Missing observation for demo.route.entry' "$out/missing.stderr"
+# Separately check an application's final choice against a planned, ordered trace.
+trace="$example/Selection"
+verify_selection() {
+    "$bin/spec-index" --verify-selection "$example/Workspace" "$example/passport.json" \
+        "$example/mapping.json" "$trace/request.json" "$trace/event-1.json" "$trace/event-2.json" \
+        "$trace/event-3.json" "$trace/event-4.json" "$@"
+}
+verify_selection "$trace/event-5.json" > "$out/synthetic-selection.json"
+test -s "$out/synthetic-selection.json"
+rc_missing=0
+verify_selection > "$out/incomplete.stdout" 2> "$out/incomplete.stderr" || rc_missing=$?
+test "$rc_missing" -eq 2 && test ! -s "$out/incomplete.stdout" || exit 1
+grep -Fq 'missing_evidence: trace_sequence 5 for route-output' "$out/incomplete.stderr"
+sed 's/candidate:1:route/candidate:9:route/g' "$trace/event-5.json" > "$out/wrong-reference.json"
+rc_wrong=0
+verify_selection "$out/wrong-reference.json" > "$out/wrong.stdout" 2> "$out/wrong.stderr" || rc_wrong=$?
+test "$rc_wrong" -eq 1 && test ! -s "$out/wrong.stdout" || exit 1
+grep -Fq 'selected_candidate_reference mismatch' "$out/wrong.stderr"
 verify_inputs
-(cd "$out" && shasum -a 256 evaluation.json observation.json synthetic-decision.json catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
+(cd "$out" && shasum -a 256 evaluation.json observation.json synthetic-decision.json synthetic-selection.json \
+    catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
 "$bin/spec-index" --find "$out/report.json" deterministic-selection
 echo "Report: $out/report.json"
 if [ -n "$expectation" ]; then

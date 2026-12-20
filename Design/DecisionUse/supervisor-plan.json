@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "profile": "supervisor_prompt_v1",
+  "passport_digest": "sha256:1e2d2142110dbcd71cbd10706953010531ab176e0d7e92fe160ca00df14580d7",
+  "binding_id": "prompt-binding",
+  "criterion_id": "prompt-agrees",
+  "scope": "observed_use",
+  "inputs": [],
+  "decision": {
+    "element_id": "select",
+    "probe_id": "demo.prompt.selection"
+  },
+  "consumer": {
+    "element_id": "render",
+    "probe_id": "demo.prompt.render"
+  },
+  "output": {
+    "element_id": "publish",
+    "probe_id": "demo.prompt.output"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.demo.supervisor-prompt",
+    "feature_id": "feature.demo.supervisor-prompt",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "fixture",
+    "title": "Prepare the selected Supervisor task"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Publish only the selected task for the same workspace state.",
+      "acceptance_criteria": [
+        {
+          "id": "prompt-agrees",
+          "text": "The emitted task matches the selected node, title, goal and allowed path. Withhold output if the state changes during rendering."
+        }
+      ]
+    },
+    "implementation": {
+      "repositories": [
+        {
+          "name": "SpecGraph"
+        }
+      ],
+      "elements": [
+        {
+          "id": "select",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "SpecGraph",
+              "revision": "a7531de82c0fd30160fd0c08c6c3cb76497c21b1",
+              "language": "swift",
+              "module": "SpecGraphKit",
+              "path": "tools/swift/SpecGraphKit/Sources/SpecGraphKit/GraphNextQuery.swift",
+              "symbol": "GraphNextQuery.observe(_:)"
+            }
+          ]
+        },
+        {
+          "id": "render",
+          "role": "renderer",
+          "anchors": [
+            {
+              "repository": "SpecGraph",
+              "revision": "a7531de82c0fd30160fd0c08c6c3cb76497c21b1",
+              "language": "python",
+              "module": "supervisor",
+              "path": "tools/supervisor.py",
+              "symbol": "build_prompt"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "select",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "id": "publish",
+          "role": "composition",
+          "anchors": [
+            {
+              "repository": "SpecGraph",
+              "revision": "a7531de82c0fd30160fd0c08c6c3cb76497c21b1",
+              "language": "python",
+              "module": "selection_preview",
+              "path": "tools/selection_preview.py",
+              "symbol": "full_dry_run"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "render",
+              "relation": "consumes"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "prompt-binding",
+          "acceptance_criteria_ids": [
+            "prompt-agrees"
+          ],
+          "element_ids": [
+            "select",
+            "render",
+            "publish"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L6",
+      "probes": [
+        {
+          "id": "demo.prompt.selection",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "select"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "state_sha256",
+            "snapshot_sha256",
+            "policy_sha256",
+            "binary_sha256",
+            "selected_id"
+          ]
+        },
+        {
+          "id": "demo.prompt.render",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "render"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "state_sha256",
+            "decision_event_id",
+            "bound_id"
+          ]
+        },
+        {
+          "id": "demo.prompt.output",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "publish"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "state_sha256",
+            "render_event_id",
+            "final_state_sha256",
+            "disposition",
+            "stdout_bytes",
+            "stdout_sha256",
+            "exit_code"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

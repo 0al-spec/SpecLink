@@ -1,0 +1,75 @@
+id: SPECLINK-SPEC-0005
+title: Check one decision through its consumer and observable output using FeaturePassport
+kind: spec
+created_at: '2026-12-20T19:10:47Z'
+updated_at: '2026-12-20T19:10:47Z'
+status: idea
+draft_status: pre_canonical
+inputs:
+- docs/proposals/0005-decision-use.md
+- docs/proposals/0003-selection-use.md
+- docs/proposals/0004-supervisor-prompt-use.md
+acceptance:
+- Resolve a caller-pinned profile, scope, passport criterion, binding, runtime elements and probes before
+  reading the observations. Report invalid or ambiguous declarations.
+- Check original observation bytes against the passport and the expected operation, delivery and source.
+  Reject duplicates, mixed operations and crossed event links regardless of file order.
+- Distinguish output_agreement from observed_use. Require the latter to link a separately observed consumer
+  input to its decision and the terminal observation to that input. Never lower the requested scope.
+- Preserve the ordered route profile, including first available selection and the no-route outcome. Identify
+  a missing final event separately from a no-route result.
+- Compare the released task with the original selected node, title, goal and allowed path. Treat missing
+  documents, stale refusals and leaked stale output as distinct outcomes.
+- Report evidence gaps and unsupported source checks explicitly. Retain provider_reported and admission
+  not_evaluated without inferring execution, a later effect or authenticity.
+- Demonstrate adoption from a clean Swift package using a local passport criterion and one application
+  dependency, with no sibling checkouts, preparation scripts or required SpecGraph service.
+specification:
+  bdd_scenarios:
+  - id: SPECLINK-USE-001
+    scenario: A valid event names the wrong available route
+    steps:
+    - Given the ridge is closed and both coast and valley are open
+    - When the final event names valley and matches its declared probe
+    - Then the verifier reports the expected coast and the observed valley
+  - id: SPECLINK-USE-002
+    scenario: Agreement without an observed handoff
+    steps:
+    - Given the original five route events agree
+    - When the caller requests observed_use
+    - Then the consumer input and its links are missing even though output_agreement can pass
+  - id: SPECLINK-USE-003
+    scenario: No route and no observation have different meanings
+    steps:
+    - Given every planned attempt failed to find a route
+    - When the decision says no_route and the final event reports no_path without selected fields
+    - Then the reported absence is consistent
+    - When the final event is removed
+    - Then the verifier names the missing terminal observation
+  - id: SPECLINK-USE-004
+    scenario: A document retains the right ID and a different goal
+    steps:
+    - Given the receipt was selected and received by the renderer
+    - When the released document keeps the receipt ID but asks to print a shipment label
+    - Then the verifier identifies the goal discrepancy independently of both headers
+  - id: SPECLINK-USE-005
+    scenario: The ranking stays fixed while the workspace changes
+    steps:
+    - Given the goal changes while the selected document is being prepared
+    - When stale_preview is observed with exit code 2 and zero released bytes
+    - Then the report records a stale refusal
+    - When the same refusal exposes even a header
+    - Then the report identifies a contradiction
+  - id: SPECLINK-USE-006
+    scenario: Correct values from different operations
+    steps:
+    - Given two operations chose the same node on the same build
+    - When one output references the other operation's consumer event
+    - Then the verifier rejects the crossed link even if all values agree
+  - id: SPECLINK-USE-007
+    scenario: A Swift client without a SpecGraph workspace
+    steps:
+    - Given an empty external Swift package and a local passport criterion
+    - When the client adds the runtime product and runs its first instrumented function
+    - Then a local test can observe the return value without a network service
+    - And host tools can report which links are missing without fabricating a reviewed scenario

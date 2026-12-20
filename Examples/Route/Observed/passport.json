@@ -1,0 +1,283 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.demo.route",
+    "feature_id": "feature.demo.route",
+    "version": "0.4.0",
+    "status": "draft",
+    "issuer": "fixture",
+    "title": "Observe the selected route at the response boundary",
+    "owner": "route-demo"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Choose an open route using an ordered list of candidates.",
+      "acceptance_criteria": [
+        {
+          "id": "deterministic-selection",
+          "text": "Pick the first passable open route or no route, leaving the input untouched."
+        }
+      ]
+    },
+    "contract_refs": [
+      {
+        "id": "route-contract",
+        "relation": "implements",
+        "provider": "specgraph",
+        "locator": {
+          "workspace": "route-demo",
+          "node_id": "DEMO-SPEC-0001",
+          "scenario_id": "DEMO-ROUTE-001",
+          "review_state": "reviewed",
+          "node_file": "specs/nodes/DEMO-SPEC-0001.yaml",
+          "spec_sha256": "sha256:3ac2eca00e1f6aa0b36124ae80c7ff3e61d6096c3dbb83c425efc1a68bff83cf"
+        }
+      }
+    ],
+    "implementation": {
+      "repositories": [
+        {
+          "name": "route-demo"
+        }
+      ],
+      "elements": [
+        {
+          "id": "candidate-selection",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteExample",
+              "path": "Sources/RouteExample/RouteExample.swift",
+              "symbol": "RouteSelector.callAsFunction"
+            }
+          ]
+        },
+        {
+          "id": "route-check",
+          "role": "strategy",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteExample",
+              "path": "Sources/RouteExample/RouteExample.swift",
+              "symbol": "RoadSnapshot.isOpen"
+            }
+          ]
+        },
+        {
+          "id": "route-consumer",
+          "role": "consumer",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteDemo",
+              "path": "Sources/RouteDemo/ObservedRoute.swift",
+              "symbol": "ObservedRoute.respond"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "candidate-selection",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "id": "route-output",
+          "role": "composition",
+          "anchors": [
+            {
+              "repository": "route-demo",
+              "revision": "fixture",
+              "language": "swift",
+              "module": "RouteDemo",
+              "path": "Sources/RouteDemo/ObservedRoute.swift",
+              "symbol": "ObservedRoute.run"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "route-check",
+              "relation": "invokes",
+              "invocation_order": 0
+            },
+            {
+              "element_id": "route-check",
+              "relation": "invokes",
+              "invocation_order": 1
+            },
+            {
+              "element_id": "route-check",
+              "relation": "invokes",
+              "invocation_order": 2
+            },
+            {
+              "element_id": "candidate-selection",
+              "relation": "evaluates"
+            },
+            {
+              "element_id": "route-consumer",
+              "relation": "consumes"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "selection-binding",
+          "contract_ref_ids": [
+            "route-contract"
+          ],
+          "acceptance_criteria_ids": [
+            "deterministic-selection"
+          ],
+          "element_ids": [
+            "candidate-selection",
+            "route-check",
+            "route-consumer",
+            "route-output"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L6",
+      "probes": [
+        {
+          "id": "demo.route.entry",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "candidate-selection"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "rule_id",
+            "rule_match",
+            "selection_decision",
+            "trace_sequence",
+            "ordered_candidate_references",
+            "result_kind",
+            "selected_candidate_reference",
+            "selected_component_id",
+            "selected_element_id"
+          ]
+        },
+        {
+          "id": "demo.route.attempt",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "route-check"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "trace_sequence",
+            "invocation_order",
+            "component_id",
+            "candidate_outcome"
+          ]
+        },
+        {
+          "id": "demo.route.input",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "route-consumer"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "trace_sequence",
+            "result_kind",
+            "selected_candidate_reference",
+            "selected_component_id",
+            "selected_element_id",
+            "decision_event_id"
+          ]
+        },
+        {
+          "id": "demo.route.result",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "route-output"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "contract_ref_id",
+            "spec_id",
+            "scenario_id",
+            "spec_review_state",
+            "spec_digest",
+            "source_repository",
+            "source_revision",
+            "source_path",
+            "source_symbol",
+            "trace_sequence",
+            "result_kind",
+            "selected_candidate_reference",
+            "selected_component_id",
+            "selected_element_id",
+            "consumer_event_id"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

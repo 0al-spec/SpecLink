@@ -1,6 +1,10 @@
 # 0005 · Follow a decision through its consumer to the observable result
 
-Proposed for [SPECLINK-SPEC-0005](../drafts/SPECLINK-SPEC-0005.yaml). Builds on the [route check](0003-selection-use.md) and [Supervisor experiment](0004-supervisor-prompt-use.md). The common verifier, plans and distribution below are design proposals.
+Proposed for [SPECLINK-SPEC-0005](../drafts/SPECLINK-SPEC-0005.yaml). Builds on the [route check](0003-selection-use.md) and [Supervisor experiment](0004-supervisor-prompt-use.md).
+
+## Implementation status
+
+The [route run](../../../Tools/check-use.sh) exercises the [observation boundary](../../../Sources/SpecLink/DecisionFlow.swift) and [shared trace checks](../../../Sources/SpecEvidence/DecisionTrace.swift). Its [observed_use plan](../../../Examples/Route/Observed/plan.json) pins a separate passport with an input probe. The legacy five events still support only output agreement. The new CLI checks the plan before loading observations and reports the first error. Supervisor integration, collecting multiple findings and standalone distribution remain proposals.
 
 ## The question
 

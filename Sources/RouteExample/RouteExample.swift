@@ -1,7 +1,7 @@
 import SpecLink
 import SpecificationCore
 
-public enum Route: String, Sendable { case coast, hills }
+public enum Route: String, Sendable { case coast, hills, ridge, valley }
 
 public struct Candidate: Sendable {
     public let route: Route

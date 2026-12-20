@@ -19,6 +19,7 @@ capture_inputs() {
     shasum -a 256 Package.swift Package.resolved Dependencies/SpecificationCore/Package.swift \
         Dependencies/FeaturePassport/Package.swift Dependencies/.speclink-604 Examples/Route/*.json \
         Examples/Route/Decision/*.json Examples/Route/Selection/*.json \
+        Examples/Route/Observed/*.json Examples/Route/Observed/request.json.in Tools/check-use.sh \
         Examples/Route/Workspace/specgraph.project.yaml Examples/Route/Workspace/specs/nodes/*.yaml \
         Catalog.json Tools/check.sh Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
@@ -94,8 +95,10 @@ rc_wrong=0
 verify_selection "$out/wrong-reference.json" > "$out/wrong.stdout" 2> "$out/wrong.stderr" || rc_wrong=$?
 test "$rc_wrong" -eq 1 && test ! -s "$out/wrong.stdout" || exit 1
 grep -Fq 'selected_candidate_reference mismatch' "$out/wrong.stderr"
+sh Tools/check-use.sh "$out"
 verify_inputs
 (cd "$out" && shasum -a 256 evaluation.json observation.json synthetic-decision.json synthetic-selection.json \
+    observed/*/request.json observed/*/result.txt observed/*/trace/event-*.json observed/*/report.json \
     catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
 "$bin/spec-index" --find "$out/report.json" deterministic-selection
 echo "Report: $out/report.json"

@@ -115,6 +115,41 @@ example=Examples/Route
 
 [Предложение 0003](.specgraph-workspace/docs/proposals/0003-selection-use.md) · [сценарии проверки](.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0003.yaml) · [контракт проверки](SpecLink-API.md#проверка-применения-решения).
 
+## Что получил потребитель
+
+В прошлом примере видно решение и итог. Если по ошибке в функцию передали `valley`, а она всё равно вернула `coast`, оба конца совпадут. Режим `--verify-use` проверяет ещё и аргумент, с которым вызвали функцию. [Пример](Sources/RouteDemo/ObservedRoute.swift) запускает настоящий Swift-код на тестовых данных.
+
+```sh
+# После подготовки зависимостей из начала README
+swift build --product route-demo --disable-experimental-prebuilts
+swift build --product spec-index --disable-experimental-prebuilts
+sh Tools/check-use.sh
+```
+
+Скрипт печатает пути к отчётам в `.evidence/run.*/observed/`. В каталоге каждой операции лежат запрос, исходные события в `trace/`, ответ приложения и отчёт. В [паспорте](Examples/Route/Observed/passport.json) и [плане](Examples/Route/Observed/plan.json) заранее выбраны разные точки наблюдения.
+
+| После трёх проверок дорог | Что записывает пример | Где смотреть в отчёте |
+|---|---|---|
+| 4. Правило выбрало берег | `Route.coast` | `use.decisionValue.selectedComponent` |
+| 5. Функция получила запрос | `request.route == .coast` и ссылка на событие 4 | `use.consumerInput.selectedComponent` |
+| 6. Функция вернула ответ | `response.name == "coast"` и ссылка на событие 5 | `final.selectedComponent` |
+
+Для повторной проверки укажите каталог одной операции, который напечатал скрипт.
+
+```sh
+run=.evidence/run.XXXXXXXX/observed/selected.XXXXXXXX
+bin="$(swift build --show-bin-path)"
+example=Examples/Route
+"$bin/spec-index" --verify-use "$example/Workspace" "$example/Observed/passport.json" \
+    "$example/mapping.json" "$run/request.json" "$example/Observed/plan.json" "$run"/trace/event-*.json
+```
+
+В копии события 5 скрипт заменяет `coast` на `valley`. Проверка указывает `demo.route.input`, ожидаемое и фактическое значения, код выхода 1. Удаление события 5 или ссылки на решение даёт `missing_evidence` и код 2. Если все дороги закрыты, согласованные наблюдения `no_path` дают код 0.
+
+План закреплён по SHA-256 в [шаблоне запроса](Examples/Route/Observed/request.json.in). Скрипт добавляет ID операции и SHA-256 собранного `route-demo` до запуска. Старый режим отклоняет запрос с `usePlanDigest`. Для прежнего журнала из пяти событий доступна только проверка согласия результата.
+
+Граница наблюдения — возврат из `ObservedRoute.respond`. Значения могут совпасть и при повторном вычислении ответа. Ревизия `fixture` заявлена самим примером. Режим остаётся `provider_reported`, а допуск свидетельства — `not_evaluated`.
+
 ## Какое задание подготовил Supervisor
 
 В [эксперименте со SpecGraph](Experiments/SupervisorPrompt/README.md) проверяем, совпадает ли выбранный узел с заданием внутри промпта. При искусственной подмене цели оба движка выдали один и тот же ошибочный текст. Независимая проверка обнаружила расхождение, хотя ID задачи везде остался верным.

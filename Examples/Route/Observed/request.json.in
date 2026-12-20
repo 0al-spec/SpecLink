@@ -1,0 +1,27 @@
+{
+  "operationID": "@OPERATION@",
+  "artifactDigest": "sha256:@ARTIFACT@",
+  "delivery": {
+    "environment": "local",
+    "platform": "fixture"
+  },
+  "ruleID": "choose-open-route",
+  "selectionPlan": {
+    "attempts": [
+      {
+        "component": "ridge",
+        "element": "route-check"
+      },
+      {
+        "component": "coast",
+        "element": "route-check"
+      },
+      {
+        "component": "valley",
+        "element": "route-check"
+      }
+    ],
+    "finalElement": "route-output"
+  },
+  "usePlanDigest": "sha256:7adb9e9e2b6511ed6d8a70fbd915f4f41ebf950185cd7c6f763f6dce6b190400"
+}

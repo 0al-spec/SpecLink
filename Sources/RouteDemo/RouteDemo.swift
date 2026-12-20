@@ -43,6 +43,15 @@ private struct AppServices: RouteSpec.SelectionSource {
 @main
 enum Demo {
     static func main() {
+        if CommandLine.arguments.dropFirst().first == "--observe-use" {
+            do {
+                try ObservedRoute.run(Array(CommandLine.arguments.dropFirst(2)))
+            } catch {
+                FileHandle.standardError.write(Data("route-demo: \(error)\n".utf8))
+                exit(1)
+            }
+            return
+        }
         #if CoreTracing
         // This one-shot program has exactly one operation. Validate the optional Core spans.
         let timeline = SpecificationTraceTimeline()

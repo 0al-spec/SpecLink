@@ -112,7 +112,7 @@ final class Index: SyntaxVisitor {
 @main
 struct SpecIndex {
     static func main() {
-        do { try run() } catch let missing as MissingSelectionEvidence {
+        do { try run() } catch let missing as MissingDecisionEvidence {
             FileHandle.standardError.write(Data("spec-index: \(missing)\n".utf8))
             exit(2)
         } catch {
@@ -128,20 +128,26 @@ struct SpecIndex {
         func read(_ index: Int) throws -> Data {
             try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
         }
-        if let mode = arguments.dropFirst().first, mode == "--decision" || mode == "--verify-selection" {
-            guard arguments.count >= 6 else {
-                throw Catalog.Problem("Usage: spec-index \(mode) workspace passport mapping request observations...")
+        if let mode = arguments.dropFirst().first,
+           ["--decision", "--verify-selection", "--verify-use"].contains(mode) {
+            let firstEvent = mode == "--verify-use" ? 7 : 6
+            guard arguments.count >= firstEvent else {
+                let plan = mode == "--verify-use" ? " plan" : ""
+                throw Catalog.Problem("Usage: spec-index \(mode) workspace passport mapping request\(plan) observations...")
             }
             let workspace = URL(fileURLWithPath: arguments[2], isDirectory: true)
             let passport = try read(3), mapping = try read(4), request = try read(5)
-            let observations = try arguments.indices.dropFirst(6).map(read)
+            func observations() throws -> [Data] { try arguments.indices.dropFirst(firstEvent).map(read) }
             let result: Data
-            if mode == "--verify-selection" {
+            if mode == "--verify-use" {
+                result = try encoder.encode(SelectionUse.verifyObserved(workspace: workspace, passport: passport,
+                    mapping: mapping, request: request, usePlan: read(6), observations: observations))
+            } else if mode == "--verify-selection" {
                 result = try encoder.encode(SelectionUse.verify(workspace: workspace, passport: passport,
-                    mapping: mapping, request: request, observations: observations))
+                    mapping: mapping, request: request, observations: observations()))
             } else {
                 result = try encoder.encode(SelectionDecision.read(workspace: workspace, passport: passport,
-                    mapping: mapping, request: request, observations: observations))
+                    mapping: mapping, request: request, observations: observations()))
             }
             print(String(decoding: result, as: UTF8.self))
             return

@@ -18,7 +18,7 @@ establish shipment, delivery or producer authenticity.
 ## Repeat from a fresh directory
 
 Use a trusted checkout, Swift 6.4, Python 3.9+ with its standard library,
-Git, a POSIX shell, curl, tar and shasum. The initial fetch needs a network.
+Git with sparse checkout, a POSIX shell and shasum. The initial fetch needs a network.
 From the repository root run
 
 ```sh
@@ -26,11 +26,16 @@ work=$(mktemp -d)
 sh Examples/Dispatch/check.sh "$work/trial"
 ```
 
-The script fetches [the exact SDK revision](sdk-revision.txt), prepares its
-optional development host, builds `spec-catalog` and `spec-index` and records
-their digests before copying the client to a separate SwiftPM root. The
-runtime-only [installation](../../README.md#установка-в-приложение) is
-smaller. This trial opts into macros, test bindings and a local verifier.
+The script creates a separate SwiftPM application and fetches
+[the pinned source kit](sdk-revision.txt) under its `Toolchain` directory.
+A sparse checkout keeps the [Developer package](../../Developer/README.md),
+its plugin, sources, notices and test launcher. The developer's Host,
+Route and preparation script stay outside this installation. The driver
+builds `spec-catalog` and `spec-index` and records their digests. SwiftPM
+resolves the same eight Git pins for the client and the kit. The tools
+and the [runtime](../../README.md#установка-в-приложение) have separate
+source revisions. The application opts into macros, test bindings and
+a local verifier for this trial.
 
 [trial.py](trial.py) checks the [source lock](source-lock.json), SwiftPM pins
 and [generated catalog](Catalog.json). It runs the bound test and a filter
@@ -91,4 +96,4 @@ paths. Retain trial data only within the passport policy. A fresh capture
 creates new IDs, timestamps and digests. Compare findings across captures
 and bytes within a single capture.
 
-[Recorded trial and limits](../../.specgraph-workspace/docs/reviews/0007-core-mvp/core-6.md)
+[First and second installations, controls and limits](../../.specgraph-workspace/docs/reviews/0007-core-mvp/core-6.md)

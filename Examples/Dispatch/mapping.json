@@ -15,9 +15,9 @@
   "ports": [],
   "client": {
     "profile": "parcel_label_v1",
-    "planDigest": "sha256:7715a5160fbcfb88f38722f019c9a5ee69a7d3ceea2dc3c920d04303aa1ecc9f",
+    "planDigest": "sha256:cadcf45417667aaf6520472e12c8c2cf826e95eb5bc7b52c5875021358eadea0",
     "binding": "service-binding",
-    "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+    "revision": "ba409632982884259f05c12df0246035c361ede9",
     "testModule": "ParcelChecks",
     "inputLink": "decision_event_id",
     "outputLink": "consumer_event_id",

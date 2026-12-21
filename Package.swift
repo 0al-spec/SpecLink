@@ -40,7 +40,8 @@ let package = Package(
         .target(name: "SpecEvidence", dependencies: [
             "CatalogModel", "FeaturePassport", "Yams", "SpecLink"
         ]),
-        .executableTarget(name: "SpecCatalog", dependencies: ["CatalogModel", "SpecEvidence"]),
+        .executableTarget(name: "SpecCatalog", dependencies: ["CatalogModel", "SpecEvidence"],
+                          resources: [.copy("read-native-bdd.py")]),
         .executableTarget(name: "CatalogGenerator", dependencies: ["CatalogModel"]),
         .plugin(name: "GenerateSpecCatalog", capability: .buildTool(),
                 dependencies: ["CatalogGenerator"]),

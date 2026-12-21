@@ -9,8 +9,8 @@ enum UseReportCommand: String {
         func read(_ index: Int) throws -> Data {
             try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
         }
-        func retained(_ index: Int) throws -> Data? {
-            do { return try read(index) } catch CocoaError.fileReadNoSuchFile { return nil }
+        func retained(_ index: Int) throws -> EvidenceFile {
+            try EvidenceFile(contentsOf: URL(fileURLWithPath: arguments[index]))
         }
         let report: UseReport
         switch self {

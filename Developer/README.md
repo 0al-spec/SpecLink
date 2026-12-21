@@ -51,6 +51,41 @@ and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
 describes generating the initial catalog. Keep compiler outputs and
 recordings separate from the source bundle.
 
+## Read Supervisor evidence
+
+The `terminal` and `stdout` closures of `UseVerifier.supervisor` now return
+`EvidenceFile`. This is a source-breaking change from `Data?`. For in-memory
+inputs replace a byte return with `.retained(bytes)` and a known absence
+with `.missing`. A custom reader can still throw. The report schema and the
+`spec-index --report-prompt` command are unchanged.
+
+The [PromptReader executable](../Examples/Lane/Adoption/PromptReader.swift)
+uses a local file reader inside each closure. This keeps reads lazy.
+
+```swift
+let report = try UseVerifier.supervisor(
+    task: task, passport: passport, usePlan: plan,
+    environment: environment, request: request, observations: { events },
+    terminal: { try EvidenceFile(contentsOf: terminalURL) },
+    stdout: { try EvidenceFile(contentsOf: stdoutURL) }
+)
+```
+
+For a linked refusal with matching terminal and event records, the same
+client call distinguishes the following cases.
+
+| Input for stdout | Outcome | What the report can establish |
+| --- | --- | --- |
+| Retained empty file | `stale` | The retained zero-byte output corroborates the refusal. |
+| Missing file | `missing_evidence` | The claimed silence lacks a file. No stdout artifact is added. |
+| Retained nonempty file | `inconsistent` | The file contradicts the refusal. |
+| Directory or failed read | Error | No report is produced. |
+
+Only a file-not-found error maps to `.missing` in the local reader. A
+malformed terminal also throws. A missing terminal still allows the verifier
+to compare a linked emission with the original task. Supply the task
+independently of that emission.
+
 ## Repeat the adoption trial
 
 From the SpecLink source root with Python 3.9+, Git and Swift 6.4 run
@@ -64,7 +99,9 @@ The driver creates one disposable client. It first runs the rule with a
 [small manifest](../Examples/Lane/Adoption/Runtime.swift.in), then adds
 the local catalog, a typed consumer and the bound test. Its second manifest
 keeps the same direct Git dependency. The driver exercises the CLI and
-checks the runtime checkout and lock files. It stores the resolved graphs
+checks the runtime checkout and lock files. It also builds `PromptReader`
+as a separate executable with a single product dependency and tests the
+four stdout cases above using a synthetic capture. It stores the resolved graphs
 and both test attempts in the destination. Only a successful trial writes
 the top-level `report.json`.
 

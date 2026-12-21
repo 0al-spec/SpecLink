@@ -4,9 +4,14 @@ import Foundation
 extension UseVerifier {
     /// Replays a retained full dry run. No process or agent is started.
     /// The host supplies the intended task independently of the output.
+    /// Readers run at most once after the request, plan and journal checks.
+    /// The terminal is decoded before stdout is requested. Supply `.missing`
+    /// for an absent file and `.retained(Data())` for a retained empty file.
+    /// - Throws: Invalid inputs, malformed records and reader errors.
     public static func supervisor(task: SupervisorTask, passport: Data, usePlan: Data,
                                   environment: Data, request: Data, observations: () throws -> [Data],
-                                  terminal: () throws -> Data?, stdout: () throws -> Data?) throws -> UseReport {
+                                  terminal: () throws -> EvidenceFile,
+                                  stdout: () throws -> EvidenceFile) throws -> UseReport {
         try task.validate()
         let run = try CheckedJSON.decode(PromptRun.self, from: request)
         let revision = try run.validate(environment, task: task)
@@ -23,15 +28,11 @@ extension UseVerifier {
                                  expectationDigest: Catalog.sha256(try encoder.encode(task)))
         return try replay(context: context, profile: "supervisor_prompt_v1", passport: passport,
                           plan: resolved.plan, links: PromptRun.links, observations: observations) { journal in
-            let terminalBytes = try terminal()
-            let release: any PromptRelease = try terminalBytes.map {
-                try RecordedTerminal($0, initialState: run.state_sha256)
-            } ?? MissingTerminal()
-            let bytes = try stdout()
-            let output: any PromptOutput = bytes.map(RetainedOutput.init) ?? MissingOutput()
-            let artifacts = [terminalBytes.map { UseArtifact("terminal.json", $0) },
-                             bytes.map { UseArtifact("stdout", $0) }].compactMap { $0 }
-            return run.assess(journal, context: context, release: release, stdout: output,
+            let end = try terminal().contents
+            let release = try end.terminal(initialState: run.state_sha256)
+            let file = try stdout().contents
+            let artifacts = end.artifacts(named: "terminal.json") + file.artifacts(named: "stdout")
+            return run.assess(journal, context: context, release: release, stdout: file.output,
                               task: task, artifacts: artifacts)
         }
     }

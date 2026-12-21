@@ -10,9 +10,9 @@ linked document available for comparison with the requested goal.
 
 The [profile](../../../../Sources/SpecEvidence/SupervisorProfile.swift)
 reads the terminal first and validates its digest before asking for stdout.
-The existing public readers still return optional data. A read or decoding
-error propagates. Only a successful read reporting absence selects a missing
-object. An empty file selects a retained object.
+The first experiment kept the optional public readers. The
+[public API trial](#public-api-trial) subsequently replaced them with
+`EvidenceFile`. Read and decoding errors still propagate.
 
 [PromptRelease](../../../../Sources/SpecEvidence/PromptRelease.swift)
 defines what a terminal can establish. RecordedTerminal checks the state
@@ -68,7 +68,29 @@ each revision with SwiftLint 0.63.3, only `cyclomatic_complexity` enabled,
 warning threshold 0, cache disabled. Count nonblank source lines after
 excluding lines beginning with `//` after trimming whitespace. Count
 `if` and `guard` keywords and spaced ternary question marks separately.
-The profile now uses two nil-coalescing expressions to adapt the file
+The first profile used two nil-coalescing expressions to adapt the file
 readers. The object design reduces branching within individual methods
 at the cost of more declarations and dispatch. This experiment makes no
 claim about execution speed or general applicability to every optional.
+
+## Public API trial
+
+The new [EvidenceFile](../../../../Sources/SpecEvidence/EvidenceFile.swift)
+gives each retained or missing file responsibility for its contribution
+to the report. One snapshot supplies both the comparison and artifact identity.
+The verifier chooses the role. [Migration instructions](../../../../Developer/README.md#read-supervisor-evidence)
+cover the source-breaking change to the two reader closures.
+
+Compared with `2c6a4b3`, all 132 retained CLI reports, stderr and exit
+codes matched. A separate [SwiftPM executable](../../../../Examples/Lane/Adoption/PromptReader.swift)
+built outside the repository with the installed developer package reproduced
+the same 68 Supervisor reports byte for byte on arm64 macOS with network
+access denied. The 64 Route controls only ran through the CLI. The client
+returns success for a produced report regardless of verdict. It reports
+read errors separately. The fixture author and operator were the same.
+
+The [installation trial](../../../../Tools/check-developer-install.py)
+generates a synthetic refusal and exercises retained empty output, lost
+output, substituted bytes and an unreadable directory. The client depends
+only on the public `SpecEvidence` product. The synthetic trial needs no
+private capture and leaves admission unevaluated.

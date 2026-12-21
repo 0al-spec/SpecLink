@@ -52,6 +52,6 @@ jobs:
             sh Examples/Dispatch/check.sh "$(mktemp -d)/trial"
           fi
           if trial_files_changed Developer Examples/Lane Tools/check-developer-install.py .github/workflows/swift.yml \
-              Plugins 'Sources/Catalog*' 'Sources/Spec*'; then
+              Plugins 'Sources/Catalog*' 'Sources/Spec*' Experiments/SupervisorPrompt Design/DecisionUse; then
             python3 Tools/check-developer-install.py "$(mktemp -d)/adoption"
           fi

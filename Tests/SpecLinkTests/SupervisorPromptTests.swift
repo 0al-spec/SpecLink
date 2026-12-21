@@ -82,12 +82,13 @@ func replaySupervisorUse() throws {
         try CheckedJSON.decode(State.self, from: record.request)
     }
     #expect(try state(tied).state_sha256 == state(restored).state_sha256)
-    #expect(tied.stdout == restored.stdout)
+    let tiedOutput = try #require(files["tied/stdout"])
+    #expect(tiedOutput == (try #require(files["restored/stdout"])))
     #expect(try state(tied).snapshot_sha256 != state(switched).snapshot_sha256)
     #expect(try state(tied).snapshot_sha256 == state(revised).snapshot_sha256)
     #expect(try state(tied).state_sha256 != state(revised).state_sha256)
-    for (record, next) in [(edit, revised), (rerank, switched)] {
-        let end = try CheckedJSON.decode(Terminal.self, from: #require(record.terminal))
+    for (name, record, next) in [("change_during_render", edit, revised), ("switch_during_render", rerank, switched)] {
+        let end = try CheckedJSON.decode(Terminal.self, from: #require(files["\(name)/terminal.json"]))
         #expect(try state(record).state_sha256 == state(tied).state_sha256)
         #expect(try end.final_state_sha256 == state(next).state_sha256)
         #expect(try record.report().status == .stale)
@@ -97,7 +98,7 @@ func replaySupervisorUse() throws {
     var substituted = try load("wrong_goal")
     let wrongGoal = try substituted.report()
     #expect(wrongGoal.status == .inconsistent && wrongGoal.findings.compactMap(\.field) == ["document.goal"])
-    substituted.terminal = nil
+    substituted.terminal = .missing
     let incomplete = try substituted.report()
     #expect(incomplete.status == .inconsistent)
     #expect(incomplete.findings.compactMap(\.field) == ["terminal.json", "document.goal"])
@@ -107,7 +108,7 @@ func replaySupervisorUse() throws {
     try crossed.change(2, "render_event_id", other.eventID)
     #expect(try crossed.report().findings.map(\.reason) == [.brokenLink])
     var lost = edit
-    lost.stdout = nil
+    lost.stdout = .missing
     #expect(try lost.report().status == .missingEvidence)
     var leaked = edit
     try leaked.publish("Selected spec node: SG-SPEC-9001\n")
@@ -142,7 +143,7 @@ func refusalRetainsIndependentLeakEvidenceWhenTerminalIsLost() throws {
     let active = try f.report()
     #expect(active.artifacts.map(\.name) == ["terminal.json", "stdout"])
     #expect(active.artifacts.last?.digest == Catalog.sha256(Data(PromptFixture.document.utf8)))
-    f.terminal = nil
+    f.terminal = .missing
     #expect(try f.report().status == .missingEvidence)
     try f.change(2, "disposition", "stale_preview")
     let report = try f.report()
@@ -155,7 +156,7 @@ func refusalRetainsIndependentLeakEvidenceWhenTerminalIsLost() throws {
 @Test
 func missingTerminalPreservesIndependentPublicationContradictions() throws {
     var f = try PromptFixture.synthetic()
-    f.terminal = nil
+    f.terminal = .missing
     try f.change(2, "state_sha256", String(repeating: "9", count: 64))
     try f.change(2, "stdout_bytes", "5")
     try f.change(2, "stdout_sha256", String(repeating: "0", count: 64))
@@ -175,8 +176,8 @@ func missingTerminalPreservesIndependentPublicationContradictions() throws {
 @Test
 func missingTerminalAndStdoutCannotEstablishARefusal() throws {
     var f = try PromptFixture.synthetic()
-    f.terminal = nil
-    f.stdout = nil
+    f.terminal = .missing
+    f.stdout = .missing
     #expect(try f.report().status == .missingEvidence)
     try f.change(2, "disposition", "stale_preview")
     try f.change(2, "exit_code", "2")
@@ -201,7 +202,7 @@ func linkedEmissionStillChecksTheOriginalGoalWithoutATerminal() throws {
     let different = PromptFixture.document.replacingOccurrences(of: SupervisorTask.receipt.goal,
                                                                  with: SupervisorTask.shipment.goal)
     try f.publish(different)
-    f.terminal = nil
+    f.terminal = .missing
     let report = try f.report()
     #expect(report.status == .inconsistent)
     #expect(report.findings.map(\.reason) == [.missingFile, .mismatch])

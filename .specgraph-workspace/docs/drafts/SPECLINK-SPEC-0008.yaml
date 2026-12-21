@@ -1,0 +1,41 @@
+id: SPECLINK-SPEC-0008
+title: Explain what happened in one operation across different domains
+kind: spec
+created_at: '2026-12-21T10:51:03Z'
+updated_at: '2026-12-21T10:51:03Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0002
+- SPECLINK-SPEC-0003
+- SPECLINK-SPEC-0004
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0007
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+acceptance:
+- A reviewer can compare expected behavior, decision, consumer input and final observation in order, scoped
+  to a stated operation, build and question.
+- The same report reader can distinguish agreement, contradiction, missing evidence, observed stale refusal
+  and unsupported verification for both route selection and task preparation.
+- A request for observed_use never falls back to output_agreement. Missing observations and a valid absence
+  such as no route have different outcomes.
+specification:
+  objective: Give a reviewer one way to locate the first unsupported or contradictory step regardless
+    of the domain that produced the evidence.
+  scope:
+    in:
+    - Local operation reports from independently pinned requests and the profiles that interpret them.
+    out:
+    - Credential trust, network transport and inferring a later business effect from the observed return.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-QUESTION
+    scenario: A decision and matching return have no observed handoff
+    steps:
+    - Given separate requests for output_agreement and observed_use with the same business expectation
+    - When the journal contains the decision and the matching return but no consumer input
+    - Then the output check may agree under its own profile
+    - And the stronger check identifies the missing input

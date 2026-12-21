@@ -1,0 +1,59 @@
+id: SPECLINK-SPEC-0010
+title: Core 2 — Check Route and Supervisor through the same verifier
+kind: spec
+created_at: '2026-12-21T10:51:03Z'
+updated_at: '2026-12-21T10:51:03Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0009
+relates_to:
+- SPECLINK-SPEC-0002
+- SPECLINK-SPEC-0003
+- SPECLINK-SPEC-0004
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0008
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+acceptance:
+- Resolve the selected versioned profile, criterion, scope, roles and required probes against the pinned
+  passport and plan before reading events. An unknown profile yields unsupported. A malformed plan fails
+  before journal access.
+- Enforce operation, build, invocation, probe, ordering and reference checks once for both profiles. Reject
+  mixed builds, duplicate identities and crossed links even for identical values. Reordering files leaves
+  the findings unchanged.
+- The route profile independently reconstructs the first passable open route or no route. It detects a
+  later open choice and a substituted consumer argument even if the return agrees.
+- The Supervisor profile checks selected and bound IDs and the released task against its original title,
+  complete goal and allowed path. Reproduce the eight isolated operations including both stale refusals
+  and detect any leaked output.
+- A host can supply a new local domain comparison through a documented interface without editing the shared
+  verifier. Events cannot load code. The supported API works outside a test target without private imports.
+specification:
+  objective: Reuse identity checks and reporting while each application supplies its own expectation and
+    observable boundary.
+  scope:
+    in:
+    - Local retained observations and domain-specific comparison of attempts, arguments, documents and
+      explicit refusals.
+    - Explicit source-check coverage including unsupported Python anchors.
+    out:
+    - Instrumenting a production Supervisor, starting a downstream agent or loading programs named by
+      a journal.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-PROFILES
+    scenario: Two domains expose different first disagreements
+    steps:
+    - Given a route operation with a substituted argument and a task with a correct ID but a different
+      goal
+    - When the same host verifies each with its own pinned profile
+    - Then the route report names the input and the task report names the released goal
+    - And both results retain the requested scope and their own event references
+  - id: SPECLINK-MVP-CROSSED
+    scenario: Equal decisions from concurrent operations
+    steps:
+    - Given two operations chose the same value on the same build
+    - When the output of one links to the consumer event of the other
+    - Then the verifier rejects the crossed reference before comparing those values

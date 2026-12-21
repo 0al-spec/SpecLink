@@ -16,6 +16,12 @@ public struct RouteSelector: Sendable {
 
 [Сценарий](Examples/Route/Workspace/specs/nodes/DEMO-SPEC-0001.yaml) запрашивает `roads.read`. [Swift mapping](Examples/Route/mapping.json) сопоставляет этому доступу свойство `roads` и протокол `RoadReading`. [Паспорт](Examples/Route/passport.json) связывает элемент реализации и критерий с ревизией сценария и точкой наблюдения. При отсутствии `requires` объект получает пустой набор зависимостей. Протоколы ограничивают доступ через `deps`. Прямое обращение к глобальным API по-прежнему возможно.
 
+## Что осталось до Core MVP
+
+[План из шести этапов](.specgraph-workspace/docs/proposals/0007-core-mvp.md) связывает два вопроса. Как увидеть подмену аргумента, даже если итоговый ответ верен? Как проверить это в собственном Swift-проекте, сохранив ядро SpecLink без изменений?
+
+В [инвентаризации](.specgraph-workspace/docs/reviews/0007-core-mvp/inventory.md) сопоставлены шесть предложений и результаты пилотов. Установка одной Git-зависимостью пока блокируется локальными пакетами. Ниже описан запуск из checkout. [Воспроизвести проверку графа и эксперименты](.specgraph-workspace/docs/reviews/0007-core-mvp/replay.md).
+
 ## Запуск
 
 Нужны Swift 6.4, Git, curl, tar, shasum и POSIX shell. Первое выполнение требует сети для получения зависимостей. Из корня клона выполните

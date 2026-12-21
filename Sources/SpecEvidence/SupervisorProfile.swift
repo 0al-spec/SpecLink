@@ -24,14 +24,15 @@ extension UseVerifier {
         return try replay(context: context, profile: "supervisor_prompt_v1", passport: passport,
                           plan: resolved.plan, links: PromptRun.links, observations: observations) { journal in
             let terminalBytes = try terminal()
-            let end = try terminalBytes.map { try CheckedJSON.decode(PromptRelease.Terminal.self, from: $0) }
-            if let end, !Catalog.isSHA256("sha256:" + end.final_state_sha256) {
-                throw Catalog.Problem("Invalid terminal state digest")
-            }
-            let release = try PromptRelease(initialState: run.state_sha256, terminal: end, stdout: stdout())
+            let release: any PromptRelease = try terminalBytes.map {
+                try RecordedTerminal($0, initialState: run.state_sha256)
+            } ?? MissingTerminal()
+            let bytes = try stdout()
+            let output: any PromptOutput = bytes.map(RetainedOutput.init) ?? MissingOutput()
             let artifacts = [terminalBytes.map { UseArtifact("terminal.json", $0) },
-                             release.stdout.map { UseArtifact("stdout", $0) }].compactMap { $0 }
-            return run.assess(journal, context: context, release: release, task: task, artifacts: artifacts)
+                             bytes.map { UseArtifact("stdout", $0) }].compactMap { $0 }
+            return run.assess(journal, context: context, release: release, stdout: output,
+                              task: task, artifacts: artifacts)
         }
     }
 }
@@ -62,8 +63,8 @@ private struct PromptRun: Decodable {
         return build.specgraph_commit
     }
 
-    func assess(_ journal: UseJournal, context: UseContext, release: PromptRelease, task: SupervisorTask,
-                artifacts: [UseArtifact]) -> UseReport {
+    func assess(_ journal: UseJournal, context: UseContext, release: any PromptRelease,
+                stdout: any PromptOutput, task: SupervisorTask, artifacts: [UseArtifact]) -> UseReport {
         var issues: [UseFinding] = []
         var matches: [UseMatch] = []
         if let decision = journal.decision {
@@ -83,11 +84,12 @@ private struct PromptRun: Decodable {
             issues += check.findings
             matches += check.matches
         }
-        var output = journal.output.map { UseComparison($0, .output) }
-        output?.check("state_sha256", state_sha256)
-        issues += release.assess(output)
-        if let bytes = release.documentForComparison(output) {
-            issues += task.compare(bytes)
+        if let publication = journal.output {
+            var check = UseComparison(publication, .output)
+            check.check("state_sha256", state_sha256)
+            issues += release.assess(check, stdout: stdout, for: task)
+        } else {
+            issues += release.withoutPublication(stdout)
         }
         if !journal.findings.isEmpty || issues.contains(where: { $0.reason != .staleRefusal }) {
             issues.removeAll { $0.reason == .staleRefusal }

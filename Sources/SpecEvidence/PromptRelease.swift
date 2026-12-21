@@ -1,61 +1,121 @@
 import CatalogModel
 import Foundation
 
-/// The Supervisor keeps the terminal record, publication event and exact
-/// stdout separately. Only agreement of all three can establish a refusal.
-struct PromptRelease {
-    struct Terminal: Decodable {
+/// A terminal record and a linked publication are independent evidence.
+/// The journal already reports a missing or broken link.
+protocol PromptRelease {
+    func withoutPublication(_ stdout: any PromptOutput) -> [UseFinding]
+    func assess(_ publication: UseComparison, stdout: any PromptOutput, for task: SupervisorTask) -> [UseFinding]
+}
+
+struct RecordedTerminal: PromptRelease {
+    private struct Record: Decodable {
         let exit_code: Int
         let stderr, final_state_sha256: String
     }
 
-    let initialState: String
-    let terminal: Terminal?
-    let stdout: Data?
+    private let record: Record
+    private let stateChanged: Bool
 
-    // With no terminal, an explicitly linked emission can still contradict the
-    // requested task. The missing record always prevents a positive verdict.
-    func documentForComparison(_ output: UseComparison?) -> Data? {
-        guard let output else { return nil }
-        if let terminal {
-            return terminal.final_state_sha256 == initialState ? stdout : nil
+    init(_ data: Data, initialState: String) throws {
+        record = try CheckedJSON.decode(Record.self, from: data)
+        guard Catalog.isSHA256("sha256:" + record.final_state_sha256) else {
+            throw Catalog.Problem("Invalid terminal state digest")
         }
-        return output.attributes["disposition"] == "emitted" ? stdout : nil
+        stateChanged = record.final_state_sha256 != initialState
     }
 
-    func assess(_ output: UseComparison?) -> [UseFinding] {
-        var issues: [UseFinding] = []
-        func append(_ reason: UseFinding.Reason, _ field: String) {
-            issues.append(.init(.output, 3, reason, field: field))
-        }
-        if stdout == nil { append(.missingFile, "stdout") }
-        let refused = output?.attributes["disposition"] == "stale_preview"
-        let changed = terminal.map { $0.final_state_sha256 != initialState } ?? false
-        if refused || changed, let stdout, !stdout.isEmpty { append(.leakedOutput, "stdout") }
+    func withoutPublication(_ stdout: any PromptOutput) -> [UseFinding] {
+        stdout.findings(refusalObserved: stateChanged) + terminalFindings()
+    }
 
-        if let final = terminal {
-            if final.exit_code != (changed ? 2 : 0) { append(.mismatch, "terminal.exit_code") }
-            if final.stderr != (changed ? "Dry-run selection failed: stale_preview\n" : "") {
-                append(.mismatch, "terminal.stderr")
-            }
-        } else {
-            append(.missingFile, "terminal.json")
+    func assess(_ publication: UseComparison, stdout: any PromptOutput, for task: SupervisorTask) -> [UseFinding] {
+        var check = publication
+        check.check("final_state_sha256", record.final_state_sha256)
+        check.check("exit_code", String(record.exit_code), showing: ["0", "2"])
+        let files = stdout.findings(refusalObserved: stateChanged || check.claimsRefusal) + terminalFindings()
+        if stateChanged {
+            check.expectDisposition("stale_preview")
+            check.expectOutput(Data())
+            let issues = files + check.findings
+            guard issues.isEmpty else { return issues }
+            return [.init(.output, 3, .staleRefusal, field: "disposition")]
         }
-        guard var check = output else { return issues }
-        if let final = terminal {
-            check.check("final_state_sha256", final.final_state_sha256)
-            check.check("exit_code", String(final.exit_code), showing: ["0", "2"])
-            check.check("disposition", changed ? "stale_preview" : "emitted", showing: ["stale_preview", "emitted"])
+        check.expectDisposition("emitted")
+        stdout.verify(&check)
+        return files + check.findings + stdout.compare(with: task)
+    }
+
+    private func terminalFindings() -> [UseFinding] {
+        var issues: [UseFinding] = []
+        if record.exit_code != (stateChanged ? 2 : 0) {
+            issues.append(.init(.output, 3, .mismatch, field: "terminal.exit_code"))
         }
-        // The request and retained stdout are independent of the terminal record.
-        // A refusal also promises zero bytes. That expectation cannot replace a missing file.
-        let expectEmpty = changed || (refused && stdout == nil)
-        if let bytes = expectEmpty ? Data() : stdout {
-            check.check("stdout_bytes", String(bytes.count))
-            check.check("stdout_sha256", String(Catalog.sha256(bytes).dropFirst(7)))
+        if record.stderr != (stateChanged ? "Dry-run selection failed: stale_preview\n" : "") {
+            issues.append(.init(.output, 3, .mismatch, field: "terminal.stderr"))
         }
-        issues += check.findings
-        if changed && issues.isEmpty { append(.staleRefusal, "disposition") }
         return issues
+    }
+}
+
+/// A linked emission may still contradict the requested goal. It cannot
+/// establish a successful release or a stale refusal on its own.
+struct MissingTerminal: PromptRelease {
+    private let gap = UseFinding(.output, 3, .missingFile, field: "terminal.json")
+
+    func withoutPublication(_ stdout: any PromptOutput) -> [UseFinding] {
+        stdout.findings(refusalObserved: false) + [gap]
+    }
+
+    func assess(_ publication: UseComparison, stdout: any PromptOutput, for task: SupervisorTask) -> [UseFinding] {
+        var check = publication
+        stdout.verify(&check)
+        let issues = stdout.findings(refusalObserved: check.claimsRefusal) + [gap] + check.findings
+        guard check.attributes["disposition"] == "emitted" else { return issues }
+        return issues + stdout.compare(with: task)
+    }
+}
+
+protocol PromptOutput {
+    func findings(refusalObserved: Bool) -> [UseFinding]
+    func verify(_ publication: inout UseComparison)
+    func compare(with task: SupervisorTask) -> [UseFinding]
+}
+
+struct RetainedOutput: PromptOutput {
+    let bytes: Data
+
+    func findings(refusalObserved: Bool) -> [UseFinding] {
+        guard refusalObserved, !bytes.isEmpty else { return [] }
+        return [.init(.output, 3, .leakedOutput, field: "stdout")]
+    }
+
+    func verify(_ publication: inout UseComparison) { publication.expectOutput(bytes) }
+    func compare(with task: SupervisorTask) -> [UseFinding] { task.compare(bytes) }
+}
+
+struct MissingOutput: PromptOutput {
+    func findings(refusalObserved: Bool) -> [UseFinding] {
+        [.init(.output, 3, .missingFile, field: "stdout")]
+    }
+
+    func verify(_ publication: inout UseComparison) {
+        // A refusal promises zero bytes. That promise cannot replace the file.
+        if publication.claimsRefusal { publication.expectOutput(Data()) }
+    }
+
+    func compare(with task: SupervisorTask) -> [UseFinding] { [] }
+}
+
+private extension UseComparison {
+    var claimsRefusal: Bool { attributes["disposition"] == "stale_preview" }
+
+    mutating func expectDisposition(_ value: String) {
+        check("disposition", value, showing: ["stale_preview", "emitted"])
+    }
+
+    mutating func expectOutput(_ bytes: Data) {
+        check("stdout_bytes", String(bytes.count))
+        check("stdout_sha256", String(Catalog.sha256(bytes).dropFirst(7)))
     }
 }

@@ -40,3 +40,39 @@ func everyFindingCombinationSelectsOneResponseWithTheCompleteReport() throws {
         }
     }
 }
+
+@Test
+func eachReasonKeepsItsWireIdentityAndContributesToMixedReports() throws {
+    typealias Reason = UseFinding.Reason
+    let cases: [(Reason, String, UseReport.Status)] = [
+        (.missingEvent, "missing_event", .missingEvidence),
+        (.missingField, "missing_field", .missingEvidence),
+        (.missingFile, "missing_file", .missingEvidence),
+        (.mismatch, "mismatch", .inconsistent),
+        (.invalidValue, "invalid_value", .inconsistent),
+        (.brokenLink, "broken_link", .inconsistent),
+        (.leakedOutput, "leaked_output", .inconsistent),
+        (.staleRefusal, "stale_refusal", .stale),
+        (.unsupportedProfile, "unsupported_profile", .unsupported)
+    ]
+    #expect(Set(cases.map { $0.0 }).count == cases.count)
+    let encoder = JSONEncoder()
+    for (reason, name, _) in cases {
+        #expect(reason.rawValue == name)
+        #expect(try encoder.encode(reason) == encoder.encode(name))
+    }
+
+    // Test aggregation independently of which findings a particular profile emits.
+    let context = try PromptFixture.synthetic().report().context
+    let priority: [UseReport.Status] = [.inconsistent, .missingEvidence, .unsupported, .stale]
+    for mask in 0..<(1 << cases.count) {
+        let selected = cases.indices.filter { mask & (1 << $0) != 0 }.map { cases[$0] }
+        let expected = priority.first { selected.map { $0.2 }.contains($0) } ?? .consistent
+        let issues = selected.map { UseFinding(.output, 3, $0.0) }
+        for order in [issues, Array(issues.reversed())] {
+            let report = UseReport(context: context, events: [], lastObserved: .output, findings: order)
+            #expect(report.status == expected, "mask \(mask)")
+            #expect(report.findings == order)
+        }
+    }
+}

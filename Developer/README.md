@@ -113,6 +113,28 @@ advice. `UseReport.Status` is now a value with named constants. String encoding,
 enum switches or `init(rawValue:)` must migrate. A report's outcome is
 computed from its findings.
 
+### How reasons affect the result
+
+Each [finding reason](../Sources/SpecEvidence/UseReport.swift) contributes
+one outcome to the report. Combining findings preserves the stronger
+outcome and keeps every reported finding available to the client.
+
+| Reason identifiers | Contribution |
+| --- | --- |
+| `missing_event`, `missing_field`, `missing_file` | `missing_evidence` |
+| `mismatch`, `invalid_value`, `broken_link`, `leaked_output` | `inconsistent` |
+| `stale_refusal` | `stale` |
+| `unsupported_profile` | `unsupported` |
+
+For example, removing the predecessor reference leaves a gap. Naming
+the wrong predecessor establishes a contradiction. PromptReader can
+recommend different actions through the same response object in both cases.
+
+`UseFinding.Reason` now uses named values instead of an enum. Equality,
+hashing, `rawValue` and JSON identifiers remain available. Migrate exhaustive
+reason switches and raw-value initializers. Use `report.respond(using:)` for
+the overall response and individual reason identities for diagnostics.
+
 ## Repeat the adoption trial
 
 From the SpecLink source root with Python 3.9+, Git and Swift 6.4 run

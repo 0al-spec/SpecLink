@@ -1,0 +1,75 @@
+# Add local checks to a Swift application
+
+Use this package when an application already has a working rule and now
+needs typed passport references, test bindings or a verification host.
+For recording a call alone, keep the [runtime](../Package.swift) as the only
+dependency. [Host](../Host/Package.swift) also contains repository tests and
+the Route example with its own patched SpecificationCore. The developer
+package uses the same tool sources and has no dependency on that example.
+
+## Install
+
+Use Swift 6.4. Take a trusted SpecLink source archive at the revision you
+reviewed, preserving its symbolic links. Extract it as `Toolchain` inside
+your project, or point the path below to an installed copy. Keep
+`Developer` beside `Sources` and `Plugins`. The package reads those two
+directories and its own manifest and lock. It does not need a Git checkout,
+a sibling repository, `Tools/prepare.sh` or a SpecGraph service.
+
+The following declarations are from the [Lane client](../Examples/Lane/Adoption/Developer.swift.in).
+The direct runtime pin must agree with the [tool package](Package.swift).
+The app and the tool package both select the same remote Git identity.
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/0al-spec/SpecLink.git",
+             revision: "172e014b939be4cc33b0e90d8e147ce049f556af"),
+    .package(name: "Tools", path: "Toolchain/Developer")
+]
+```
+
+| Consumer | SwiftPM product | Purpose |
+| --- | --- | --- |
+| Application | `SpecLinkRuntime` from `SpecLink` | Record the linked decision, input and return |
+| Target opting into macros | `SpecLink` and plugin `GenerateSpecCatalog` from `Tools` | Compile typed references from a reviewed Catalog.json |
+| Swift Testing target | `SpecTesting` from `Tools` | Attach an obligation to a test |
+| Review executable | `SpecEvidence` from `Tools` | Compare a retained operation locally |
+
+Resolve and retain the application's own `Package.resolved`. A dependency's
+lock alone does not pin the consuming package. Build the CLI from the
+tool package using its own lock. From the client root run
+
+```sh
+swift build --package-path Toolchain/Developer --force-resolved-versions --disable-experimental-prebuilts
+bin=$(swift build --package-path Toolchain/Developer --show-bin-path)
+"$bin/spec-catalog" verify-local passport.json plan.json mapping.json Catalog.json
+swift test --force-resolved-versions --disable-experimental-prebuilts --disable-xctest
+```
+
+These commands expect a local FeaturePassport, a use plan, a Swift mapping
+and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
+describes generating the initial catalog. Keep compiler outputs and
+recordings separate from the source bundle.
+
+## Repeat the adoption trial
+
+From the SpecLink source root with Python 3.9+, Git and Swift 6.4 run
+
+```sh
+work=$(mktemp -d)
+python3 Tools/check-developer-install.py "$work/trial"
+```
+
+The driver creates one disposable client. It first runs the rule with a
+[small manifest](../Examples/Lane/Adoption/Runtime.swift.in), then adds
+the local catalog, a typed consumer and the bound test. Its second manifest
+keeps the same direct Git dependency. The driver exercises the CLI and
+checks the runtime checkout and lock files. It stores the resolved graphs
+and both test attempts in the destination. Only a successful trial writes
+the top-level `report.json`.
+
+A first dependency fetch needs network access. The driver disables Git
+transports after resolution and reports the application network sandbox
+separately. A matching demonstration output is an observation of these
+two runs. Test results describe their own executions. Neither supplies
+evidence admission or a release decision.

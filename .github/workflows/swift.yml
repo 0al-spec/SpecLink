@@ -37,13 +37,21 @@ jobs:
         run: sh Tools/check.sh --expect-fixture filtered --filter picksFirstAvailable
       - name: Check compile-time dependency boundaries
         run: sh Tools/check-injection.sh
-      - name: Exercise the independent client when its trial changes
+      - name: Exercise standalone clients when their trials change
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git -c safe.directory="$GITHUB_WORKSPACE" diff --quiet "$BASE" "$GITHUB_SHA" -- \
-              Examples/Dispatch .github/workflows/swift.yml; then
-            exit 0
+          trial_files_changed() {
+            if git -c safe.directory="$GITHUB_WORKSPACE" diff --quiet "$BASE" "$GITHUB_SHA" -- "$@"; then
+              return 1
+            fi
+            return 0
+          }
+          if trial_files_changed Examples/Dispatch .github/workflows/swift.yml; then
+            sh Examples/Dispatch/check.sh "$(mktemp -d)/trial"
           fi
-          sh Examples/Dispatch/check.sh "$(mktemp -d)/trial"
+          if trial_files_changed Developer Examples/Lane Tools/check-developer-install.py .github/workflows/swift.yml \
+              Plugins 'Sources/Catalog*' 'Sources/Spec*'; then
+            python3 Tools/check-developer-install.py "$(mktemp -d)/adoption"
+          fi

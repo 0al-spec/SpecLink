@@ -7,7 +7,7 @@ public protocol PassReading: Sendable {
 @SpecObject(LaneSpec.choose)
 public struct ChooseLane: Sendable {
     public func callAsFunction(_ pass: Int) -> String {
-        deps.pass.isValid(pass) ? "priority" : "standard"
+        laneFor(valid: deps.pass.isValid(pass))
     }
 }
 

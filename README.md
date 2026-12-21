@@ -33,13 +33,13 @@ public struct RouteSelector: Sendable {
 ```swift
 // dependencies
 .package(url: "https://github.com/0al-spec/SpecLink.git",
-         revision: "bf648a219b33dbe89167cfb8aa6008531cfc94bc")
+         revision: "172e014b939be4cc33b0e90d8e147ce049f556af")
 
 // target dependencies
 .product(name: "SpecLinkRuntime", package: "SpecLink")
 ```
 
-Используйте `import SpecLinkRuntime`. Это проверенная ревизия разработки. Макросы, генератор, плагины, тесты и `SpecEvidence` доступны отдельно в [Host](Host/Package.swift). Для прежних команд `swift build` и `swift test` с этими инструментами добавьте `--package-path Host`.
+Используйте `import SpecLinkRuntime`. Это проверенная ревизия разработки. Для подключения макросов, тестов, генератора и `SpecEvidence` к своему клиенту используйте [Developer](Developer/README.md). Он получает FeaturePassport по закреплённой Git-ревизии. В [Host](Host/Package.swift) дополнительно собраны демонстрационный Route и тесты репозитория.
 
 ## Запуск инструментов разработки
 

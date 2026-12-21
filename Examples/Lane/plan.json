@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "profile": "lane_v1",
-  "passport_digest": "sha256:94891ca25d9ebd1995e6b0c4cbb8db921f854aa289178d991a32cfaf2d28bc71",
+  "passport_digest": "sha256:c71c0aca952aecf4082a55f289975cb432e50b4328dae1e8cc7fe14d64897cbf",
   "binding_id": "lane-binding",
   "criterion_id": "queue-choice",
   "scope": "observed_use",

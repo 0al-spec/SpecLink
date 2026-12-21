@@ -4,7 +4,13 @@ A visitor presents a pass. The rule chooses a queue, the binding prepares the
 argument and the display returns the lane. The project has one local criterion,
 `queue-choice`, and two test obligations. Only `validPass` has a test.
 
-From a prepared SpecLink checkout, build `spec-index` and `spec-catalog`.
+To start with just the application and then add the bound test, follow the
+[developer package trial](../../Developer/README.md). Its two manifest
+templates and lock files are under [Adoption](Adoption). Both variants
+use the same [lane policy](Sources/LaneKit/Policy.swift). The second
+also takes a read-only pass dependency through the generated API.
+
+To exercise additional failure controls from a prepared SpecLink checkout, build `spec-index` and `spec-catalog`.
 In the following shell example set `work` to a private writable directory.
 Use separate build directories for the host and the disposable client.
 

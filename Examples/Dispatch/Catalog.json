@@ -6,7 +6,7 @@
         "module" : "ParcelKit",
         "path" : "Sources/ParcelKit/Label.swift",
         "repository" : "ParcelLabels",
-        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "revision" : "ba409632982884259f05c12df0246035c361ede9",
         "symbol" : "renderLabel"
       },
       "element" : "render",
@@ -19,28 +19,28 @@
         "module" : "ParcelKit",
         "path" : "Sources/ParcelKit/Label.swift",
         "repository" : "ParcelLabels",
-        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "revision" : "ba409632982884259f05c12df0246035c361ede9",
         "symbol" : "chooseService"
       },
       "element" : "choose",
       "field" : "chosen_service",
       "probe" : "demo.parcel.choose"
     },
-    "mappingDigest" : "sha256:b118bc94ece9ac493c5336ba0157c4bea8145f565324edc8adf6f6fefeaca5b3",
+    "mappingDigest" : "sha256:a6824203c21406eadfd0fbd4e1101c83ae59b7fa4519e5df17121cf7a94309c3",
     "output" : {
       "anchor" : {
         "language" : "swift",
         "module" : "ParcelKit",
         "path" : "Sources/ParcelKit/Label.swift",
         "repository" : "ParcelLabels",
-        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "revision" : "ba409632982884259f05c12df0246035c361ede9",
         "symbol" : "printMark"
       },
       "element" : "mark",
       "field" : "printed_mark",
       "probe" : "demo.parcel.mark"
     },
-    "planDigest" : "sha256:7715a5160fbcfb88f38722f019c9a5ee69a7d3ceea2dc3c920d04303aa1ecc9f",
+    "planDigest" : "sha256:cadcf45417667aaf6520472e12c8c2cf826e95eb5bc7b52c5875021358eadea0",
     "profile" : "parcel_label_v1",
     "testModule" : "ParcelChecks"
   },
@@ -54,7 +54,7 @@
     }
   ],
   "passport" : {
-    "digest" : "sha256:766f91a44437b9707877c05519960ff43a1321d7bc3e9045f4598777a48e5c7c",
+    "digest" : "sha256:0066fef077495ae72ea14c995d2adb4e4dc5a1cc62529551194f6b99a1da08ab",
     "feature" : "feature.demo.parcel-label",
     "id" : "fp.demo.parcel-label",
     "version" : "0.1.0"
@@ -69,7 +69,7 @@
         "module" : "ParcelKit",
         "path" : "Sources/ParcelKit/Label.swift",
         "repository" : "ParcelLabels",
-        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "revision" : "ba409632982884259f05c12df0246035c361ede9",
         "symbol" : "chooseService"
       },
       "binding" : "service-binding",

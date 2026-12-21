@@ -32,7 +32,7 @@
           "anchors": [
             {
               "repository": "ParcelLabels",
-              "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+              "revision": "ba409632982884259f05c12df0246035c361ede9",
               "language": "swift",
               "module": "ParcelKit",
               "path": "Sources/ParcelKit/Label.swift",
@@ -46,7 +46,7 @@
           "anchors": [
             {
               "repository": "ParcelLabels",
-              "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+              "revision": "ba409632982884259f05c12df0246035c361ede9",
               "language": "swift",
               "module": "ParcelKit",
               "path": "Sources/ParcelKit/Label.swift",
@@ -66,7 +66,7 @@
           "anchors": [
             {
               "repository": "ParcelLabels",
-              "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+              "revision": "ba409632982884259f05c12df0246035c361ede9",
               "language": "swift",
               "module": "ParcelKit",
               "path": "Sources/ParcelKit/Label.swift",

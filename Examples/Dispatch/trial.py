@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -45,13 +44,13 @@ def client_sources():
 
 
 def check_install(sdk, tools):
+    require(sdk == CLIENT / "Toolchain" and not sdk.is_symlink(), "Expected the installed source kit")
     pin = (CLIENT / "sdk-revision.txt").read_text().strip()
     head = subprocess.check_output(["git", "-C", sdk, "rev-parse", "HEAD"], text=True).strip()
     changed = subprocess.check_output(["git", "-C", sdk, "status", "--porcelain", "--untracked-files=all"])
     require(head == pin and not changed, "Expected the frozen SDK checkout with a clean tree")
-    require(read(CLIENT / "Package.resolved")["pins"] == read(sdk / "Host/Package.resolved")["pins"],
-            "Resolve the same dependency revisions as the frozen Host")
-    subprocess.run(["sh", sdk / "Tools/prepare.sh", "--verify"], check=True)
+    require(read(CLIENT / "Package.resolved")["pins"] == read(sdk / "Developer/Package.resolved")["pins"],
+            "Resolve the same dependency revisions as the frozen Developer package")
     return {name: digest(tools / name) for name in ("spec-index", "spec-catalog")}
 
 
@@ -233,7 +232,6 @@ def capture(destination, sdk, tools):
     for name in DECLARATIONS:
         shutil.copyfile(CLIENT / name, inputs / name)
     require({name: digest(inputs / name) for name in DECLARATIONS} == sources, "Declaration changed while copying")
-    os.environ["SPECLINK_CHECKOUT"] = str(sdk)
     subprocess.run([tools / "spec-catalog", "verify-local", "passport.json", "plan.json",
                     "mapping.json", "Catalog.json"], cwd=inputs, check=True)
     (root / "toolchain.txt").write_bytes(subprocess.check_output(["swift", "--version"]))

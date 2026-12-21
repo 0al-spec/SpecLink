@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "profile": "parcel_label_v1",
-  "passport_digest": "sha256:766f91a44437b9707877c05519960ff43a1321d7bc3e9045f4598777a48e5c7c",
+  "passport_digest": "sha256:0066fef077495ae72ea14c995d2adb4e4dc5a1cc62529551194f6b99a1da08ab",
   "binding_id": "service-binding",
   "criterion_id": "priority-service",
   "scope": "observed_use",

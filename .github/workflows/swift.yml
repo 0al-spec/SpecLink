@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Install the runtime twice from the local Git revision
         run: |
           work="$(mktemp -d)"
@@ -36,3 +37,13 @@ jobs:
         run: sh Tools/check.sh --expect-fixture filtered --filter picksFirstAvailable
       - name: Check compile-time dependency boundaries
         run: sh Tools/check-injection.sh
+      - name: Exercise the independent client when its trial changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git -c safe.directory="$GITHUB_WORKSPACE" diff --quiet "$BASE" "$GITHUB_SHA" -- \
+              Examples/Dispatch .github/workflows/swift.yml; then
+            exit 0
+          fi
+          sh Examples/Dispatch/check.sh "$(mktemp -d)/trial"

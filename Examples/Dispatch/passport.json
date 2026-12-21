@@ -1,0 +1,162 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.demo.parcel-label",
+    "feature_id": "feature.demo.parcel-label",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "fixture",
+    "title": "Print the selected service"
+  },
+  "spec": {
+    "intent": {
+      "summary": "A priority order must reach the label renderer with express service.",
+      "acceptance_criteria": [
+        {
+          "id": "priority-service",
+          "text": "Select express for a priority order, pass express to the renderer and return the EXPRESS mark."
+        }
+      ]
+    },
+    "implementation": {
+      "repositories": [
+        {
+          "name": "ParcelLabels"
+        }
+      ],
+      "elements": [
+        {
+          "id": "choose",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "ParcelLabels",
+              "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+              "language": "swift",
+              "module": "ParcelKit",
+              "path": "Sources/ParcelKit/Label.swift",
+              "symbol": "chooseService"
+            }
+          ]
+        },
+        {
+          "id": "render",
+          "role": "renderer",
+          "anchors": [
+            {
+              "repository": "ParcelLabels",
+              "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+              "language": "swift",
+              "module": "ParcelKit",
+              "path": "Sources/ParcelKit/Label.swift",
+              "symbol": "renderLabel"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "choose",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "id": "mark",
+          "role": "composition",
+          "anchors": [
+            {
+              "repository": "ParcelLabels",
+              "revision": "c7dbf9963e1375dd51097de86a30781e38449832",
+              "language": "swift",
+              "module": "ParcelKit",
+              "path": "Sources/ParcelKit/Label.swift",
+              "symbol": "printMark"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "render",
+              "relation": "consumes"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "service-binding",
+          "acceptance_criteria_ids": [
+            "priority-service"
+          ],
+          "element_ids": [
+            "choose",
+            "render",
+            "mark"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L6",
+      "probes": [
+        {
+          "id": "demo.parcel.choose",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "choose"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "chosen_service"
+          ]
+        },
+        {
+          "id": "demo.parcel.render",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "render"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "received_service",
+            "decision_event_id"
+          ]
+        },
+        {
+          "id": "demo.parcel.mark",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "mark"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "printed_mark",
+            "consumer_event_id"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

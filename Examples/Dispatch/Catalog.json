@@ -1,0 +1,89 @@
+{
+  "client" : {
+    "consumer" : {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "ParcelKit",
+        "path" : "Sources/ParcelKit/Label.swift",
+        "repository" : "ParcelLabels",
+        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "symbol" : "renderLabel"
+      },
+      "element" : "render",
+      "field" : "received_service",
+      "probe" : "demo.parcel.render"
+    },
+    "decision" : {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "ParcelKit",
+        "path" : "Sources/ParcelKit/Label.swift",
+        "repository" : "ParcelLabels",
+        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "symbol" : "chooseService"
+      },
+      "element" : "choose",
+      "field" : "chosen_service",
+      "probe" : "demo.parcel.choose"
+    },
+    "mappingDigest" : "sha256:b118bc94ece9ac493c5336ba0157c4bea8145f565324edc8adf6f6fefeaca5b3",
+    "output" : {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "ParcelKit",
+        "path" : "Sources/ParcelKit/Label.swift",
+        "repository" : "ParcelLabels",
+        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "symbol" : "printMark"
+      },
+      "element" : "mark",
+      "field" : "printed_mark",
+      "probe" : "demo.parcel.mark"
+    },
+    "planDigest" : "sha256:7715a5160fbcfb88f38722f019c9a5ee69a7d3ceea2dc3c920d04303aa1ecc9f",
+    "profile" : "parcel_label_v1",
+    "testModule" : "ParcelChecks"
+  },
+  "mode" : "passport_local",
+  "namespace" : "DispatchSpec",
+  "obligations" : [
+    {
+      "code" : 18,
+      "criterion" : "priority-service",
+      "name" : "priorityMark"
+    }
+  ],
+  "passport" : {
+    "digest" : "sha256:766f91a44437b9707877c05519960ff43a1321d7bc3e9045f4598777a48e5c7c",
+    "feature" : "feature.demo.parcel-label",
+    "id" : "fp.demo.parcel-label",
+    "version" : "0.1.0"
+  },
+  "ports" : [
+
+  ],
+  "sites" : [
+    {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "ParcelKit",
+        "path" : "Sources/ParcelKit/Label.swift",
+        "repository" : "ParcelLabels",
+        "revision" : "c7dbf9963e1375dd51097de86a30781e38449832",
+        "symbol" : "chooseService"
+      },
+      "binding" : "service-binding",
+      "code" : 11,
+      "criteria" : [
+        "priority-service"
+      ],
+      "element" : "choose",
+      "name" : "selection",
+      "probe" : "demo.parcel.choose",
+      "requires" : [
+
+      ]
+    }
+  ],
+  "version" : 4
+}

@@ -103,9 +103,6 @@ public struct UseArtifact: Encodable, Equatable, Sendable {
 
 /// Evidence of one provider's account of an operation. Admission is separate.
 public struct UseReport: Encodable, Equatable, Sendable {
-    public enum Status: String, Encodable, Sendable {
-        case consistent, inconsistent, stale, unsupported, missingEvidence = "missing_evidence"
-    }
     public let schemaVersion = 1
     public let mode = "provider_reported"
     public let admission = "not_evaluated"
@@ -126,9 +123,7 @@ public struct UseReport: Encodable, Equatable, Sendable {
         self.matches = matches.sorted { $0.sequence < $1.sequence }
         // A later contradiction can outrank an earlier gap. Neither erases the other.
         self.findings = findings.sorted { ($0.sequence ?? 0) < ($1.sequence ?? 0) }
-        status = [Status.inconsistent, .missingEvidence, .unsupported, .stale].first { verdict in
-            findings.contains { $0.verdict == verdict }
-        } ?? .consistent
+        status = findings.reduce(Status.consistent) { $0.including($1.verdict) }
     }
 
     static func unsupported(_ context: UseContext) -> Self {

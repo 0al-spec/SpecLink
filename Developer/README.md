@@ -86,6 +86,33 @@ malformed terminal also throws. A missing terminal still allows the verifier
 to compare a linked emission with the original task. Supply the task
 independently of that emission.
 
+## Respond to a use report
+
+Call `report.respond(using: NextAction())` to run exactly one method on
+a client-defined [UseResponse](../Sources/SpecEvidence/UseResponse.swift).
+The client chooses the return type and the consequence. Each method receives
+the whole report. A contradiction outranks a gap, followed by an unsupported
+profile and a corroborated refusal. Agreement requires no findings.
+
+[PromptReader](../Examples/Lane/Adoption/PromptReader.swift) prints JSON by
+default. Pass `--next-action` before the same paths to print a recommendation.
+The [CLI](../Sources/SpecIndex/UseReportCommand.swift) uses a different
+response for its existing exit codes.
+
+| JSON status | PromptReader advice | CLI exit |
+| --- | --- | ---: |
+| `consistent` | `review-for-admission` | 0 |
+| `inconsistent` | `investigate-contradiction` | 1 |
+| `missing_evidence` | `recover-evidence` | 2 |
+| `stale` | `refresh-preview` | 3 |
+| `unsupported` | `select-supported-profile` | 4 |
+
+Advice never starts a run or grants admission. Failed reads produce no
+advice. `UseReport.Status` is now a value with named constants. String encoding,
+`rawValue`, equality and hashing remain available. Clients using exhaustive
+enum switches or `init(rawValue:)` must migrate. A report's outcome is
+computed from its findings.
+
 ## Repeat the adoption trial
 
 From the SpecLink source root with Python 3.9+, Git and Swift 6.4 run

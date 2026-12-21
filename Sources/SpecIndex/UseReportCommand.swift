@@ -31,12 +31,15 @@ enum UseReportCommand: String {
                 terminal: { try retained(7) }, stdout: { try retained(8) })
         }
         print(String(decoding: try encoder.encode(report), as: UTF8.self))
-        switch report.status {
-        case .consistent: return
-        case .inconsistent: exit(1)
-        case .missingEvidence: exit(2)
-        case .stale: exit(3)
-        case .unsupported: exit(4)
-        }
+        let code = report.respond(using: ExitCode())
+        if code != 0 { exit(code) }
     }
+}
+
+private struct ExitCode: UseResponse {
+    func consistent(_ report: UseReport) -> Int32 { 0 }
+    func inconsistent(_ report: UseReport) -> Int32 { 1 }
+    func missingEvidence(_ report: UseReport) -> Int32 { 2 }
+    func stale(_ report: UseReport) -> Int32 { 3 }
+    func unsupported(_ report: UseReport) -> Int32 { 4 }
 }

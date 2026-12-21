@@ -6,7 +6,7 @@
         "module" : "LaneKit",
         "path" : "Sources/LaneKit/Lane.swift",
         "repository" : "Lane",
-        "revision" : "sample-1",
+        "revision" : "88dd8a12f1e29ee9a29958a8a781ce0966618f81",
         "symbol" : "bindLane"
       },
       "element" : "bind",
@@ -19,28 +19,28 @@
         "module" : "LaneKit",
         "path" : "Sources/LaneKit/Lane.swift",
         "repository" : "Lane",
-        "revision" : "sample-1",
+        "revision" : "88dd8a12f1e29ee9a29958a8a781ce0966618f81",
         "symbol" : "ChooseLane.callAsFunction"
       },
       "element" : "choose",
       "field" : "chosen_lane",
       "probe" : "demo.lane.choose"
     },
-    "mappingDigest" : "sha256:dc534db7ed3e7bdee8980acd85362a205320ae356500b354e019ad40ac659382",
+    "mappingDigest" : "sha256:b6a0b8bc65d3f5198e735a0ae2f08ad09817c9b86b9af0cf22b1cddfdd8c5fda",
     "output" : {
       "anchor" : {
         "language" : "swift",
         "module" : "LaneKit",
         "path" : "Sources/LaneKit/Lane.swift",
         "repository" : "Lane",
-        "revision" : "sample-1",
+        "revision" : "88dd8a12f1e29ee9a29958a8a781ce0966618f81",
         "symbol" : "showLane"
       },
       "element" : "show",
       "field" : "shown_lane",
       "probe" : "demo.lane.show"
     },
-    "planDigest" : "sha256:4f9b2c2ca1dabc552a6eabfca6996d8331a256cfefa679459bb4515650552363",
+    "planDigest" : "sha256:3416c88983883d609cfeb954ed9f600dd255dc8d142a617e491a5b5a1395bd5c",
     "profile" : "lane_v1",
     "testModule" : "LaneChecks"
   },
@@ -59,7 +59,7 @@
     }
   ],
   "passport" : {
-    "digest" : "sha256:94891ca25d9ebd1995e6b0c4cbb8db921f854aa289178d991a32cfaf2d28bc71",
+    "digest" : "sha256:c71c0aca952aecf4082a55f289975cb432e50b4328dae1e8cc7fe14d64897cbf",
     "feature" : "feature.demo.lane",
     "id" : "fp.demo.lane",
     "version" : "0.1.0"
@@ -78,7 +78,7 @@
         "module" : "LaneKit",
         "path" : "Sources/LaneKit/Lane.swift",
         "repository" : "Lane",
-        "revision" : "sample-1",
+        "revision" : "88dd8a12f1e29ee9a29958a8a781ce0966618f81",
         "symbol" : "ChooseLane.callAsFunction"
       },
       "binding" : "lane-binding",

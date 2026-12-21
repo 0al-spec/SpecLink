@@ -25,9 +25,9 @@
   ],
   "client": {
     "profile": "lane_v1",
-    "planDigest": "sha256:4f9b2c2ca1dabc552a6eabfca6996d8331a256cfefa679459bb4515650552363",
+    "planDigest": "sha256:3416c88983883d609cfeb954ed9f600dd255dc8d142a617e491a5b5a1395bd5c",
     "binding": "lane-binding",
-    "revision": "sample-1",
+    "revision": "88dd8a12f1e29ee9a29958a8a781ce0966618f81",
     "testModule": "LaneChecks",
     "inputLink": "decision_event_id",
     "outputLink": "consumer_event_id",

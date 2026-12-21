@@ -84,3 +84,37 @@ sed "s/\\(\"consumer_event_id\" *: *\"\\)[^\"]*/\\1$foreign/" "$output" > "$out/
 reject crossed 1 'consumer_event_id mismatch' "$decision" "$input" "$out/crossed.json"
 echo "Observed route: $selected/report.json"
 echo "Observed absence: $absent/report.json"
+
+# Use the same original events for both readers. Structured diagnostics must
+# survive an unsuccessful exit and be independent of input file order.
+report() {
+    name=$1 code=$2 expected=$3
+    shift 3
+    rc=0
+    "$bin/spec-index" --report-use "$example/Workspace" "$profile/passport.json" \
+        "$example/mapping.json" "$selected/request.json" "$profile/plan.json" "$@" \
+        > "$out/$name.v1.json" 2> "$out/$name.v1.stderr" || rc=$?
+    test "$rc" -eq "$code"
+    if [ "$expected" = rejected ]; then
+        test ! -s "$out/$name.v1.json"
+        test -s "$out/$name.v1.stderr"
+    else
+        test ! -s "$out/$name.v1.stderr"
+        grep -Fq "\"status\" : \"$expected\"" "$out/$name.v1.json"
+    fi
+}
+report mixed-gap 1 inconsistent "$journal"/event-[1234].json "$out/substituted.json"
+grep -Fq '"observed" : "valley"' "$out/mixed-gap.v1.json"
+grep -Fq '"expected" : "coast"' "$out/mixed-gap.v1.json"
+grep -Fq '"reason" : "missing_event"' "$out/mixed-gap.v1.json"
+report reordered 1 inconsistent "$out/substituted.json" "$decision" "$journal"/event-[123].json
+cmp "$out/mixed-gap.v1.json" "$out/reordered.v1.json"
+report complete 0 consistent "$journal"/event-*.json
+report missing 2 missing_evidence "$journal"/event-[12345].json
+report masked 1 inconsistent "$journal"/event-[1234].json "$out/substituted.json" "$output"
+report foreign 1 rejected "$journal"/event-[1234].json "$other/trace/event-5.json" "$output"
+"$bin/spec-index" --report-use "$example/Workspace" "$profile/passport.json" \
+    "$example/mapping.json" "$absent/request.json" "$profile/plan.json" \
+    "$absent"/trace/event-*.json > "$out/absence.v1.json"
+grep -Fq '"value" : "no_path"' "$out/absence.v1.json"
+grep -Fq '"status" : "consistent"' "$out/absence.v1.json"

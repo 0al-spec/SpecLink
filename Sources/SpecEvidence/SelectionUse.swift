@@ -47,14 +47,14 @@ public struct SelectionUse: Encodable, Equatable, Sendable {
     }
 }
 
-private struct RouteReplay {
+struct RouteReplay {
     let operation: DecisionOperation
     let requestDigest: String
     let plan: SelectionPlan
     let roles: [String: PassportBinding]
     let use: (plan: DecisionUsePlan, digest: String, delivery: DecisionDelivery)?
 
-    init(workspace: URL, passport: Data, mapping: Data, request: Data, usePlan: Data?) throws {
+    init(workspace: URL, passport: Data, mapping: Data, request: Data, usePlan: Data?, reporting: Bool = false) throws {
         let operation = try DecisionOperation(workspace: workspace, passport: passport,
                                               mapping: mapping, request: request)
         self.operation = operation
@@ -83,7 +83,7 @@ private struct RouteReplay {
             }
             use = nil
         }
-        roles = try plan.resolve(in: operation.catalog, passport: passport, use: use?.plan)
+        roles = try plan.resolve(in: operation.catalog, passport: passport, use: use?.plan, reporting: reporting)
     }
 
     func verify(_ observations: [Data]) throws -> SelectionUse {
@@ -123,7 +123,7 @@ private struct RouteReplay {
         return try trace.event(position, element: element, probe: role.probe)
     }
 
-    private func checkSource(_ entry: DecisionTrace.Entry) throws {
+    func checkSource(_ entry: DecisionTrace.Entry) throws {
         let element = entry.identity.element
         guard let role = roles[element] else { throw Catalog.Problem("Unbound element \(element)") }
         try entry.observed.checkSource(contract: role.contract, anchor: role.anchor)

@@ -19,6 +19,9 @@ struct PromptRelease {
             issues.append(.init(.output, 3, reason, field: field))
         }
         if stdout == nil { append(.missingFile, "stdout") }
+        let refused = output?.attributes["disposition"] == "stale_preview"
+        let changedState = terminal.map { $0.final_state_sha256 != initialState } ?? false
+        if refused || changedState, let stdout, !stdout.isEmpty { append(.leakedOutput, "stdout") }
         guard let final = terminal else {
             append(.missingFile, "terminal.json")
             return issues
@@ -29,8 +32,6 @@ struct PromptRelease {
         if final.stderr != (changed ? "Dry-run selection failed: stale_preview\n" : "") {
             append(.mismatch, "terminal.stderr")
         }
-        // A self-consistent journal cannot excuse a single released byte.
-        if changed, let stdout, !stdout.isEmpty { append(.leakedOutput, "stdout") }
         guard var check = output else { return issues }
         check.check("final_state_sha256", final.final_state_sha256)
         check.check("exit_code", String(final.exit_code), showing: ["0", "2"])

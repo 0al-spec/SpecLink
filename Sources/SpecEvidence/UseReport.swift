@@ -1,6 +1,19 @@
 import CatalogModel
 import Foundation
 
+public struct UseSource: Encodable, Equatable, Sendable {
+    public enum Resolution: String, Encodable, Sendable {
+        case notRequested = "not_requested", unsupportedLanguage = "unsupported_language"
+    }
+    public let element, language: String
+    public let resolution: Resolution
+    init(element: String, language: String) {
+        self.element = element
+        self.language = language
+        resolution = language == "swift" ? .notRequested : .unsupportedLanguage
+    }
+}
+
 /// Original inputs to one local check. Delivery and passport identity are
 /// supplied by the host even if no matching event arrives.
 public struct UseContext: Encodable, Equatable, Sendable {
@@ -10,10 +23,12 @@ public struct UseContext: Encodable, Equatable, Sendable {
     public let operationID, artifactDigest, revision: String
     public let delivery: DecisionDelivery
     public let contract: Catalog.Contract?
+    public let sources: [UseSource]
+    public let expectationDigest: String?
 
     init(plan: DecisionUsePlan, planDigest: String, requestDigest: String, passport: Catalog.Passport,
          operationID: String, artifactDigest: String, revision: String, delivery: DecisionDelivery,
-         contract: Catalog.Contract?) {
+         contract: Catalog.Contract?, sources: [UseSource], expectationDigest: String? = nil) {
         profile = plan.profile
         scope = plan.scope
         criterion = plan.criterion_id
@@ -26,6 +41,8 @@ public struct UseContext: Encodable, Equatable, Sendable {
         self.revision = revision
         self.delivery = delivery
         self.contract = contract
+        self.sources = sources
+        self.expectationDigest = expectationDigest
     }
 }
 
@@ -72,6 +89,18 @@ public struct UseMatch: Encodable, Equatable, Sendable {
     public let field, value: String
 }
 
+/// Only the content identity of a retained side file is exposed.
+public struct UseArtifact: Encodable, Equatable, Sendable {
+    public let name, digest: String
+    public let byteCount: Int
+
+    init(_ name: String, _ data: Data) {
+        self.name = name
+        digest = Catalog.sha256(data)
+        byteCount = data.count
+    }
+}
+
 /// Evidence of one provider's account of an operation. Admission is separate.
 public struct UseReport: Encodable, Equatable, Sendable {
     public enum Status: String, Encodable, Sendable {
@@ -86,11 +115,13 @@ public struct UseReport: Encodable, Equatable, Sendable {
     public let lastObserved: UseBoundary?
     public let findings: [UseFinding]
     public let matches: [UseMatch]
+    public let artifacts: [UseArtifact]
 
     init(context: UseContext, events: [DecisionEvent], lastObserved: UseBoundary?,
-         findings: [UseFinding], matches: [UseMatch] = []) {
+         findings: [UseFinding], matches: [UseMatch] = [], artifacts: [UseArtifact] = []) {
         self.context = context
         self.events = events
+        self.artifacts = artifacts
         self.lastObserved = lastObserved
         self.matches = matches.sorted { $0.sequence < $1.sequence }
         // A later contradiction can outrank an earlier gap. Neither erases the other.

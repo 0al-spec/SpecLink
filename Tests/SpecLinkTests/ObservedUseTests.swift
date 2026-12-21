@@ -217,3 +217,19 @@ func structuredUseDistinguishesUnknownPrefixFromLostLaterAttempt() throws {
     #expect(earlier.status == .missingEvidence)
     #expect(!earlier.matches.contains { $0.field == "selected_component_id" })
 }
+
+@Test
+func theStructuredHostRequiresEverySelectedProbe() throws {
+    var f = try ObservedFixture()
+    let text = String(decoding: f.passport, as: UTF8.self)
+    let changed = text.replacingOccurrences(of: #""required": true"#, with: #""required": false"#)
+    #expect(changed != text)
+    f.passport = Data(changed.utf8)
+    try f.pin()
+    #expect(throws: (any Error).self) {
+        try f.report {
+            Issue.record("Loaded observations without required probes")
+            return []
+        }
+    }
+}

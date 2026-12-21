@@ -55,8 +55,10 @@ struct UseJournal {
         self.findings = findings
     }
 
-    func report(_ context: UseContext, adding extra: [UseFinding], matches: [UseMatch] = []) -> UseReport {
-        .init(context: context, events: events, lastObserved: lastObserved, findings: findings + extra, matches: matches)
+    func report(_ context: UseContext, adding extra: [UseFinding], matches: [UseMatch] = [],
+                artifacts: [UseArtifact] = []) -> UseReport {
+        .init(context: context, events: events, lastObserved: lastObserved,
+              findings: findings + extra, matches: matches, artifacts: artifacts)
     }
 }
 

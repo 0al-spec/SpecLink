@@ -13,6 +13,7 @@ struct PassportBinding {
     let contract: Catalog.Contract
     let nodeFile, binding: String
     let probeDeclaration: DecisionUsePlan.Probe
+    let requiredProbe: Bool
     var probe: String { probeDeclaration.id }
     let anchor: Catalog.Anchor
     let role: String
@@ -24,7 +25,7 @@ struct PassportBinding {
         if let problem = issues.first {
             throw Catalog.Problem("passport.\(problem.code): \(problem.message)")
         }
-        let document = try JSONDecoder().decode(Document.self, from: bytes)
+        let document = try JSONDecoder().decode(PassportDocument.self, from: bytes)
         let spec = document.spec
         let declaration = try one(spec.implementation.elements.filter { $0.id == element },
                                   "implementation element \(element)")
@@ -36,14 +37,14 @@ struct PassportBinding {
             $0.element_ids.contains(element) && $0.acceptance_criteria_ids.contains(criterion)
         }, "binding for element \(element) and criterion \(criterion)")
         let contractIDs = match.contract_ref_ids ?? []
-        let reference = try one(spec.contract_refs.filter {
+        let reference = try one((spec.contract_refs ?? []).filter {
             contractIDs.contains($0.id) && $0.provider == "specgraph" && $0.relation == "implements"
         }, "specgraph contract for binding \(match.id)")
         let observation = try one(spec.evidence.probes.filter {
             $0.event == "fp.feature.code_path.executed" && $0.element_ids?.contains(element) == true
         }, "code-path probe for element \(element)")
 
-        let locator = try Document.locator(for: reference.id, in: bytes)
+        let locator = try PassportDocument.locator(for: reference.id, in: bytes)
         guard let workspace = locator.workspace, let node = locator.node_id,
               let scenario = locator.scenario_id, let revision = locator.spec_sha256,
               let file = locator.node_file, locator.review_state == "reviewed" else {
@@ -60,6 +61,7 @@ struct PassportBinding {
         passport = .init(id: metadata.passport_id, feature: metadata.feature_id,
                          version: metadata.version, digest: Catalog.sha256(bytes))
         binding = match.id
+        requiredProbe = observation.required == true && observation.element_ids == [element]
         probeDeclaration = .init(id: observation.id,
                                  requiredRuntimeFields: Set(observation.required_runtime_fields ?? []),
                                  allowedAttributes: Set(observation.attributes ?? []),
@@ -88,7 +90,7 @@ private func one<T>(_ items: [T], _ field: String) throws -> T {
     return items[0]
 }
 
-private struct Document: Decodable {
+struct PassportDocument: Decodable {
     struct Metadata: Decodable { let passport_id, feature_id, version: String }
     struct Locator: Decodable {
         let workspace, node_id, scenario_id, spec_sha256, node_file, review_state: String?
@@ -103,6 +105,7 @@ private struct Document: Decodable {
     }
     struct Probe: Decodable {
         let id, event: String
+        let required: Bool?
         let element_ids, required_runtime_fields, attributes: [String]?
     }
     struct Element: Decodable {
@@ -116,7 +119,7 @@ private struct Document: Decodable {
     }
     struct Evidence: Decodable { let probes: [Probe] }
     struct Spec: Decodable {
-        let contract_refs: [Reference]
+        let contract_refs: [Reference]?
         let implementation: Implementation
         let evidence: Evidence
     }

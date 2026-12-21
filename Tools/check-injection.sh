@@ -80,7 +80,7 @@ echo "Escaped catalog keywords compile"
 lane=Examples/Lane
 "$bin/spec-catalog" verify-local "$lane/passport.json" "$lane/plan.json" "$lane/mapping.json" "$lane/Catalog.json"
 "$bin/spec-catalog" emit-swift "$lane/Catalog.json" "$tmp/Lane.swift"
-cat "$lane/Sources/LaneKit/Lane.swift" >> "$tmp/Lane.swift"
+cat "$lane/Sources/LaneKit/Policy.swift" "$lane/Sources/LaneKit/Lane.swift" >> "$tmp/Lane.swift"
 cat >> "$tmp/Lane.swift" <<'SWIFT'
 func useInput(_ value: DecisionReference<DecisionPoint.Argument>) -> String {
     LaneSpec.consumerRole.eventID(for: value)

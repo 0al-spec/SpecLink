@@ -47,6 +47,9 @@ public struct Catalog: Equatable, Sendable {
             self.digest = digest
         }
     }
+    public struct NativeBinding: Codable, Equatable, Sendable {
+        public let profile, capabilitiesDigest: String
+    }
     // Only read(_:) can create a usable catalog. Decoding an unchecked wire
     // document must never bypass validation or lose the digest of its bytes.
     private struct Snapshot: Codable, Equatable, Sendable {
@@ -58,6 +61,7 @@ public struct Catalog: Equatable, Sendable {
         let passport: Passport
         let contract: Contract?
         let client: ClientBinding?
+        let native: NativeBinding?
     }
     private let snapshot: Snapshot
     public let digest: String
@@ -70,6 +74,7 @@ public struct Catalog: Equatable, Sendable {
     public var passport: Passport { snapshot.passport }
     public var contract: Contract? { snapshot.contract }
     public var client: ClientBinding? { snapshot.client }
+    public var native: NativeBinding? { snapshot.native }
 
     public static func sha256(_ data: Data) -> String {
         "sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
@@ -89,6 +94,7 @@ public struct Catalog: Equatable, Sendable {
         public let site: Key
         public let obligations: [Key]
         public let ports: [Port]
+        public let native: NativeBinding?
     }
 
     public static func snapshot(mapping: Mapping, contract: Contract?, passport: Passport,
@@ -99,10 +105,11 @@ public struct Catalog: Equatable, Sendable {
         let obligations = mapping.obligations.map {
             Obligation(name: $0.name, criterion: mapping.criterion, code: $0.code)
         }
-        let value = Snapshot(version: client == nil ? 3 : 4, namespace: mapping.namespace,
-                            mode: client == nil ? "pinned" : "passport_local",
+        let native = mapping.native
+        let value = Snapshot(version: native != nil ? 5 : (client == nil ? 3 : 4), namespace: mapping.namespace,
+                            mode: native != nil ? "specgraph_native" : (client == nil ? "pinned" : "passport_local"),
                             sites: [site], ports: mapping.ports.filter { requires.contains($0.capability) },
-                            obligations: obligations, passport: passport, contract: contract, client: client)
+                            obligations: obligations, passport: passport, contract: contract, client: client, native: native)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         let bytes = try encoder.encode(value) + Data([10])
@@ -122,12 +129,19 @@ public struct Catalog: Equatable, Sendable {
               [passport.id, passport.feature, passport.version].allSatisfy({ !$0.isEmpty }) else {
             throw Problem("Expected one site, criterion and valid passport identity")
         }
-        switch (version, mode, contract, client) {
-        case (3, "pinned", let contract?, nil):
+        switch (version, mode, contract, client, native) {
+        case (3, "pinned", let contract?, nil, nil),
+             (5, "specgraph_native", let contract?, nil, .some):
+            if let native {
+                guard native.profile == "bdd_scenarios_v1", Self.isSHA256(native.capabilitiesDigest),
+                      Set(sites[0].requires) == Set(ports.map(\.capability)) else {
+                    throw Problem("Invalid native scenario capability binding")
+                }
+            }
             guard contract.provider == "specgraph",
                   [contract.reference, contract.workspace, contract.node, contract.scenario].allSatisfy({ !$0.isEmpty }),
                   Self.isSHA256(contract.revision) else { throw Problem("Invalid contract identity") }
-        case (4, "passport_local", nil, let client?):
+        case (4, "passport_local", nil, let client?, nil):
             try client.validate(site: sites[0], names: Set(sites.map(\.name) + obligations.map(\.name)))
         default: throw Problem("Expected either a pinned SpecGraph contract or a local passport binding")
         }

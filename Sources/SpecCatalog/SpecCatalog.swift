@@ -17,9 +17,16 @@ enum SpecCatalog {
         func file(_ i: Int) -> URL { URL(fileURLWithPath: arguments[i]) }
         func read(_ i: Int) throws -> Data { try Data(contentsOf: file(i)) }
         let projection: Data
+        var destination = 4
         switch (arguments.first, arguments.count) {
         case ("generate", 5), ("verify", 5):
             projection = try CatalogProjection.generate(workspace: file(1), passport: read(2), mapping: read(3))
+        case ("generate-native", 8), ("verify-native", 8):
+            destination = 5
+            let reader = NativeReader(python: file(6), specGraph: file(7))
+            let input = CatalogProjection.NativeInput(declaration: try read(4), validate: reader.validate)
+            projection = try CatalogProjection.project(workspace: file(1), passport: read(2),
+                                                       mapping: read(3), native: input)
         case ("generate-local", 5), ("verify-local", 5):
             projection = try CatalogProjection.local(passport: read(1), plan: read(2), mapping: read(3))
         case ("emit-swift", 3):
@@ -28,12 +35,13 @@ enum SpecCatalog {
             return
         default:
             throw Catalog.Problem("Usage: spec-catalog generate|verify WORKSPACE PASSPORT MAPPING CATALOG, " +
+                "generate-native|verify-native WORKSPACE PASSPORT MAPPING CAPABILITIES CATALOG PYTHON SPECGRAPH, " +
                 "generate-local|verify-local PASSPORT PLAN MAPPING CATALOG, or emit-swift CATALOG OUTPUT")
         }
         if arguments[0].hasPrefix("verify") {
-            try CatalogProjection.verify(read(4), against: projection)
+            try CatalogProjection.verify(read(destination), against: projection)
         } else {
-            try projection.write(to: file(4), options: .atomic)
+            try projection.write(to: file(destination), options: .atomic)
         }
         let catalog = try Catalog.read(projection)
         if let contract = catalog.contract {

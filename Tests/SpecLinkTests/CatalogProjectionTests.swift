@@ -241,3 +241,93 @@ func rejectCatalogConflicts() throws {
     }
     #expect(throws: Catalog.Problem.self) { try Catalog.read(stale) }
 }
+
+private struct NativeFixture {
+    let fixture: Fixture
+    let node, passport, declaration, mapping: Data
+
+    init() throws {
+        let route = try Fixture()
+        fixture = route
+        let old = try Data(contentsOf: route.workspace.appendingPathComponent("specs/nodes/DEMO-SPEC-0001.yaml"))
+        let plain = Data(String(decoding: old, as: UTF8.self)
+            .replacingOccurrences(of: "      requires: [roads.read]\n", with: "").utf8)
+        node = plain
+        let revision = Catalog.sha256(plain)
+        passport = Data(String(decoding: route.passport, as: UTF8.self)
+            .replacingOccurrences(of: Catalog.sha256(old), with: revision).utf8)
+        declaration = Data("""
+        {"version":1,"workspace":"route-demo","node":"DEMO-SPEC-0001","revision":"\(revision)",
+         "scenario":"DEMO-ROUTE-001","binding":"selection-binding","criterion":"deterministic-selection",
+         "element":"candidate-selection","requires":["roads.read"]}
+        """.utf8)
+        mapping = try Self.pin(route.mapping, to: declaration)
+    }
+
+    static func pin(_ mapping: Data, to declaration: Data) throws -> Data {
+        try edit(mapping) {
+            $0["native"] = ["profile": "bdd_scenarios_v1", "capabilitiesDigest": Catalog.sha256(declaration)]
+        }
+    }
+
+    func project(mapping: Data? = nil, declaration: Data? = nil,
+                 validate: @escaping (URL, Catalog.Contract) throws -> Void = { _, _ in }) throws -> Data {
+        let manager = FileManager.default
+        let temp = ProcessInfo.processInfo.environment["TMPDIR"].map { URL(fileURLWithPath: $0) }
+            ?? manager.temporaryDirectory
+        let copy = temp.appendingPathComponent(UUID().uuidString)
+        try manager.copyItem(at: fixture.workspace, to: copy)
+        defer { try? manager.removeItem(at: copy) }
+        try node.write(to: copy.appendingPathComponent("specs/nodes/DEMO-SPEC-0001.yaml"))
+        return try CatalogProjection.project(workspace: copy, passport: passport, mapping: mapping ?? self.mapping,
+            native: .init(declaration: declaration ?? self.declaration, validate: validate))
+    }
+}
+
+@Test
+func nativeCapabilityBindsToExactScenarioAndReader() throws {
+    let fixture = try NativeFixture()
+    let bytes = try fixture.project { url, contract in
+        let raw = try Data(contentsOf: url)
+        #expect(raw == fixture.node)
+        #expect(Catalog.sha256(raw) == contract.revision)
+        #expect(contract.scenario == "DEMO-ROUTE-001")
+    }
+    let model = try Catalog.read(bytes)
+    #expect(model.mode == "specgraph_native")
+    #expect(model.native?.capabilitiesDigest == Catalog.sha256(fixture.declaration))
+    #expect(model.sites[0].requires == ["roads.read"])
+    #expect(model.generatedSource.contains("any `RoadReading`"))
+    try CatalogProjection.verify(bytes, against: fixture.project())
+    #expect(throws: Catalog.Problem.self) {
+        try fixture.project { _, _ in throw Catalog.Problem("reader rejected native scenario") }
+    }
+    #expect(throws: Catalog.Problem.self) { try fixture.fixture.project(mapping: fixture.mapping) }
+    #expect(throws: Catalog.Problem.self) { try fixture.project(mapping: fixture.fixture.mapping) }
+    #expect(throws: Catalog.Problem.self) { try fixture.project(declaration: fixture.declaration + Data([10])) }
+    #expect(throws: Catalog.Problem.self) {
+        try CatalogProjection.project(workspace: fixture.fixture.workspace, passport: fixture.fixture.passport,
+            mapping: fixture.mapping, native: .init(declaration: fixture.declaration) { _, _ in })
+    }
+    let conflict = try edit(fixture.mapping) { $0["requires"] = ["roads.read"] }
+    #expect(throws: Catalog.Problem.self) { try fixture.project(mapping: conflict) }
+}
+
+@Test
+func rejectRepinnedCapabilityForAnotherOperationOrPort() throws {
+    let fixture = try NativeFixture()
+    for key in ["criterion", "binding", "workspace", "node", "revision", "scenario", "element", "unknown"] {
+        let changed = try edit(fixture.declaration) { $0[key] = "other" }
+        let mapping = try NativeFixture.pin(fixture.mapping, to: changed)
+        #expect(throws: Catalog.Problem.self) { try fixture.project(mapping: mapping, declaration: changed) }
+    }
+    for ports in [[], ["roads.write"], ["roads.read", "roads.read"]] {
+        let changed = try edit(fixture.declaration) { $0["requires"] = ports }
+        let mapping = try NativeFixture.pin(fixture.mapping, to: changed)
+        #expect(throws: Catalog.Problem.self) { try fixture.project(mapping: mapping, declaration: changed) }
+    }
+    let duplicate = Data(String(decoding: fixture.declaration, as: UTF8.self)
+        .replacingOccurrences(of: "\"version\":1", with: "\"version\":1,\"version\":1").utf8)
+    let mapping = try NativeFixture.pin(fixture.mapping, to: duplicate)
+    #expect(throws: Catalog.Problem.self) { try fixture.project(mapping: mapping, declaration: duplicate) }
+}

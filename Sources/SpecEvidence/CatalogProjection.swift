@@ -5,9 +5,31 @@ import Yams
 /// An explicit refresh reads external sources. Ordinary plugin builds read the snapshot only.
 public enum CatalogProjection {
     public static func generate(workspace: URL, passport: Data, mapping: Data) throws -> Data {
+        try project(workspace: workspace, passport: passport, mapping: mapping, native: nil)
+    }
+
+    package struct NativeInput {
+        let declaration: Data
+        let validate: (URL, Catalog.Contract) throws -> Void
+
+        package init(declaration: Data, validate: @escaping (URL, Catalog.Contract) throws -> Void) {
+            self.declaration = declaration
+            self.validate = validate
+        }
+    }
+
+    package static func project(workspace: URL, passport: Data, mapping: Data, native: NativeInput?) throws -> Data {
         let names = try CheckedJSON.decode(Catalog.Mapping.self, from: mapping)
-        if let raw = try JSONSerialization.jsonObject(with: mapping) as? [String: Any], raw["client"] != nil {
-            throw Catalog.Problem("A local client mapping requires generate-local")
+        var allowed: Set<String> = ["namespace", "element", "criterion", "site", "obligations", "ports"]
+        if native != nil { allowed.insert("native") }
+        guard let fields = try JSONSerialization.jsonObject(with: mapping) as? [String: Any],
+              Set(fields.keys) == allowed else {
+            throw Catalog.Problem("Expected a mapping for the selected catalog mode")
+        }
+        if let nativeFields = fields["native"] {
+            guard let pin = nativeFields as? [String: Any], Set(pin.keys) == ["profile", "capabilitiesDigest"] else {
+                throw Catalog.Problem("Expected an explicit native profile and capabilities digest")
+            }
         }
         let source = try PassportBinding(passport, element: names.element, criterion: names.criterion)
         let root = workspace.standardizedFileURL.resolvingSymlinksInPath()
@@ -27,6 +49,11 @@ public enum CatalogProjection {
         guard Catalog.sha256(raw) == source.contract.revision else {
             throw Catalog.Problem("contract.revision mismatch for \(source.nodeFile)")
         }
+        let declared = try native.map { reader in
+            let requires = try NativePorts.resolve(reader.declaration, names: names, source: source)
+            try reader.validate(root.appendingPathComponent(source.nodeFile), source.contract)
+            return requires
+        }
         let node = try YAMLDecoder().decode(NodeDocument.self, from: raw)
         guard node.kind == "spec", node.id == source.contract.node, node.status == "reviewed" else {
             throw Catalog.Problem("Expected the reviewed spec \(source.contract.node)")
@@ -35,9 +62,14 @@ public enum CatalogProjection {
         guard scenarios.count == 1 else {
             throw Catalog.Problem("contract.scenario \(source.contract.scenario) matched \(scenarios.count) nodes")
         }
+        if declared != nil {
+            guard node.specification.bdd_scenarios.allSatisfy({ $0.requires == nil }) else {
+                throw Catalog.Problem("Native scenarios cannot declare inline requires")
+            }
+        }
         return try Catalog.snapshot(mapping: names, contract: source.contract, passport: source.passport,
                                     binding: source.binding, probe: source.probe,
-                                    anchor: source.anchor, requires: scenarios[0].requires ?? [])
+                                    anchor: source.anchor, requires: declared ?? scenarios[0].requires ?? [])
     }
 
     /// Compare with an independently regenerated snapshot, including Swift-only mappings.
@@ -71,4 +103,29 @@ private struct NodeDocument: Decodable {
     struct Specification: Decodable { let bdd_scenarios: [Scenario] }
     let id, kind, status: String
     let specification: Specification
+}
+
+private struct NativePorts: Decodable {
+    let version: Int
+    let workspace, node, revision, scenario, binding, criterion, element: String
+    let requires: [String]
+
+    static func resolve(_ bytes: Data, names: Catalog.Mapping, source: PassportBinding) throws -> [String] {
+        guard let pin = names.native, pin.profile == "bdd_scenarios_v1",
+              pin.capabilitiesDigest == Catalog.sha256(bytes) else {
+            throw Catalog.Problem("Expected bdd_scenarios_v1 and the pinned capabilities digest")
+        }
+        let ports = try CheckedJSON.decode(Self.self, from: bytes)
+        let keys: Set<String> = ["version", "workspace", "node", "revision", "scenario",
+                                 "binding", "criterion", "element", "requires"]
+        guard let raw = try JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              Set(raw.keys) == keys, ports.version == 1,
+              ports.workspace == source.contract.workspace, ports.node == source.contract.node,
+              ports.revision == source.contract.revision, ports.scenario == source.contract.scenario,
+              ports.binding == source.binding, ports.criterion == names.criterion,
+              ports.element == names.element, Set(ports.requires) == Set(names.ports.map(\.capability)) else {
+            throw Catalog.Problem("Expected capabilities for the selected scenario, revision, binding and ports")
+        }
+        return ports.requires
+    }
 }

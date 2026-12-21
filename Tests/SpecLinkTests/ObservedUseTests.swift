@@ -1,6 +1,7 @@
 import CatalogModel
 import Foundation
 import SpecEvidence
+import SpecLink
 import Testing
 
 private struct ObservedFixture {
@@ -129,6 +130,46 @@ private extension ObservedFixture {
             return try changing(packet, "observation", to: fields)
         }
     }
+}
+
+/// Keep the synthetic passport and route attempts. Replace the final chain
+/// with the typed event IDs produced by one invocation, omitting the lost input.
+@Test
+func aDroppedArgumentLeavesAnEvidenceGapAtTheRightBoundary() async throws {
+    let queue = AsyncStream<DecisionSample>.makeStream()
+    let recording = DecisionRecording<UInt32, UInt32, UInt32>(
+        decision: { $0 }, input: { $0 }, output: { $0 },
+        offer: { sample in
+            if case .input = sample.point.link { return false }
+            queue.continuation.yield(sample)
+            return true
+        }, dropped: { _ in })
+    let value = await DecisionFlow.observeAsync(recording, decide: { 1 }, bind: { $0 }, consume: { $0 })
+    queue.continuation.finish()
+    #expect(value == 1)
+    var samples: [DecisionSample] = []
+    for await sample in queue.stream { samples.append(sample) }
+    try #require(samples.count == 2)
+    guard case .decision(let choice) = samples[0].point.link,
+          case .output(let result, after: let input) = samples[1].point.link else {
+        Issue.record("Expected exactly choice and result")
+        return
+    }
+    #expect(input.callID == choice.callID && input.callID == result.callID)
+    #expect(input.operationID == recording.operationID)
+    var f = try ObservedFixture()
+    var events = try f.syntheticEvents()
+    f.request = try changing(f.request, "operationID", to: recording.operationID.uuidString)
+    events = try events.map { try changing($0, "runtime.operation_id", to: recording.operationID.uuidString) }
+    events[3] = try changing(events[3], "integrity.event_id", to: choice.eventID.uuidString)
+    events[5] = try changing(events[5], "integrity.event_id", to: result.eventID.uuidString)
+    events[5] = try changing(events[5], "observation.attributes.consumer_event_id", to: input.eventID.uuidString)
+    events.remove(at: 4)
+    let report = try f.report { events }
+    #expect(report.status == .missingEvidence)
+    #expect(report.findings.map(\.boundary) == [.consumerInput])
+    #expect(report.findings.map(\.reason) == [.missingEvent])
+    #expect(!report.matches.contains { $0.boundary == .output })
 }
 
 @Test

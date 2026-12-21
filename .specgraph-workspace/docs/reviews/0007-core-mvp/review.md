@@ -27,6 +27,13 @@ Two questions remain for review before calling the full scope demonstrated.
    offline. Compare all three reports and record any discrepancy. Rebuilding
    and making new calls exercises the scenarios with different operation IDs.
 
+## Follow-up on the reviewed implementation
+
+[Loss of the terminal record](terminal-loss.md) exposed a defect in the
+Supervisor reader after this review. Its dedicated regression now retains
+the contradictory document or publication field alongside the missing file.
+The index below describes the original revision.
+
 ## Read a criterion
 
 These are manual review notes on 38 draft criteria. **Exercised** means

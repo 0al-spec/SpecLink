@@ -94,8 +94,13 @@ func replaySupervisorUse() throws {
     }
     let wrongNode = try load("wrong_node").report()
     #expect(wrongNode.status == .inconsistent && wrongNode.findings.first?.field == "bound_id")
-    let wrongGoal = try load("wrong_goal").report()
+    var substituted = try load("wrong_goal")
+    let wrongGoal = try substituted.report()
     #expect(wrongGoal.status == .inconsistent && wrongGoal.findings.compactMap(\.field) == ["document.goal"])
+    substituted.terminal = nil
+    let incomplete = try substituted.report()
+    #expect(incomplete.status == .inconsistent)
+    #expect(incomplete.findings.compactMap(\.field) == ["terminal.json", "document.goal"])
     #expect(operations.count == 8)
     var crossed = tied
     let other = try #require(restored.report().events.first { $0.sequence == 2 })
@@ -145,4 +150,64 @@ func refusalRetainsIndependentLeakEvidenceWhenTerminalIsLost() throws {
     #expect(report.findings.map(\.reason) == [.leakedOutput, .missingFile])
     #expect(report.artifacts.map(\.name) == ["stdout"])
     #expect(!String(decoding: try JSONEncoder().encode(report), as: UTF8.self).contains(SupervisorTask.receipt.goal))
+}
+
+@Test
+func missingTerminalPreservesIndependentPublicationContradictions() throws {
+    var f = try PromptFixture.synthetic()
+    f.terminal = nil
+    try f.change(2, "state_sha256", String(repeating: "9", count: 64))
+    try f.change(2, "stdout_bytes", "5")
+    try f.change(2, "stdout_sha256", String(repeating: "0", count: 64))
+    let report = try f.report()
+    #expect(report.status == .inconsistent)
+    #expect(report.findings.map(\.reason) == [.missingFile, .mismatch, .mismatch, .mismatch])
+    #expect(report.findings.compactMap(\.field) == ["terminal.json", "state_sha256", "stdout_bytes", "stdout_sha256"])
+    #expect(report.findings.allSatisfy { $0.boundary == .output && $0.sequence == 3 })
+    f.events.reverse()
+    #expect(try f.report() == report)
+
+    // Do not use a publication from a broken event chain for these comparisons.
+    try f.change(0, "render_event_id", "unrelated")
+    #expect(try f.report().findings.map(\.reason) == [.brokenLink, .missingFile])
+}
+
+@Test
+func missingTerminalAndStdoutCannotEstablishARefusal() throws {
+    var f = try PromptFixture.synthetic()
+    f.terminal = nil
+    f.stdout = nil
+    #expect(try f.report().status == .missingEvidence)
+    try f.change(2, "disposition", "stale_preview")
+    try f.change(2, "exit_code", "2")
+    try f.change(2, "final_state_sha256", String(repeating: "9", count: 64))
+    let report = try f.report()
+    #expect(report.status == .inconsistent)
+    #expect(report.findings.map(\.reason) == [.missingFile, .missingFile, .mismatch, .mismatch])
+    #expect(report.findings.compactMap(\.field) == ["stdout", "terminal.json", "stdout_bytes", "stdout_sha256"])
+
+    // The declaration is now consistent with a refusal. Neither side file was retained.
+    try f.change(2, "stdout_bytes", "0")
+    try f.change(2, "stdout_sha256", String(Catalog.sha256(Data()).dropFirst(7)))
+    let gap = try f.report()
+    #expect(gap.status == .missingEvidence)
+    #expect(gap.findings.map(\.reason) == [.missingFile, .missingFile])
+    #expect(gap.artifacts.isEmpty)
+}
+
+@Test
+func linkedEmissionStillChecksTheOriginalGoalWithoutATerminal() throws {
+    var f = try PromptFixture.synthetic()
+    let different = PromptFixture.document.replacingOccurrences(of: SupervisorTask.receipt.goal,
+                                                                 with: SupervisorTask.shipment.goal)
+    try f.publish(different)
+    f.terminal = nil
+    let report = try f.report()
+    #expect(report.status == .inconsistent)
+    #expect(report.findings.map(\.reason) == [.missingFile, .mismatch])
+    #expect(report.findings.compactMap(\.field) == ["terminal.json", "document.goal"])
+    #expect(report.artifacts.map(\.name) == ["stdout"])
+
+    try f.change(2, "render_event_id", "unrelated")
+    #expect(try f.report().findings.map(\.reason) == [.brokenLink, .missingFile])
 }

@@ -1,0 +1,162 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.demo.lane",
+    "feature_id": "feature.demo.lane",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "fixture",
+    "title": "Choose a queue from a pass"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Send a visitor to a lane based on the pass.",
+      "acceptance_criteria": [
+        {
+          "id": "queue-choice",
+          "text": "A valid pass selects the priority queue. Otherwise show the standard queue."
+        }
+      ]
+    },
+    "implementation": {
+      "repositories": [
+        {
+          "name": "Lane"
+        }
+      ],
+      "elements": [
+        {
+          "id": "choose",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "Lane",
+              "revision": "sample-1",
+              "language": "swift",
+              "module": "LaneKit",
+              "path": "Sources/LaneKit/Lane.swift",
+              "symbol": "ChooseLane.callAsFunction"
+            }
+          ]
+        },
+        {
+          "id": "bind",
+          "role": "renderer",
+          "anchors": [
+            {
+              "repository": "Lane",
+              "revision": "sample-1",
+              "language": "swift",
+              "module": "LaneKit",
+              "path": "Sources/LaneKit/Lane.swift",
+              "symbol": "bindLane"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "choose",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "id": "show",
+          "role": "composition",
+          "anchors": [
+            {
+              "repository": "Lane",
+              "revision": "sample-1",
+              "language": "swift",
+              "module": "LaneKit",
+              "path": "Sources/LaneKit/Lane.swift",
+              "symbol": "showLane"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "bind",
+              "relation": "consumes"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "lane-binding",
+          "acceptance_criteria_ids": [
+            "queue-choice"
+          ],
+          "element_ids": [
+            "choose",
+            "bind",
+            "show"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L6",
+      "probes": [
+        {
+          "id": "demo.lane.choose",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "choose"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "chosen_lane"
+          ]
+        },
+        {
+          "id": "demo.lane.bind",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "bind"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "received_lane",
+            "decision_event_id"
+          ]
+        },
+        {
+          "id": "demo.lane.show",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "show"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "shown_lane",
+            "consumer_event_id"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

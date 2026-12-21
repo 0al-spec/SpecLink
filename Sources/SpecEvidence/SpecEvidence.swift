@@ -63,7 +63,7 @@ public struct LocalEntry: Codable, Sendable {
 public struct ReportIdentity: Codable, Equatable, Sendable {
     public let catalogDigest, binding: String
     public let anchor: Catalog.Anchor
-    public let contract: Catalog.Contract
+    public let contract: Catalog.Contract?
     public let passport: Catalog.Passport
 
     init(_ catalog: Catalog) {
@@ -126,28 +126,11 @@ public struct LocalReport: Codable, Sendable {
         }
         mode = "local_pinned"
         identity = ReportIdentity(catalog)
-        node = catalog.contract.node
+        guard let contract = catalog.contract else { throw Catalog.Problem("Use the client test reader for a local criterion") }
+        node = contract.node
         admission = "not_evaluated"
         self.links = links
-        let cases = try XUnitReader.read(xunit)
-        findings = catalog.obligations.map { obligation in
-            let matches = links.filter {
-                $0.kind == "verifies" && $0.code == obligation.code &&
-                    $0.reference == "\(catalog.namespace).\(obligation.name)"
-            }
-            func finding(_ state: CheckState, _ test: String? = nil) -> Finding {
-                Finding(criterion: obligation.criterion,
-                        obligation: "\(catalog.namespace).\(obligation.name)", test: test, status: state)
-            }
-            guard let match = matches.first else { return finding(.missingBinding) }
-            guard matches.count == 1 else { return finding(.ambiguous) }
-            // Only the non-parameterized functions of this package's RouteTests fixture.
-            let key = "RouteTests." + match.symbol + "()"
-            let outcomes = cases[key, default: []]
-            guard !outcomes.isEmpty else { return finding(.noResult, key) }
-            guard outcomes.count == 1 else { return finding(.ambiguous, key) }
-            return finding(outcomes[0], key)
-        }
+        findings = try testFindings(catalog: catalog, links: links, xunit: xunit, module: "RouteTests")
     }
 
     public func select(_ term: String) -> Selection {
@@ -246,5 +229,27 @@ private final class XUnitReader: NSObject, XMLParserDelegate {
             cases[key, default: []].append(status)
             self.key = nil
         }
+    }
+}
+
+/// One top-level Swift Testing function per selected obligation.
+func testFindings(catalog: Catalog, links: [Link], xunit: Data, module: String) throws -> [Finding] {
+    let cases = try XUnitReader.read(xunit)
+    return catalog.obligations.map { obligation in
+        let matches = links.filter {
+            $0.kind == "verifies" && $0.code == obligation.code &&
+                $0.reference == "\(catalog.namespace).\(obligation.name)"
+        }
+        func finding(_ state: CheckState, _ test: String? = nil) -> Finding {
+            Finding(criterion: obligation.criterion,
+                    obligation: "\(catalog.namespace).\(obligation.name)", test: test, status: state)
+        }
+        guard let match = matches.first else { return finding(.missingBinding) }
+        guard matches.count == 1 else { return finding(.ambiguous) }
+        let key = module + "." + match.symbol + "()"
+        let outcomes = cases[key, default: []]
+        guard !outcomes.isEmpty else { return finding(.noResult, key) }
+        guard outcomes.count == 1 else { return finding(.ambiguous, key) }
+        return finding(outcomes[0], key)
     }
 }

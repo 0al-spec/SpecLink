@@ -6,6 +6,9 @@ import Yams
 public enum CatalogProjection {
     public static func generate(workspace: URL, passport: Data, mapping: Data) throws -> Data {
         let names = try CheckedJSON.decode(Catalog.Mapping.self, from: mapping)
+        if let raw = try JSONSerialization.jsonObject(with: mapping) as? [String: Any], raw["client"] != nil {
+            throw Catalog.Problem("A local client mapping requires generate-local")
+        }
         let source = try PassportBinding(passport, element: names.element, criterion: names.criterion)
         let root = workspace.standardizedFileURL.resolvingSymlinksInPath()
         func read(_ relative: String) throws -> Data {

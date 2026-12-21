@@ -70,7 +70,8 @@ struct DecisionOperation {
                 throw Catalog.Problem("Expected implementation_element_id \(site.element) for \(site.probe)")
             }
             guard selected == nil else { throw Catalog.Problem("Multiple observations for \(site.probe)") }
-            try event.checkSource(contract: catalog.contract, anchor: site.anchor)
+            guard let contract = catalog.contract else { throw Catalog.Problem("A route requires a SpecGraph contract") }
+            try event.checkSource(contract: contract, anchor: site.anchor)
             selected = try expected.report(packet, catalog: catalog, digest: event.digest, verdict: event.verdict)
         }
         guard let selected else { throw Catalog.Problem("Missing observation for \(site.probe)") }

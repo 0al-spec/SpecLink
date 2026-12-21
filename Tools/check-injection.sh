@@ -75,3 +75,19 @@ SWIFT
 swiftc -typecheck -swift-version 6 -I "$bin" -I "$bin/Modules" \
     -load-plugin-executable "$plugin#SpecLinkMacros" "$tmp/KeywordCatalog.swift" "$tmp/KeywordConsumer.swift"
 echo "Escaped catalog keywords compile"
+
+# A separate client uses its own selected Swift roles and read-only capability.
+lane=Examples/Lane
+"$bin/spec-catalog" verify-local "$lane/passport.json" "$lane/plan.json" "$lane/mapping.json" "$lane/Catalog.json"
+"$bin/spec-catalog" emit-swift "$lane/Catalog.json" "$tmp/Lane.swift"
+cat "$lane/Sources/LaneKit/Lane.swift" >> "$tmp/Lane.swift"
+cat >> "$tmp/Lane.swift" <<'SWIFT'
+func useInput(_ value: DecisionReference<DecisionPoint.Argument>) -> String {
+    LaneSpec.consumerRole.eventID(for: value)
+}
+SWIFT
+check_source "$tmp/Lane.swift"
+sed 's/deps.pass.isValid(pass)/deps.pass.revoke(pass)/' "$tmp/Lane.swift" > "$tmp/Invalid.swift"
+assert_rejected client-write "has no member 'revoke'"
+sed 's/LaneSpec.consumerRole.eventID/LaneSpec.decisionRole.eventID/' "$tmp/Lane.swift" > "$tmp/Invalid.swift"
+assert_rejected wrong-role "cannot convert value"

@@ -11,6 +11,7 @@ final class Index: SyntaxVisitor {
     let file: String
     let locations: SourceLocationConverter
     var links: [Link] = []
+    var topLevelFunctions: [String] = []
     var problems: [String] = []
 
     init(catalog: Catalog, file: String, tree: SourceFileSyntax) {
@@ -68,6 +69,9 @@ final class Index: SyntaxVisitor {
     }
 
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+        if node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true {
+            topLevelFunctions.append(identifierName(node.name))
+        }
         let location = locations.location(for: node.funcKeyword.positionAfterSkippingLeadingTrivia)
         let line = location.line
         func link(_ kind: String, _ expression: ExprSyntax?) {
@@ -130,6 +134,9 @@ struct SpecIndex {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         func read(_ index: Int) throws -> Data {
             try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
+        }
+        if let command = arguments.dropFirst().first.flatMap(ClientCommand.init(rawValue:)) {
+            return try command.run(arguments, encoder: encoder)
         }
         if let report = arguments.dropFirst().first.flatMap(UseReportCommand.init(rawValue:)) {
             return try report.run(arguments, encoder: encoder)
@@ -206,6 +213,7 @@ struct SpecIndex {
             throw Catalog.Problem("Usage: spec-index [--root repository] [--xunit results.xml [--entries hits.jsonl]] [--package-description file.json] Catalog.json [file.swift ...]")
         }
         let catalog = try Catalog.read(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
+        guard catalog.client == nil else { throw Catalog.Problem("Use --client-snapshot or --client-report") }
         var links: [Link] = []
         let files = try (packageFiles ?? Array(arguments.dropFirst(2))).map { try RepositoryPath.relative($0, to: repository) }
         guard Set(files).count == files.count else { throw Catalog.Problem("Duplicate indexed source paths") }

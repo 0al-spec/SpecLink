@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "profile": "lane_v1",
+  "passport_digest": "sha256:94891ca25d9ebd1995e6b0c4cbb8db921f854aa289178d991a32cfaf2d28bc71",
+  "binding_id": "lane-binding",
+  "criterion_id": "queue-choice",
+  "scope": "observed_use",
+  "inputs": [],
+  "decision": {
+    "element_id": "choose",
+    "probe_id": "demo.lane.choose"
+  },
+  "consumer": {
+    "element_id": "bind",
+    "probe_id": "demo.lane.bind"
+  },
+  "output": {
+    "element_id": "show",
+    "probe_id": "demo.lane.show"
+  }
+}

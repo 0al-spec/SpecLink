@@ -1,0 +1,57 @@
+id: SPECLINK-SPEC-0006
+title: Correlate optional OpenTelemetry diagnostics with a retained decision operation
+kind: spec
+created_at: '2026-12-21T09:54:00Z'
+updated_at: '2026-12-21T09:54:00Z'
+status: idea
+draft_status: pre_canonical
+inputs:
+- docs/proposals/0006-speclink-opentelemetry.md
+- docs/proposals/0005-decision-use.md
+acceptance:
+- Keep telemetry opt-in and preserve the application result, exceptions and independent evidence checks
+  when export is disabled, sampled out, saturated or unavailable.
+- Associate a trace and span with exactly one retained operation in its run, artifact and passport scope.
+  Reject crossed or ambiguous associations, including matching choices on concurrent operations.
+- Emit only approved fields from actual boundaries. Count dropped diagnostics without leaking payloads
+  or adding unbounded metric labels.
+- Keep the observed use verdict and admission independent of the optional trace, including disagreement,
+  missing input and stale refusal.
+specification:
+  bdd_scenarios:
+  - id: SPECLINK-OTEL-001
+    scenario: A successful response hides a changed argument
+    steps:
+    - Given the coast is selected and the response builder receives the valley
+    - When the response names the coast and the trace ends normally
+    - Then the retained verification identifies a consumer input mismatch
+  - id: SPECLINK-OTEL-002
+    scenario: The collector is offline
+    steps:
+    - Given a working local evidence journal and a full telemetry queue
+    - When an export fails during selection
+    - Then the same route is returned with local evidence and a diagnostic drop is counted
+  - id: SPECLINK-OTEL-003
+    scenario: A trace cannot repair missing evidence
+    steps:
+    - Given the trace includes a consumer input but the journal lacks that observation
+    - When observed use is requested
+    - Then the missing event is reported and admission remains not evaluated
+  - id: SPECLINK-OTEL-004
+    scenario: Two operations choose the same route
+    steps:
+    - Given concurrent calls on the same build select the coast
+    - When the first operation is given the other operation's correlation record
+    - Then the diagnostic link is rejected without changing either verification result
+  - id: SPECLINK-OTEL-005
+    scenario: A stale task is withheld
+    steps:
+    - Given a goal changes during prompt preparation
+    - When the isolated Supervisor reports stale_preview and releases zero bytes
+    - Then the trace records a refusal without prompt content or a claim that the agent ran
+  - id: SPECLINK-OTEL-006
+    scenario: A consumer throws
+    steps:
+    - Given a private string is included in a test exception
+    - When the consumer throws after receiving an argument
+    - Then the caller receives the same exception and no return or private string appears in telemetry

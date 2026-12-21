@@ -65,7 +65,7 @@ directory for the mixed control. It creates a verified run and a separate
 copy of the substituted input. In this same shell run
 
 ```bash
-bin=$(swift build --show-bin-path)
+bin=$(swift build --package-path Host --show-bin-path)
 out="$work/observed"
 selected=("$out"/selected.*)
 test "${#selected[@]}" -eq 1
@@ -106,6 +106,9 @@ The in-memory edit is a diagnostic control only. It changes the specification
 bytes and removes the declared capability. Keep the original pin intact.
 
 ## Try an independent SwiftPM client
+
+This section reproduces the original failure on the historical revision.
+For the dependency-free product see [Core 5](core-5.md).
 
 Use a local bare clone to exercise Git resolution without relying on the
 preparation state of the development checkout. This control requires the

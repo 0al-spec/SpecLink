@@ -6,7 +6,7 @@ import PackageDescription
 let checkout = ProcessInfo.processInfo.environment["SPECLINK_CHECKOUT"] ?? "../.."
 let package = Package(
     name: "Lane", platforms: [.macOS(.v13)],
-    dependencies: [.package(name: "SpecLink", path: checkout)],
+    dependencies: [.package(name: "SpecLink", path: checkout + "/Host")],
     targets: [
         .target(name: "LaneKit", dependencies: [.product(name: "SpecLink", package: "SpecLink")],
                 plugins: [.plugin(name: "GenerateSpecCatalog", package: "SpecLink")]),

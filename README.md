@@ -22,9 +22,24 @@ public struct RouteSelector: Sendable {
 
 [План из шести этапов](.specgraph-workspace/docs/proposals/0007-core-mvp.md) связывает два вопроса. Как увидеть подмену аргумента, даже если итоговый ответ верен? Как проверить это в собственном Swift-проекте, сохранив ядро SpecLink без изменений?
 
-В [инвентаризации](.specgraph-workspace/docs/reviews/0007-core-mvp/inventory.md) сопоставлены шесть предложений и результаты пилотов. Установка одной Git-зависимостью пока блокируется локальными пакетами. Ниже описан запуск из checkout. [Воспроизвести проверку графа и эксперименты](.specgraph-workspace/docs/reviews/0007-core-mvp/replay.md).
+В [инвентаризации](.specgraph-workspace/docs/reviews/0007-core-mvp/inventory.md) сопоставлены шесть предложений и результаты пилотов. Первоначальная проверка выявила зависимость от локальных пакетов. [Core 5](.specgraph-workspace/docs/reviews/0007-core-mvp/core-5.md) отделяет публичный SwiftPM-продукт для приложения от инструментов разработки. [Воспроизвести проверку графа и эксперименты](.specgraph-workspace/docs/reviews/0007-core-mvp/replay.md).
 
-## Запуск
+## Установка в приложение
+
+В корневом пакете есть один продукт `SpecLinkRuntime` без внешних зависимостей. Для [примера вызова](Examples/RuntimeClient/Run.swift) достаточно добавить в `Package.swift` зависимость по ревизии и выбрать этот продукт.
+
+```swift
+// dependencies
+.package(url: "https://github.com/0al-spec/SpecLink.git",
+         revision: "bf648a219b33dbe89167cfb8aa6008531cfc94bc")
+
+// target dependencies
+.product(name: "SpecLinkRuntime", package: "SpecLink")
+```
+
+Используйте `import SpecLinkRuntime`. Это проверенная ревизия разработки. Макросы, генератор, плагины, тесты и `SpecEvidence` доступны отдельно в [Host](Host/Package.swift). Для прежних команд `swift build` и `swift test` с этими инструментами добавьте `--package-path Host`.
+
+## Запуск инструментов разработки
 
 Нужны Swift 6.4, Git, curl, tar, shasum и POSIX shell. Первое выполнение требует сети для получения зависимостей. Из корня клона выполните
 
@@ -53,8 +68,8 @@ sh Tools/check-injection.sh
 ## Генерация и проверка
 
 ```sh
-swift build --product spec-catalog --disable-experimental-prebuilts
-bin="$(swift build --show-bin-path)"
+swift build --package-path Host --product spec-catalog --disable-experimental-prebuilts
+bin="$(swift build --package-path Host --show-bin-path)"
 example=Examples/Route
 "$bin/spec-catalog" generate "$example/Workspace" "$example/passport.json" "$example/mapping.json" Catalog.json
 "$bin/spec-catalog" verify "$example/Workspace" "$example/passport.json" "$example/mapping.json" Catalog.json
@@ -71,7 +86,7 @@ report=.evidence/run.XXXXXXXX/report.json
 "$bin/spec-index" --find "$report" DEMO-SPEC-0001
 "$bin/spec-index" --find "$report" deterministic-selection
 "$bin/spec-index" --find "$report" missing_binding
-swift test --traits CoreTracing --disable-experimental-prebuilts --disable-xctest
+swift test --package-path Host --traits CoreTracing --disable-experimental-prebuilts --disable-xctest
 ```
 
 ## Какое решение приняло правило
@@ -79,7 +94,7 @@ swift test --traits CoreTracing --disable-experimental-prebuilts --disable-xctes
 Вызов функции, которая создаёт правило, ещё ничего не говорит о выборе маршрута. Если приложение уже записывает решение через FeaturePassport, его можно прочитать из событий одной операции. После сборки `spec-index` попробуйте это на [синтетическом примере](Examples/Route/Decision).
 
 ```sh
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 example=Examples/Route
 "$bin/spec-index" --decision "$example/Workspace" "$example/passport.json" \
     "$example/mapping.json" "$example/Decision/request.json" "$example/Decision/selected.json"
@@ -102,7 +117,7 @@ example=Examples/Route
 Команда `--verify-selection` проверяет попытки, решение и итоговое событие приложения вместе. В [синтетическом примере](Examples/Route/Selection) проверяются три пути. Первый закрыт, второй и третий открыты. Правило говорит «первый доступный». Приложение должно вернуть второй путь, даже если третий тоже подходит.
 
 ```sh
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 example=Examples/Route
 "$bin/spec-index" --verify-selection "$example/Workspace" "$example/passport.json" \
     "$example/mapping.json" "$example/Selection/request.json" "$example"/Selection/event-*.json
@@ -129,8 +144,8 @@ example=Examples/Route
 
 ```sh
 # После подготовки зависимостей из начала README
-swift build --product route-demo --disable-experimental-prebuilts
-swift build --product spec-index --disable-experimental-prebuilts
+swift build --package-path Host --product route-demo --disable-experimental-prebuilts
+swift build --package-path Host --product spec-index --disable-experimental-prebuilts
 sh Tools/check-use.sh
 ```
 
@@ -146,7 +161,7 @@ sh Tools/check-use.sh
 
 ```sh
 run=.evidence/run.XXXXXXXX/observed/selected.XXXXXXXX
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 example=Examples/Route
 "$bin/spec-index" --verify-use "$example/Workspace" "$example/Observed/passport.json" \
     "$example/mapping.json" "$run/request.json" "$example/Observed/plan.json" "$run"/trace/event-*.json

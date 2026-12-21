@@ -4,7 +4,7 @@ Proposed for [SPECLINK-SPEC-0005](../drafts/SPECLINK-SPEC-0005.yaml). Builds on 
 
 ## Implementation status
 
-The [route run](../../../Tools/check-use.sh) exercises the [observation boundary](../../../Sources/SpecLink/DecisionFlow.swift) and [shared trace checks](../../../Sources/SpecEvidence/DecisionTrace.swift). Its [observed_use plan](../../../Examples/Route/Observed/plan.json) pins a separate passport with an input probe. The legacy five events still support only output agreement. The new CLI checks the plan before loading observations and reports the first error.
+The [route run](../../../Tools/check-use.sh) exercises the [observation boundary](../../../Sources/SpecLinkRuntime/DecisionFlow.swift) and [shared trace checks](../../../Sources/SpecEvidence/DecisionTrace.swift). Its [observed_use plan](../../../Examples/Route/Observed/plan.json) pins a separate passport with an input probe. The legacy five events still support only output agreement. The new CLI checks the plan before loading observations and reports the first error.
 
 The [isolated Supervisor experiment](../../../Experiments/SupervisorPrompt/README.md#проверка-через-featurepassport) uses the same trace checks in a test adapter. Eight operations cover the original choice, an edited goal, a changed ranking, restoration, two injected faults and two stale refusals. Built-in Supervisor instrumentation, collecting multiple findings and standalone distribution remain proposals.
 

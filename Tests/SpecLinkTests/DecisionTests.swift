@@ -8,8 +8,7 @@ private struct DecisionFixture {
     let passport, mapping, request, selected: Data
 
     init() throws {
-        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples/Route")
+        let base = fixtureRepository.appendingPathComponent("Examples/Route")
         root = base.appendingPathComponent("Workspace")
         passport = try Data(contentsOf: base.appendingPathComponent("passport.json"))
         mapping = try Data(contentsOf: base.appendingPathComponent("mapping.json"))

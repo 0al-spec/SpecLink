@@ -9,8 +9,7 @@ private struct SelectionFixture {
     var events: [Data]
 
     init() throws {
-        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples/Route")
+        let base = fixtureRepository.appendingPathComponent("Examples/Route")
         workspace = base.appendingPathComponent("Workspace")
         func file(_ path: String) throws -> Data { try Data(contentsOf: base.appendingPathComponent(path)) }
         passport = try file("passport.json")

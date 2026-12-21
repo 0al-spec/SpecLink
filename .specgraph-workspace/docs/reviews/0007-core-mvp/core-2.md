@@ -29,7 +29,7 @@ task for the fault case. Keep this file outside the sealed capture.
 root="$trial/observations"
 op="$root/wrong_goal"
 profile=Design/DecisionUse
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 printf '%s\n' '{"id":"SG-SPEC-9001","title":"Prepare a receipt","goal":"List the returned items."}' > "$trial/task.json"
 "$bin/spec-index" --report-prompt "$profile/supervisor-passport.json" \
     "$profile/supervisor-plan.json" "$root/environment.json" "$trial/task.json" \

@@ -1,0 +1,13 @@
+// swift-tools-version: 6.4
+import PackageDescription
+
+let package = Package(
+    name: "RuntimeClient",
+    platforms: [.macOS(.v13)],
+    dependencies: [.package(url: @URL@, revision: @REVISION@)],
+    targets: [
+        .executableTarget(name: "RuntimeClient", dependencies: [
+            .product(name: "SpecLinkRuntime", package: "SpecLink")
+        ])
+    ]
+)

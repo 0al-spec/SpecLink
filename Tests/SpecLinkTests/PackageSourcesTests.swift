@@ -26,8 +26,7 @@ func repositoryPathsUseCanonicalCoordinatesAndRejectEscapes() throws {
 
 @Test
 func swiftPMListsEveryAuthoredSourceInTheSelectedTargets() throws {
-    let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        .deletingLastPathComponent().deletingLastPathComponent()
+    let repository = fixtureRepository
     let targets: [[String: Any]] = [
         ["name": "RouteExample", "module_type": "SwiftTarget", "path": "Sources/RouteExample",
          "sources": ["RouteExample.swift", "Nested/Extra.swift"]],
@@ -46,4 +45,33 @@ func swiftPMListsEveryAuthoredSourceInTheSelectedTargets() throws {
     ])
     let missing = try JSONSerialization.data(withJSONObject: ["path": repository.path, "targets": Array(targets.prefix(2))])
     #expect(throws: Catalog.Problem.self) { try PackageSources.routeFixture(missing, repository: repository) }
+}
+
+@Test
+func routeHostRequiresTheRepositorySourceTrees() throws {
+    let manager = FileManager.default
+    let base = ProcessInfo.processInfo.environment["TMPDIR"].map { URL(fileURLWithPath: $0) }
+        ?? manager.temporaryDirectory
+    let root = base.appendingPathComponent(UUID().uuidString)
+    let host = root.appendingPathComponent("Host")
+    try manager.createDirectory(at: host, withIntermediateDirectories: true)
+    defer { try? manager.removeItem(at: root) }
+    var targets = [[String: Any]]()
+    for name in ["RouteExample", "RouteDemo", "RouteTests"] {
+        let relative = (name == "RouteTests" ? "Tests/" : "Sources/") + name
+        let directory = root.appendingPathComponent(relative)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data().write(to: directory.appendingPathComponent("Example.swift"))
+        targets.append(["name": name, "module_type": "SwiftTarget", "path": relative, "sources": ["Example.swift"]])
+    }
+    for folder in ["Tests", "Sources"] {
+        try manager.createSymbolicLink(at: host.appendingPathComponent(folder),
+                                      withDestinationURL: root.appendingPathComponent(folder))
+    }
+    let bytes = try JSONSerialization.data(withJSONObject: ["path": host.path, "targets": targets])
+    let paths = try PackageSources.routeFixture(bytes, repository: root)
+    #expect(paths.contains("Sources/RouteExample/Example.swift"))
+    try manager.removeItem(at: host.appendingPathComponent("Sources"))
+    try manager.copyItem(at: root.appendingPathComponent("Sources"), to: host.appendingPathComponent("Sources"))
+    #expect(throws: Catalog.Problem.self) { try PackageSources.routeFixture(bytes, repository: root) }
 }

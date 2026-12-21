@@ -17,8 +17,7 @@ struct PromptFixture {
     var terminal, stdout: Data?
 
     init(read: (String) throws -> Data) throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Design/DecisionUse")
+        let root = fixtureRepository.appendingPathComponent("Design/DecisionUse")
         passport = try Data(contentsOf: root.appendingPathComponent("supervisor-passport.json"))
         plan = try Data(contentsOf: root.appendingPathComponent("supervisor-plan.json"))
         environment = try read("environment.json")

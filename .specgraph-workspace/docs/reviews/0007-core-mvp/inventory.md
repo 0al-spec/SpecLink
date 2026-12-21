@@ -79,7 +79,7 @@ client. The packaging decision remains open.
 
 [SpecRuntime](../../../../Sources/SpecLink/SpecLink.swift) already provides
 synchronous and asynchronous operation context for entry events.
-[DecisionFlow.run](../../../../Sources/SpecLink/DecisionFlow.swift) observes
+[DecisionFlow.run](../../../../Sources/SpecLinkRuntime/DecisionFlow.swift) observes
 one synchronous call and propagates throws. The caller still supplies event
 references and projections. Actor suspension, cancellation and interleaved
 decision handoffs through this API remain unverified.

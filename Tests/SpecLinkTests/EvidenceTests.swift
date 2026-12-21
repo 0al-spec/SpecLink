@@ -5,9 +5,7 @@ import Testing
 
 @Test
 func reportDoesNotPromoteGapsOrOtherSuites() throws {
-    let url = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().appendingPathComponent("Catalog.json")
+    let url = fixtureRepository.appendingPathComponent("Catalog.json")
     let catalog = try Catalog.read(Data(contentsOf: url))
     let link = Link(kind: "verifies", reference: "RouteSpec.firstAvailable", symbol: "sample",
                     path: "Tests/RouteTests/RouteTests.swift", line: 1, code: 31)
@@ -34,9 +32,7 @@ func reportDoesNotPromoteGapsOrOtherSuites() throws {
 
 @Test
 func staticBindingsAreNotRuntimeHits() throws {
-    let url = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().appendingPathComponent("Catalog.json")
+    let url = fixtureRepository.appendingPathComponent("Catalog.json")
     let catalog = try Catalog.read(Data(contentsOf: url))
     let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 16, code: 17)
@@ -44,17 +40,17 @@ func staticBindingsAreNotRuntimeHits() throws {
     let withoutHits = try LocalReport(catalog: catalog, links: [link], xunit: xml)
     #expect(withoutHits.entries.isEmpty)
     let withHit = try LocalReport(catalog: catalog, links: [link], xunit: xml,
-                                  entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}}"#)
+                                  entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}}"#, repository: fixtureRepository)
     #expect(withHit.select("candidate-selection").entries.first?.operation == 42)
     #expect(withHit.select("DEMO-SPEC-0001").findings.map(\.status) == Array(repeating: .missingBinding, count: 3))
     for entry in [#"{"operation":42,"site":17}"#, #"{"operation":42,"site":17,"catalogDigest":"old"}"#] {
         #expect(throws: Catalog.Problem.self) {
-            try LocalReport(catalog: catalog, links: [link], xunit: xml, entryLines: entry)
+            try LocalReport(catalog: catalog, links: [link], xunit: xml, entryLines: entry, repository: fixtureRepository)
         }
     }
     #expect(throws: Catalog.Problem.self) {
         try LocalReport(catalog: catalog, links: [link], xunit: xml,
-                        entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":19}"#)
+                        entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":19}"#, repository: fixtureRepository)
     }
     let source = #"{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}"#
     for wrong in [source.replacingOccurrences(of: "RouteExample.swift", with: "Other.swift"),
@@ -63,7 +59,7 @@ func staticBindingsAreNotRuntimeHits() throws {
                   source.replacingOccurrences(of: #""column":1"#, with: #""column":2"#), "null"] {
         #expect(throws: Catalog.Problem.self) {
             try LocalReport(catalog: catalog, links: [link], xunit: xml,
-                            entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"source":\#(wrong)}"#)
+                            entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"source":\#(wrong)}"#, repository: fixtureRepository)
         }
     }
     #expect(throws: Catalog.Problem.self) {
@@ -73,15 +69,14 @@ func staticBindingsAreNotRuntimeHits() throws {
 
 @Test
 func passportMatchesTheLocalProbeAndRejectsAnUnpinnedDocument() throws {
-    let root = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let root = fixtureRepository
     let catalog = try Catalog.read(Data(contentsOf: root.appendingPathComponent("Catalog.json")))
     let passport = try Data(contentsOf: root.appendingPathComponent(
         "Examples/Route/passport.json"))
     let link = Link(kind: "scope", reference: "RouteSpec.selection", symbol: "RouteSelector.callAsFunction",
                     path: "Sources/RouteExample/RouteExample.swift", line: 16, code: 17)
     let report = try LocalReport(catalog: catalog, links: [link], xunit: Data("<testsuites/>".utf8),
-        entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"event":"test-1","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}}"#)
+        entryLines: #"{"operation":42,"catalogDigest":"\#(catalog.digest)","site":17,"event":"test-1","timeMS":1700000000000,"source":{"path":"Sources/RouteExample/RouteExample.swift","symbol":"RouteSelector.callAsFunction","line":16,"column":1}}"#, repository: fixtureRepository)
     let match = try PassportCheck.validate(report: report, catalog: catalog, passport: passport)
     #expect(match.evaluation.verdict.rawValue == "matched_untrusted")
     #expect(match.evaluation.issues.isEmpty)
@@ -110,8 +105,7 @@ func passportMatchesTheLocalProbeAndRejectsAnUnpinnedDocument() throws {
 
 @Test
 func fixtureCheckRequiresTheExpectedFilteredTest() throws {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().appendingPathComponent("Catalog.json")
+    let url = fixtureRepository.appendingPathComponent("Catalog.json")
     let catalog = try Catalog.read(Data(contentsOf: url))
     let links = [
         Link(kind: "verifies", reference: "RouteSpec.firstAvailable", symbol: "picksFirstAvailable",

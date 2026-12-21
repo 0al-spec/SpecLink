@@ -97,7 +97,7 @@ trial=$(mktemp -d "$work/observed.XXXXXXXX")
     --sha256 "$digest" --scratch "$work" --capture-use "$trial/observations" \
     > "$trial/report.pending"
 mv "$trial/report.pending" "$trial/report.json"
-SPECLINK_PROMPT_RUN="$trial/observations" swift test --disable-experimental-prebuilts \
+SPECLINK_PROMPT_RUN="$trial/observations" swift test --package-path Host --disable-experimental-prebuilts \
     --disable-xctest -j 4 --filter SupervisorPromptTests
 ```
 

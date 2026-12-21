@@ -44,14 +44,20 @@ import Foundation
 import SpecEvidence
 
 func verify(task: SupervisorTask, passport: Data, plan: Data, environment: Data,
-            request: Data, events: [Data], terminal: Data?, stdout: Data?) throws -> UseReport {
+            request: Data, events: [Data], terminal: EvidenceFile, stdout: EvidenceFile) throws -> UseReport {
     try UseVerifier.supervisor(task: task, passport: passport, usePlan: plan,
                                environment: environment, request: request,
                                observations: { events }, terminal: { terminal }, stdout: { stdout })
 }
 ```
 
-`nil` means missing. `Data()` retains zero bytes. The SHA-256 digest of
+Use `.missing` for a known gap and `.retained(Data())` for observed zero bytes.
+For local files, [PromptReader](../../../../Examples/Lane/Adoption/PromptReader.swift)
+calls `try EvidenceFile(contentsOf: url)` inside each reader. The verifier
+checks the terminal before it reads stdout. An invalid terminal or failed read
+stops verification. A missing terminal leaves other observations available.
+
+The SHA-256 digest of
 the expected task uses sorted JSON keys and unescaped slashes. Artifact
 hashes for terminal and stdout cover exact bytes. Verify the separate capture
 manifest when testing the integrity of a retained experiment. A single-operation

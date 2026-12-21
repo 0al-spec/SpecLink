@@ -41,9 +41,9 @@ func onlyCompletePromptEvidenceEstablishesAnOutcome(stateChanged: Bool) throws {
     var source = try PromptFixture.synthetic()
     if stateChanged {
         let final = String(repeating: "b", count: 64)
-        source.terminal = try JSONSerialization.data(withJSONObject: [
+        source.terminal = .retained(try JSONSerialization.data(withJSONObject: [
             "exit_code": 2, "stderr": "Dry-run selection failed: stale_preview\n", "final_state_sha256": final
-        ])
+        ]))
         try source.change(2, "final_state_sha256", final)
         try source.change(2, "disposition", "stale_preview")
         try source.change(2, "exit_code", "2")
@@ -55,8 +55,8 @@ func onlyCompletePromptEvidenceEstablishesAnOutcome(stateChanged: Bool) throws {
         sample.events = source.events.enumerated().compactMap { index, event in
             mask & (1 << index) == 0 ? event : nil
         }
-        if mask & 8 != 0 { sample.terminal = nil }
-        if mask & 16 != 0 { sample.stdout = nil }
+        if mask & 8 != 0 { sample.terminal = .missing }
+        if mask & 16 != 0 { sample.stdout = .missing }
         let report = try sample.report()
         let complete: UseReport.Status = stateChanged ? .stale : .consistent
         #expect(report.status == (mask == 0 ? complete : .missingEvidence), "omitted bits: \(mask)")

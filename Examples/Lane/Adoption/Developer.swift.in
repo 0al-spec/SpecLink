@@ -14,6 +14,9 @@ let package = Package(
         .executableTarget(name: "Visit", dependencies: [
             "LaneKit", .product(name: "SpecLinkRuntime", package: "SpecLink")
         ], swiftSettings: [.define("BOUND_LANE")]),
+        .executableTarget(name: "PromptReader", dependencies: [
+            .product(name: "SpecEvidence", package: "Tools")
+        ]),
         .testTarget(name: "LaneChecks", dependencies: [
             "LaneKit", .product(name: "SpecTesting", package: "Tools")
         ])

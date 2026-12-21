@@ -14,7 +14,7 @@ extension SupervisorTask {
 struct PromptFixture {
     var passport, plan, environment, request: Data
     var events: [Data]
-    var terminal, stdout: Data?
+    var terminal, stdout: EvidenceFile
 
     init(read: (String) throws -> Data) throws {
         let root = fixtureRepository.appendingPathComponent("Design/DecisionUse")
@@ -22,14 +22,15 @@ struct PromptFixture {
         plan = try Data(contentsOf: root.appendingPathComponent("supervisor-plan.json"))
         environment = try read("environment.json")
         request = try read("request.json")
-        terminal = try read("terminal.json")
-        stdout = try read("stdout")
+        terminal = .retained(try read("terminal.json"))
+        stdout = .retained(try read("stdout"))
         events = try (1...3).map { try read("event-\($0).json") }
     }
 
     func report(_ task: SupervisorTask = .receipt) throws -> UseReport {
         try UseVerifier.supervisor(task: task, passport: passport, usePlan: plan, environment: environment,
-                                   request: request, observations: { events }, terminal: { terminal }, stdout: { stdout })
+                                   request: request, observations: { events },
+                                   terminal: { terminal }, stdout: { stdout })
     }
 
     mutating func change(_ index: Int, _ key: String, _ value: String?) throws {
@@ -38,7 +39,7 @@ struct PromptFixture {
 
     mutating func publish(_ text: String) throws {
         let bytes = Data(text.utf8)
-        stdout = bytes
+        stdout = .retained(bytes)
         try change(2, "stdout_bytes", String(bytes.count))
         try change(2, "stdout_sha256", String(Catalog.sha256(bytes).dropFirst(7)))
     }
@@ -71,7 +72,7 @@ struct PromptFixture {
             "expected_id": SupervisorTask.receipt.id, "policy_sha256": hash, "binary_sha256": hash,
             "snapshot_sha256": hash, "state_sha256": hash
         ])
-        fixture.terminal = try encode(["exit_code": 0, "stderr": "", "final_state_sha256": hash])
+        fixture.terminal = .retained(try encode(["exit_code": 0, "stderr": "", "final_state_sha256": hash]))
         let roles: [(String, String, [String: String])] = [
             ("select", "selection", ["binary_sha256": hash, "policy_sha256": hash,
                                      "snapshot_sha256": hash, "selected_id": SupervisorTask.receipt.id]),

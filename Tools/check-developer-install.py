@@ -3,10 +3,12 @@
 import argparse
 import json
 import os
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 LANE = ROOT / "Examples/Lane"
@@ -42,6 +44,9 @@ def add_tools(app):
     # Keep the application sources. Install only the optional package and its authored inputs.
     select_manifest(app, "Developer")
     shutil.copyfile(LANE / "Sources/LaneKit/Lane.swift", app / "Sources/LaneKit/Lane.swift")
+    reader = app / "Sources/PromptReader"
+    reader.mkdir()
+    shutil.copyfile(FIXTURE / "PromptReader.swift", reader / "PromptReader.swift")
     shutil.copytree(LANE / "Tests", app / "Tests")
     for name in ("Catalog", "mapping", "passport", "plan"):
         shutil.copyfile(LANE / f"{name}.json", app / f"{name}.json")
@@ -76,6 +81,48 @@ def check_graph(graph, pin, expanded):
                 set(children) == {"swift-syntax", "swift-crypto", "yams", "speclink", "featurepassport"}
                 and children["speclink"] == runtime, "Tools and application must share a runtime")
     return checkout
+
+
+def check_prompt_reader(executable, work, env):
+    """Generate a synthetic refusal. Only the standalone Swift client evaluates the files."""
+    capture_api = runpy.run_path(str(ROOT / "Experiments/SupervisorPrompt/capture_use.py"))
+    capture = capture_api["Capture"](work / "synthetic", "a7531de82c0fd30160fd0c08c6c3cb76497c21b1", "1" * 64)
+    task = {"id": "SG-SPEC-9001", "title": "Prepare a receipt", "goal": "List the returned items."}
+    capture_api["save"](capture.root / "task.json", task)
+    decision = {name + "_sha256": "1" * 64 for name in ("state", "snapshot", "policy", "binary")}
+    operation = capture.start("refusal", decision, task["id"])
+    operation.selection(dict(decision, observation={"selected_id": task["id"]}))
+    operation.render(SimpleNamespace(id=task["id"]))
+    operation.finish((2, "", "Dry-run selection failed: stale_preview\n"), "2" * 64)
+    design = ROOT / "Design/DecisionUse"
+    files = operation.root
+
+    def review(output):
+        return subprocess.run([
+            *SANDBOX, executable, design / "supervisor-passport.json", design / "supervisor-plan.json",
+            capture.root / "environment.json", capture.root / "task.json", files / "request.json",
+            files / "terminal.json", output, *(files / f"event-{i}.json" for i in range(1, 4))
+        ], cwd=work, env=env, capture_output=True, check=False)
+
+    results = {}
+    for label, path, status, reason in [
+        ("empty", files / "stdout", "stale", "stale_refusal"),
+        ("missing", files / "absent", "missing_evidence", "missing_file"),
+        ("leak", files / "request.json", "inconsistent", "leaked_output"),
+    ]:
+        run = review(path)
+        require(run.returncode == 0 and not run.stderr, f"Reader failed on {label}")
+        report = json.loads(run.stdout)
+        require(report["status"] == status and report["admission"] == "not_evaluated"
+                and reason in [item["reason"] for item in report["findings"]], f"Wrong {label} verdict")
+        expected = ["terminal.json"] + ([] if label == "missing" else ["stdout"])
+        require([item["name"] for item in report["artifacts"]] == expected, f"Wrong {label} artifacts")
+        (work / f"{label}.json").write_bytes(run.stdout)
+        results[label] = status
+    failed = review(files)  # A directory is present but cannot be read as stdout.
+    require(failed.returncode == 1 and not failed.stdout and failed.stderr, "Read failure produced a verdict")
+    results["directory"] = "read_error"
+    return results
 
 
 def trial(work, swift):
@@ -128,6 +175,7 @@ def trial(work, swift):
     after = run(*SANDBOX, binary(app) / "Visit")
     require(after == initial, "Adding the binding changed the observed operation")
 
+    prompt = check_prompt_reader(binary(app) / "PromptReader", work, env)
     tools = binary(kit)
 
     def verify_catalog():
@@ -156,7 +204,7 @@ def trial(work, swift):
         (folder / "report.json").write_bytes(report)
     require(all((p / "Package.resolved").read_bytes() == data for p, data in locks.items()), "Lock changed")
     return {"runtime": pin["state"]["revision"], "before": initial.decode().strip(), "after": after.decode().strip(),
-            "application_network_denied": bool(SANDBOX), "git_disabled_after_resolution": True,
+            "prompt_reader": prompt, "application_network_denied": bool(SANDBOX), "git_disabled_after_resolution": True,
             "admission": "not_evaluated"}
 
 

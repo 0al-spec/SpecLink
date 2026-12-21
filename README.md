@@ -195,6 +195,8 @@ example=Examples/Route
 
 [Проверка Core 2](.specgraph-workspace/docs/reviews/0007-core-mvp/core-2.md) доступна через библиотеку `SpecEvidence`. Методы `UseVerifier.route`, `.supervisor` и `.local` проверяют ссылки между событиями одинаково. Своё сравнение можно подключить через `LocalUseProfile`. Команда `spec-index --report-prompt` сверяет выданное задание с исходным ID, заголовком, полной целью и разрешённым путём.
 
+В [текущем Swift API](Developer/README.md#read-supervisor-evidence) для `terminal.json` и `stdout` используется `EvidenceFile`. Пример с `Data?` в отчёте Core 2 относится к прежней версии. [Проверка отдельным приложением](.specgraph-workspace/docs/reviews/0007-core-mvp/prompt-release.md#public-api-trial) охватывает пустой файл, потерю файла, противоречащий отказу вывод и ошибку чтения.
+
 Для Swift-вызовов [Core 3](.specgraph-workspace/docs/reviews/0007-core-mvp/core-3.md) добавляет `DecisionFlow.observe` и `observeAsync`. Можно проследить выбранное значение, фактический аргумент после преобразования и возврат. Два одновременных вызова с одинаковым результатом получают разные ID. Если очередь заполнена, обработчик пропуска получает только сведения о событии.
 
 ## Как связать решение с результатом в своём проекте

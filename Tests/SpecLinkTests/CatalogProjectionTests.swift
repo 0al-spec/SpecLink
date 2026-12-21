@@ -161,7 +161,7 @@ func interpretOnlyTheSelectedContractLocatorAndBinding() throws {
         object["spec"] = spec
     }
     let projected = try Catalog.read(input.project(passport: passport))
-    #expect(projected.contract.reference == "route-contract")
+    #expect(projected.contract?.reference == "route-contract")
     #expect(projected.sites[0].binding == "selection-binding")
     #expect(projected.sites[0].criteria == ["deterministic-selection"])
 }

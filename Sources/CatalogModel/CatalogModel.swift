@@ -56,7 +56,8 @@ public struct Catalog: Equatable, Sendable {
         let ports: [Port]
         let obligations: [Obligation]
         let passport: Passport
-        let contract: Contract
+        let contract: Contract?
+        let client: ClientBinding?
     }
     private let snapshot: Snapshot
     public let digest: String
@@ -67,7 +68,8 @@ public struct Catalog: Equatable, Sendable {
     public var ports: [Port] { snapshot.ports }
     public var obligations: [Obligation] { snapshot.obligations }
     public var passport: Passport { snapshot.passport }
-    public var contract: Contract { snapshot.contract }
+    public var contract: Contract? { snapshot.contract }
+    public var client: ClientBinding? { snapshot.client }
 
     public static func sha256(_ data: Data) -> String {
         "sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
@@ -89,16 +91,18 @@ public struct Catalog: Equatable, Sendable {
         public let ports: [Port]
     }
 
-    public static func snapshot(mapping: Mapping, contract: Contract, passport: Passport,
-                                binding: String, probe: String, anchor: Anchor, requires: [String]) throws -> Data {
+    public static func snapshot(mapping: Mapping, contract: Contract?, passport: Passport,
+                                binding: String, probe: String, anchor: Anchor, requires: [String],
+                                client: ClientBinding? = nil) throws -> Data {
         let site = Site(name: mapping.site.name, binding: binding, element: mapping.element, probe: probe,
                         anchor: anchor, code: mapping.site.code, criteria: [mapping.criterion], requires: requires)
         let obligations = mapping.obligations.map {
             Obligation(name: $0.name, criterion: mapping.criterion, code: $0.code)
         }
-        let value = Snapshot(version: 3, namespace: mapping.namespace, mode: "pinned",
+        let value = Snapshot(version: client == nil ? 3 : 4, namespace: mapping.namespace,
+                            mode: client == nil ? "pinned" : "passport_local",
                             sites: [site], ports: mapping.ports.filter { requires.contains($0.capability) },
-                            obligations: obligations, passport: passport, contract: contract)
+                            obligations: obligations, passport: passport, contract: contract, client: client)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         let bytes = try encoder.encode(value) + Data([10])
@@ -114,14 +118,18 @@ public struct Catalog: Equatable, Sendable {
     }
 
     private func validate() throws {
-        guard version == 3, mode == "pinned", sites.count == 1, sites[0].criteria.count == 1 else {
-            throw Problem("Expected a pinned v3 catalog for one site and one criterion.")
+        guard sites.count == 1, sites[0].criteria.count == 1, Self.isSHA256(passport.digest),
+              [passport.id, passport.feature, passport.version].allSatisfy({ !$0.isEmpty }) else {
+            throw Problem("Expected one site, criterion and valid passport identity")
         }
-        guard contract.provider == "specgraph",
-              [contract.reference, contract.workspace, contract.node, contract.scenario,
-               passport.id, passport.feature, passport.version].allSatisfy({ !$0.isEmpty }),
-              [contract.revision, passport.digest].allSatisfy(Self.isSHA256) else {
-            throw Problem("Invalid contract or passport identity.")
+        switch (version, mode, contract, client) {
+        case (3, "pinned", let contract?, nil):
+            guard contract.provider == "specgraph",
+                  [contract.reference, contract.workspace, contract.node, contract.scenario].allSatisfy({ !$0.isEmpty }),
+                  Self.isSHA256(contract.revision) else { throw Problem("Invalid contract identity") }
+        case (4, "passport_local", nil, let client?):
+            try client.validate(site: sites[0], names: Set(sites.map(\.name) + obligations.map(\.name)))
+        default: throw Problem("Expected either a pinned SpecGraph contract or a local passport binding")
         }
         let anchor = sites[0].anchor
         guard anchor.language == "swift", [anchor.repository, anchor.revision, anchor.module,
@@ -192,6 +200,7 @@ public struct Catalog: Equatable, Sendable {
         let header = "// Generated from Catalog.json. Do not edit.\nimport SpecLink\npublic enum `\(namespace)` {"
         let declarations = sites.map { "    public static let \u{60}\($0.name)\u{60} = SpecSite(code: \($0.code), catalogDigest: \"\(digest)\")" }
         let tests = obligations.map { "    public static let \u{60}\($0.name)\u{60} = TestObligation(code: \($0.code), catalogDigest: \"\(digest)\")" }
-        return ([header] + declarations + tests + sites.map(dependencies) + ["}", ""]).joined(separator: "\n")
+        let roles = client?.declarations(digest: digest) ?? []
+        return ([header] + declarations + tests + roles + sites.map(dependencies) + ["}", ""]).joined(separator: "\n")
     }
 }

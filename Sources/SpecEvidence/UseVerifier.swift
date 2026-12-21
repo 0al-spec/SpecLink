@@ -28,6 +28,7 @@ struct LocalUsePlan {
     let plan: DecisionUsePlan
     let passport: Catalog.Passport
     let sources: [UseSource]
+    let anchors: [String: Catalog.Anchor]
 
     init(passport bytes: Data, plan data: Data, digest: String, binding: String, criterion: String,
          revision: String, roles: [Role], links: DecisionUsePlan.Links) throws {
@@ -51,6 +52,7 @@ struct LocalUsePlan {
         }
         var declarations: [String: DecisionUsePlan.Probe] = [:]
         var sources: [UseSource] = []
+        var anchors: [String: Catalog.Anchor] = [:]
         for (role, expected) in zip(selected, roles) {
             let elements = implementation.elements.filter { $0.id == role.element_id }
             let probes = document.spec.evidence.probes.filter { $0.id == role.probe_id }
@@ -63,6 +65,7 @@ struct LocalUsePlan {
                 throw Catalog.Problem("Invalid local role, source or required probe")
             }
             sources.append(.init(element: element.id, language: anchor.language))
+            anchors[element.id] = anchor
             declarations[element.id] = .init(id: probe.id,
                 requiredRuntimeFields: Set(probe.required_runtime_fields ?? []),
                 allowedAttributes: Set(probe.attributes ?? []),
@@ -72,5 +75,6 @@ struct LocalUsePlan {
         self.plan = plan
         self.passport = passport
         self.sources = sources
+        self.anchors = anchors
     }
 }

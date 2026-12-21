@@ -77,7 +77,9 @@ struct PassportBinding {
     }
 }
 
-func checkContract(_ actual: Catalog.Contract, _ expected: Catalog.Contract) throws {
+func checkContract(_ actual: Catalog.Contract?, _ expected: Catalog.Contract?) throws {
+    if actual == nil && expected == nil { return }
+    guard let actual, let expected else { throw Catalog.Problem("contract scope mismatch") }
     guard actual.workspace == expected.workspace else { throw Catalog.Problem("contract.workspace mismatch") }
     guard actual.node == expected.node else { throw Catalog.Problem("contract.node mismatch") }
     guard actual.scenario == expected.scenario else { throw Catalog.Problem("contract.scenario mismatch") }

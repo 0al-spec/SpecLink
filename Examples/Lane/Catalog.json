@@ -1,0 +1,98 @@
+{
+  "client" : {
+    "consumer" : {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "LaneKit",
+        "path" : "Sources/LaneKit/Lane.swift",
+        "repository" : "Lane",
+        "revision" : "sample-1",
+        "symbol" : "bindLane"
+      },
+      "element" : "bind",
+      "field" : "received_lane",
+      "probe" : "demo.lane.bind"
+    },
+    "decision" : {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "LaneKit",
+        "path" : "Sources/LaneKit/Lane.swift",
+        "repository" : "Lane",
+        "revision" : "sample-1",
+        "symbol" : "ChooseLane.callAsFunction"
+      },
+      "element" : "choose",
+      "field" : "chosen_lane",
+      "probe" : "demo.lane.choose"
+    },
+    "mappingDigest" : "sha256:dc534db7ed3e7bdee8980acd85362a205320ae356500b354e019ad40ac659382",
+    "output" : {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "LaneKit",
+        "path" : "Sources/LaneKit/Lane.swift",
+        "repository" : "Lane",
+        "revision" : "sample-1",
+        "symbol" : "showLane"
+      },
+      "element" : "show",
+      "field" : "shown_lane",
+      "probe" : "demo.lane.show"
+    },
+    "planDigest" : "sha256:4f9b2c2ca1dabc552a6eabfca6996d8331a256cfefa679459bb4515650552363",
+    "profile" : "lane_v1",
+    "testModule" : "LaneChecks"
+  },
+  "mode" : "passport_local",
+  "namespace" : "LaneSpec",
+  "obligations" : [
+    {
+      "code" : 21,
+      "criterion" : "queue-choice",
+      "name" : "validPass"
+    },
+    {
+      "code" : 22,
+      "criterion" : "queue-choice",
+      "name" : "expiredPass"
+    }
+  ],
+  "passport" : {
+    "digest" : "sha256:94891ca25d9ebd1995e6b0c4cbb8db921f854aa289178d991a32cfaf2d28bc71",
+    "feature" : "feature.demo.lane",
+    "id" : "fp.demo.lane",
+    "version" : "0.1.0"
+  },
+  "ports" : [
+    {
+      "capability" : "pass.read",
+      "interface" : "PassReading",
+      "name" : "pass"
+    }
+  ],
+  "sites" : [
+    {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "LaneKit",
+        "path" : "Sources/LaneKit/Lane.swift",
+        "repository" : "Lane",
+        "revision" : "sample-1",
+        "symbol" : "ChooseLane.callAsFunction"
+      },
+      "binding" : "lane-binding",
+      "code" : 11,
+      "criteria" : [
+        "queue-choice"
+      ],
+      "element" : "choose",
+      "name" : "choose",
+      "probe" : "demo.lane.choose",
+      "requires" : [
+        "pass.read"
+      ]
+    }
+  ],
+  "version" : 4
+}

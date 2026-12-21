@@ -86,7 +86,7 @@ private struct PromptRun: Decodable {
         var output = journal.output.map { UseComparison($0, .output) }
         output?.check("state_sha256", state_sha256)
         issues += release.assess(output)
-        if output != nil, release.terminal?.final_state_sha256 == state_sha256, let bytes = release.stdout {
+        if let bytes = release.documentForComparison(output) {
             issues += task.compare(bytes)
         }
         if !journal.findings.isEmpty || issues.contains(where: { $0.reason != .staleRefusal }) {

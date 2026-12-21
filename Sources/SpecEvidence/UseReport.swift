@@ -51,10 +51,46 @@ public enum UseBoundary: String, Encodable, Equatable, Sendable {
 }
 
 public struct UseFinding: Encodable, Equatable, Sendable {
-    public enum Reason: String, Encodable, Sendable {
-        case missingEvent = "missing_event", missingField = "missing_field", missingFile = "missing_file"
-        case mismatch, invalidValue = "invalid_value", brokenLink = "broken_link", leakedOutput = "leaked_output"
-        case staleRefusal = "stale_refusal", unsupportedProfile = "unsupported_profile"
+    /// A finding's stable identity and its effect on a report.
+    public struct Reason: Encodable, Hashable, Sendable {
+        /// The identifier encoded in the report.
+        public let rawValue: String
+        private let contribution: UseReport.Status
+
+        private init(_ name: String, _ contribution: UseReport.Status) {
+            self.rawValue = name
+            self.contribution = contribution
+        }
+
+        /// A required observation is absent.
+        public static let missingEvent = Self("missing_event", .missingEvidence)
+        /// A required attribute is absent.
+        public static let missingField = Self("missing_field", .missingEvidence)
+        /// A required side file is absent.
+        public static let missingFile = Self("missing_file", .missingEvidence)
+        /// An observed value contradicts the expectation.
+        public static let mismatch = Self("mismatch", .inconsistent)
+        /// A supplied value falls outside its allowed vocabulary.
+        public static let invalidValue = Self("invalid_value", .inconsistent)
+        /// An event refers to the wrong predecessor.
+        public static let brokenLink = Self("broken_link", .inconsistent)
+        /// Output escaped despite a recorded refusal.
+        public static let leakedOutput = Self("leaked_output", .inconsistent)
+        /// A changed state led to a corroborated refusal.
+        public static let staleRefusal = Self("stale_refusal", .stale)
+        /// The verifier cannot evaluate this profile.
+        public static let unsupportedProfile = Self("unsupported_profile", .unsupported)
+
+        /// Preserves the stronger outcome when combining findings.
+        func applying(to status: UseReport.Status) -> UseReport.Status {
+            status.including(contribution)
+        }
+
+        /// Encodes the original string identifier without the internal policy.
+        public func encode(to encoder: any Encoder) throws {
+            var container = encoder.singleValueContainer()
+            try container.encode(rawValue)
+        }
     }
 
     public let boundary: UseBoundary
@@ -70,15 +106,6 @@ public struct UseFinding: Encodable, Equatable, Sendable {
         self.field = field
         self.expected = expected
         self.observed = observed
-    }
-
-    fileprivate var verdict: UseReport.Status {
-        switch reason {
-        case .mismatch, .invalidValue, .brokenLink, .leakedOutput: .inconsistent
-        case .missingEvent, .missingField, .missingFile: .missingEvidence
-        case .staleRefusal: .stale
-        case .unsupportedProfile: .unsupported
-        }
     }
 }
 
@@ -123,7 +150,7 @@ public struct UseReport: Encodable, Equatable, Sendable {
         self.matches = matches.sorted { $0.sequence < $1.sequence }
         // A later contradiction can outrank an earlier gap. Neither erases the other.
         self.findings = findings.sorted { ($0.sequence ?? 0) < ($1.sequence ?? 0) }
-        status = findings.reduce(Status.consistent) { $0.including($1.verdict) }
+        status = findings.reduce(Status.consistent) { $1.reason.applying(to: $0) }
     }
 
     static func unsupported(_ context: UseContext) -> Self {

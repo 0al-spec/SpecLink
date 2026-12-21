@@ -14,9 +14,12 @@ mkdir -p .evidence
 out="$(mktemp -d .evidence/run.XXXXXXXX)"
 echo "Run directory: $out"
 sh Tools/prepare.sh --verify
-swift package describe --type json > "$out/package.json"
+swift package --package-path Host describe --type json > "$out/package.json"
 capture_inputs() {
-    shasum -a 256 Package.swift Package.resolved Dependencies/SpecificationCore/Package.swift \
+    for entry in Sources Tests Plugins Catalog.json; do
+        test "$(readlink "Host/$entry")" = "../$entry" || { echo "Unexpected Host/$entry" >&2; exit 1; }
+    done
+    shasum -a 256 Package.swift Host/Package.swift Host/Package.resolved Dependencies/SpecificationCore/Package.swift \
         Dependencies/FeaturePassport/Package.swift Dependencies/.speclink-604 Examples/Route/*.json \
         Examples/Route/Decision/*.json Examples/Route/Selection/*.json \
         Examples/Route/Observed/*.json Examples/Route/Observed/request.json.in Tools/check-use.sh \
@@ -30,13 +33,13 @@ capture_inputs > "$out/inputs.sha256"
 cp Catalog.json "$out/catalog.json"
 swift --version > "$out/toolchain.txt" 2>&1
 build_product() {
-    swift build --product "$1" --disable-experimental-prebuilts -j 4 >> "$out/build.log" 2>&1 || {
+    swift build --package-path Host --product "$1" --disable-experimental-prebuilts -j 4 >> "$out/build.log" 2>&1 || {
         tail -35 "$out/build.log" >&2
         exit 1
     }
 }
 build_product spec-catalog
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 "$bin/spec-catalog" verify Examples/Route/Workspace Examples/Route/passport.json \
     Examples/Route/mapping.json "$out/catalog.json"
 build_product route-demo
@@ -44,14 +47,14 @@ build_product spec-index
 digest() { shasum -a 256 "$bin/route-demo" | awk '{print $1}'; }
 digest > "$out/route-demo.sha256"
 rc=0
-swift test --disable-experimental-prebuilts --disable-xctest -j 4 --xunit-output "$out/tests.xml" "$@" > "$out/tests.log" 2>&1 || rc=$?
+swift test --package-path Host --disable-experimental-prebuilts --disable-xctest -j 4 --xunit-output "$out/tests.xml" "$@" > "$out/tests.log" 2>&1 || rc=$?
 if [ ! -s "$out/tests.xml" ]; then
     tail -35 "$out/tests.log" >&2
     exit 1
 fi
 verify_inputs() {
     sh Tools/prepare.sh --verify
-    swift package describe --type json > "$out/after.package.json"
+    swift package --package-path Host describe --type json > "$out/after.package.json"
     cmp "$out/package.json" "$out/after.package.json" || { echo "SwiftPM targets changed during run" >&2; exit 1; }
     capture_inputs > "$out/after.sha256"
     cmp "$out/inputs.sha256" "$out/after.sha256" || { echo "Inputs changed during run" >&2; exit 1; }

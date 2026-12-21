@@ -65,7 +65,7 @@ directory for the mixed control. It creates a verified run and a separate
 copy of the substituted input. In this same shell run
 
 ```bash
-bin=$(swift build --show-bin-path)
+bin=$(swift build --package-path Host --show-bin-path)
 out="$work/observed"
 selected=("$out"/selected.*)
 test "${#selected[@]}" -eq 1

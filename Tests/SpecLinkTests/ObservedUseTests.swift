@@ -9,8 +9,7 @@ private struct ObservedFixture {
     var passport, mapping, request, plan: Data
 
     init() throws {
-        let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples/Route")
+        let base = fixtureRepository.appendingPathComponent("Examples/Route")
         root = base.appendingPathComponent("Workspace")
         passport = try Data(contentsOf: base.appendingPathComponent("Observed/passport.json"))
         mapping = try Data(contentsOf: base.appendingPathComponent("mapping.json"))

@@ -1,6 +1,6 @@
 # Core 3 · One decision across suspension
 
-[Call boundaries](../../drafts/SPECLINK-SPEC-0012.yaml) · [Implementation](../../../../Sources/SpecLink/DecisionRecording.swift) · [Consumer tests](../../../../Tests/SpecLinkTests/DecisionRecordingTests.swift)
+[Call boundaries](../../drafts/SPECLINK-SPEC-0012.yaml) · [Implementation](../../../../Sources/SpecLinkRuntime/DecisionRecording.swift) · [Consumer tests](../../../../Tests/SpecLinkTests/DecisionRecordingTests.swift)
 
 A selector returns coast. A binding accidentally switches the argument to
 valley. The consumer returns coast regardless. A queue that accepts all three

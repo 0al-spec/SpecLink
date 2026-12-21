@@ -3,7 +3,7 @@
 # Keep the actual journals intact. Negative controls edit separate copies.
 set -eu
 cd "$(dirname "$0")/.."
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 mkdir -p .evidence
 out="${1:-$(mktemp -d .evidence/run.XXXXXXXX)}/observed"
 mkdir "$out"

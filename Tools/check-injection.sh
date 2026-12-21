@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 sh Tools/prepare.sh --verify
-swift build --product route-demo --disable-experimental-prebuilts -j 4
-bin="$(swift build --show-bin-path)"
+swift build --package-path Host --product route-demo --disable-experimental-prebuilts -j 4
+bin="$(swift build --package-path Host --show-bin-path)"
 plugin="$bin/SpecLinkMacros"
 if [ ! -x "$plugin" ] && [ -x "$plugin-tool" ]; then plugin="$plugin-tool"; fi
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/speclink-injection.XXXXXXXX")"
@@ -53,8 +53,8 @@ assert_rejected stored "Declare dependencies in the catalog"
 
 # Keywords are valid escaped Swift identifiers, including the catalog namespace,
 # the site alias used by the macro and a protocol used by a generated port.
-swift build --product spec-catalog --disable-experimental-prebuilts -j 4
-swift build --product CatalogGenerator --disable-experimental-prebuilts -j 4
+swift build --package-path Host --product spec-catalog --disable-experimental-prebuilts -j 4
+swift build --package-path Host --product CatalogGenerator --disable-experimental-prebuilts -j 4
 sed -e 's/"RouteSpec"/"class"/' -e 's/"selection"/"return"/' -e 's/"RoadReading"/"protocol"/' \
     Examples/Route/mapping.json > "$tmp/mapping.json"
 "$bin/spec-catalog" generate Examples/Route/Workspace Examples/Route/passport.json \

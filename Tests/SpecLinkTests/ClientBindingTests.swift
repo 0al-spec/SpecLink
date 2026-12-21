@@ -8,8 +8,7 @@ private struct Client {
     var passport, plan, mapping, snapshot: Data
 
     init() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples/Lane")
+        let root = fixtureRepository.appendingPathComponent("Examples/Lane")
         self.root = root
         func input(_ name: String) throws -> Data { try Data(contentsOf: root.appendingPathComponent(name)) }
         passport = try input("passport.json")

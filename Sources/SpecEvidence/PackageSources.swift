@@ -29,8 +29,11 @@ public enum PackageSources {
     private static func sources(_ bytes: Data, repository: URL, names: [String], test: String?) throws -> [Member] {
         let description = try CheckedJSON.decode(Description.self, from: bytes)
         let root = repository.standardizedFileURL.resolvingSymlinksInPath()
-        guard description.path.hasPrefix("/"),
-              URL(fileURLWithPath: description.path).standardizedFileURL.resolvingSymlinksInPath().path == root.path else {
+        let package = URL(fileURLWithPath: description.path).standardizedFileURL.resolvingSymlinksInPath()
+        // Only this repository's Route demo uses the separate Host manifest.
+        // A client description must still belong to the client root itself.
+        let host = test == nil && package.path == root.appendingPathComponent("Host").path
+        guard description.path.hasPrefix("/"), package.path == root.path || host else {
             throw Catalog.Problem("SwiftPM description is for another repository")
         }
         var files: [Member] = []
@@ -50,9 +53,10 @@ public enum PackageSources {
                 guard RepositoryPath.isCanonical(source), source.hasSuffix(".swift") else {
                     throw Catalog.Problem("Invalid SwiftPM source in \(name): \(source)")
                 }
-                let path = try RepositoryPath.relative(target.path + "/" + source, to: root)
-                guard test == nil || path == target.path + "/" + source else {
-                    throw Catalog.Problem("Aliased client source in \(name)")
+                let relative = target.path + "/" + source
+                let path = try RepositoryPath.relative(package.appendingPathComponent(relative).path, to: root)
+                guard path == relative else {
+                    throw Catalog.Problem("Aliased or misplaced package source in \(name)")
                 }
                 files.append(Member(module: name, path: path, isTest: name == test))
             }

@@ -14,10 +14,14 @@ jobs:
       - name: Install archive and checksum tools
         run: |
           apt-get update -qq
-          apt-get install -y --no-install-recommends ca-certificates curl git libdigest-sha-perl
+          apt-get install -y --no-install-recommends ca-certificates curl git libdigest-sha-perl python3
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Install the runtime twice from the local Git revision
+        run: |
+          work="$(mktemp -d)"
+          python3 Tools/check-runtime-install.py --local "$(git rev-parse HEAD)" "$work/install"
       - name: Prepare pinned packages
         run: sh Tools/prepare.sh
       - name: Reject stale dependency preparation

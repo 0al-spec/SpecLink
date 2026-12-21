@@ -24,7 +24,7 @@ The command below replays the mixed case. Set `run` to the printed run
 directory. The expected exit is 1. The JSON goes to standard output.
 
 ```sh
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 example=Examples/Route
 set -- "$run"/observed/selected.*
 [ "$#" = 1 ] && [ -d "$1" ] || exit 1

@@ -9,7 +9,7 @@ In the following shell example set `work` to a private writable directory.
 Use separate build directories for the host and the disposable client.
 
 ```sh
-bin="$(swift build --show-bin-path)"
+bin="$(swift build --package-path Host --show-bin-path)"
 sh Tools/check-client.sh "$bin" "$work/lane"
 ```
 

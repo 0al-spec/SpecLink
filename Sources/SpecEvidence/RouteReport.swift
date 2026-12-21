@@ -6,26 +6,40 @@ extension SelectionUse {
     /// Conflicting envelope identities throw. Valid partial journals yield findings.
     public static func report(workspace: URL, passport: Data, mapping: Data, request: Data,
                               usePlan: Data, observations: () throws -> [Data]) throws -> UseReport {
+        try UseVerifier.route(workspace: workspace, passport: passport, mapping: mapping,
+                              request: request, usePlan: usePlan, observations: observations)
+    }
+}
+
+extension UseVerifier {
+    public static func route(workspace: URL, passport: Data, mapping: Data, request: Data,
+                             usePlan: Data, observations: () throws -> [Data]) throws -> UseReport {
         let replay = try RouteReplay(workspace: workspace, passport: passport, mapping: mapping,
                                      request: request, usePlan: usePlan, reporting: true)
         guard let use = replay.use else { throw Catalog.Problem("Expected an observed use plan") }
         let operation = replay.operation
+        guard replay.roles.values.allSatisfy(\.requiredProbe) else {
+            throw Catalog.Problem("Expected a distinct required probe for each route role")
+        }
+        let sources = replay.roles.sorted { $0.key < $1.key }.map {
+            UseSource(element: $0.key, language: $0.value.anchor.language)
+        }
         let context = UseContext(plan: use.plan, planDigest: use.digest, requestDigest: replay.requestDigest,
                                  passport: operation.catalog.passport, operationID: operation.operationID,
                                  artifactDigest: operation.artifactDigest, revision: operation.catalog.sites[0].anchor.revision,
-                                 delivery: use.delivery, contract: operation.catalog.contract)
-        guard use.plan.profile == "first_available_v1" else { return .unsupported(context) }
+                                 delivery: use.delivery, contract: operation.catalog.contract, sources: sources)
         let attempts = try replay.plan.attempts.map { attempt in
             guard let role = use.plan.inputs.first(where: { $0.element_id == attempt.element }) else {
                 throw Catalog.Problem("Unbound route attempt")
             }
             return role
         }
-        let trace = try DecisionTrace(operation.read(observations()), count: attempts.count + 3)
-        let journal = try UseJournal(trace: trace, attempts: attempts, plan: use.plan,
-                                     links: SelectionPlan.links, validate: replay.checkSource)
         let profile = RouteComparison(plan: replay.plan, ruleID: operation.ruleID)
-        return profile.assess(journal, context: context)
+        return try Self.replay(context: context, profile: "first_available_v1", passport: passport,
+                               plan: use.plan, attempts: attempts, links: SelectionPlan.links,
+                               validate: replay.checkSource, observations: observations) {
+            profile.assess($0, context: context)
+        }
     }
 }
 

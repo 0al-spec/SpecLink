@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.macOS(.v13), .iOS(.v16)],
     products: [
         .library(name: "SpecLink", targets: ["SpecLink"]),
+        .library(name: "SpecEvidence", targets: ["SpecEvidence"]),
         .library(name: "SpecTesting", targets: ["SpecTesting"]),
         .plugin(name: "GenerateSpecCatalog", targets: ["GenerateSpecCatalog"]),
         .executable(name: "spec-catalog", targets: ["SpecCatalog"]),

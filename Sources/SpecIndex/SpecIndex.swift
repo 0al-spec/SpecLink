@@ -112,7 +112,7 @@ final class Index: SyntaxVisitor {
 @main
 struct SpecIndex {
     static func main() {
-        do { try run() } catch where CommandLine.arguments.dropFirst().first == "--report-use" {
+        do { try run() } catch where CommandLine.arguments.dropFirst().first.flatMap(UseReportCommand.init(rawValue:)) != nil {
             FileHandle.standardError.write(Data("spec-index: rejected request or journal\n".utf8))
             exit(1)
         } catch let missing as MissingDecisionEvidence {
@@ -131,9 +131,12 @@ struct SpecIndex {
         func read(_ index: Int) throws -> Data {
             try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
         }
+        if let report = arguments.dropFirst().first.flatMap(UseReportCommand.init(rawValue:)) {
+            return try report.run(arguments, encoder: encoder)
+        }
         if let mode = arguments.dropFirst().first,
-           ["--decision", "--verify-selection", "--verify-use", "--report-use"].contains(mode) {
-            let firstEvent = mode == "--verify-use" || mode == "--report-use" ? 7 : 6
+           ["--decision", "--verify-selection", "--verify-use"].contains(mode) {
+            let firstEvent = mode == "--verify-use" ? 7 : 6
             guard arguments.count >= firstEvent else {
                 let plan = firstEvent == 7 ? " plan" : ""
                 throw Catalog.Problem("Usage: spec-index \(mode) workspace passport mapping request\(plan) observations...")
@@ -142,18 +145,7 @@ struct SpecIndex {
             let passport = try read(3), mapping = try read(4), request = try read(5)
             func observations() throws -> [Data] { try arguments.indices.dropFirst(firstEvent).map(read) }
             let result: Data
-            if mode == "--report-use" {
-                let report = try SelectionUse.report(workspace: workspace, passport: passport, mapping: mapping,
-                                                     request: request, usePlan: read(6), observations: observations)
-                print(String(decoding: try encoder.encode(report), as: UTF8.self))
-                switch report.status {
-                case .consistent: return
-                case .inconsistent: exit(1)
-                case .missingEvidence: exit(2)
-                case .stale: exit(3)
-                case .unsupported: exit(4)
-                }
-            } else if mode == "--verify-use" {
+            if mode == "--verify-use" {
                 result = try encoder.encode(SelectionUse.verifyObserved(workspace: workspace, passport: passport,
                     mapping: mapping, request: request, usePlan: read(6), observations: observations))
             } else if mode == "--verify-selection" {

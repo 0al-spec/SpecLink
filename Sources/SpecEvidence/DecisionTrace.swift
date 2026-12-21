@@ -16,6 +16,13 @@ public struct DecisionDelivery: Codable, Equatable, Sendable {
     public let environment, platform: String
     public let releaseID, buildNumber: String?
 
+    public init(environment: String, platform: String, releaseID: String? = nil, buildNumber: String? = nil) {
+        self.environment = environment
+        self.platform = platform
+        self.releaseID = releaseID
+        self.buildNumber = buildNumber
+    }
+
     func check(_ actual: RuntimeObservation.Delivery) throws {
         guard environment == actual.environment, platform == actual.platform,
               releaseID == actual.releaseID, buildNumber == actual.buildNumber else {

@@ -11,7 +11,7 @@ struct SelectionPlan: Decodable {
     let attempts: [Attempt]
     let finalElement: String
 
-    func resolve(in catalog: Catalog, passport: Data, use: DecisionUsePlan?) throws -> [String: PassportBinding] {
+    func resolve(in catalog: Catalog, passport: Data, use: DecisionUsePlan?, reporting: Bool) throws -> [String: PassportBinding] {
         let site = catalog.sites[0]
         let elements = Set(attempts.map(\.element))
         guard !attempts.isEmpty, attempts.allSatisfy({ present($0.component) && present($0.element) }),
@@ -21,7 +21,7 @@ struct SelectionPlan: Decodable {
         }
         var required = elements.union([finalElement, site.element])
         if let use {
-            guard use.profile == "first_available_v1",
+            guard (use.profile == "first_available_v1" || (reporting && present(use.profile))),
                   use.inputs.count == elements.count, Set(use.inputs.map(\.element_id)) == elements,
                   use.decision.element_id == site.element, use.output.element_id == finalElement,
                   required.insert(use.consumer.element_id).inserted else {

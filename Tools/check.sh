@@ -99,7 +99,7 @@ grep -Fq 'selected_candidate_reference mismatch' "$out/wrong.stderr"
 sh Tools/check-use.sh "$out"
 verify_inputs
 (cd "$out" && shasum -a 256 evaluation.json observation.json synthetic-decision.json synthetic-selection.json \
-    observed/*/request.json observed/*/result.txt observed/*/trace/event-*.json observed/*/report.json \
+    observed/*.v1.json observed/*/request.json observed/*/result.txt observed/*/trace/event-*.json observed/*/report.json \
     catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
 "$bin/spec-index" --find "$out/report.json" deterministic-selection
 echo "Report: $out/report.json"

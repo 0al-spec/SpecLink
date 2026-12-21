@@ -128,9 +128,14 @@ struct DecisionTrace {
     }
 
     func event(_ sequence: Int, element: String, probe: String) throws -> Entry {
-        guard let event = bySequence[sequence] else {
+        guard let event = try available(sequence, element: element, probe: probe) else {
             throw MissingDecisionEvidence("trace_sequence \(sequence) for \(element) (\(probe))")
         }
+        return event
+    }
+
+    func available(_ sequence: Int, element: String, probe: String) throws -> Entry? {
+        guard let event = bySequence[sequence] else { return nil }
         guard event.identity.element == element, event.identity.probe == probe else {
             throw Catalog.Problem("Expected \(element) (\(probe)) at trace_sequence \(sequence)")
         }

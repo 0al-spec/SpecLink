@@ -30,10 +30,7 @@ struct PromptReplay {
         let state_sha256, snapshot_sha256, policy_sha256, binary_sha256: String
     }
 
-    struct Terminal: Decodable {
-        let exit_code: Int
-        let stderr, final_state_sha256: String
-    }
+    typealias Terminal = PromptRelease.Terminal
 
     struct Record {
         let request: Request
@@ -87,20 +84,14 @@ struct PromptReplay {
         try decision.require("policy_sha256", equals: request.policy_sha256)
         try decision.require("selected_id", equals: task.id)
         try input.require("bound_id", equals: task.id)
-        try output.require("final_state_sha256", equals: final.final_state_sha256)
-        try output.require("exit_code", equals: String(final.exit_code))
-        guard let bytes = record.stdout else { throw MissingDecisionEvidence("stdout") }
-        try output.require("stdout_bytes", equals: String(bytes.count))
-        try output.require("stdout_sha256", equals: String(Catalog.sha256(bytes).dropFirst(7)))
-
-        if final.final_state_sha256 != request.state_sha256 {
-            try output.require("disposition", equals: "stale_preview")
-            guard final.exit_code == 2, final.stderr == "Dry-run selection failed: stale_preview\n",
-                  bytes.isEmpty else { throw Catalog.Problem("Invalid stale refusal or leaked stdout") }
-            return .stale
+        let release = PromptRelease(initialState: request.state_sha256, terminal: final, stdout: record.stdout)
+        let issues = release.assess(UseComparison(use.output, .output))
+        if issues.contains(where: { $0.reason == .leakedOutput }) {
+            throw Catalog.Problem("Invalid stale refusal or leaked stdout")
         }
-        try output.require("disposition", equals: "emitted")
-        guard final.exit_code == 0, final.stderr.isEmpty else { throw Catalog.Problem("Unexpected exit") }
+        guard let bytes = record.stdout else { throw MissingDecisionEvidence("stdout") }
+        if issues.map(\.reason) == [.staleRefusal] { return .stale }
+        guard issues.isEmpty else { throw Catalog.Problem("Inconsistent Supervisor release") }
         try task.check(bytes)
         return .emitted
     }

@@ -37,6 +37,9 @@ extension ObservedEvent {
 struct DecisionOperation {
     let catalog: Catalog
     var delivery: DecisionDelivery? { expected.delivery }
+    var operationID: String { expected.operationID }
+    var artifactDigest: String { expected.artifactDigest }
+    var ruleID: String { expected.ruleID }
     private let passport: Data
     private let expected: Expectation
 

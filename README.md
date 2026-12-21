@@ -18,11 +18,13 @@ public struct RouteSelector: Sendable {
 
 Для [нативного BDD SpecGraph](.specgraph-workspace/docs/reviews/0007-core-mvp/core-4.md) команды `generate-native` и `verify-native` читают список возможностей из отдельного файла. В этом режиме `requires` внутри сценария считается ошибкой. Сам SpecGraph проверяет исходный YAML.
 
-## Что осталось до Core MVP
+## Проверка Core MVP
 
 [План из шести этапов](.specgraph-workspace/docs/proposals/0007-core-mvp.md) связывает два вопроса. Как увидеть подмену аргумента, даже если итоговый ответ верен? Как проверить это в собственном Swift-проекте, сохранив ядро SpecLink без изменений?
 
 В [инвентаризации](.specgraph-workspace/docs/reviews/0007-core-mvp/inventory.md) сопоставлены шесть предложений и результаты пилотов. Первоначальная проверка выявила зависимость от локальных пакетов. [Core 5](.specgraph-workspace/docs/reviews/0007-core-mvp/core-5.md) отделяет публичный SwiftPM-продукт для приложения от инструментов разработки. [Воспроизвести проверку графа и эксперименты](.specgraph-workspace/docs/reviews/0007-core-mvp/replay.md).
+
+В [отдельном Swift-проекте](Examples/Dispatch/README.md) правило выбирает экспресс-доставку. Шаблон печатает `EXPRESS`, даже если в функцию передан обычный тариф. Тест надписи проходит в обоих случаях. [Отчёт Core 6](.specgraph-workspace/docs/reviews/0007-core-mvp/core-6.md) показывает, что именно получила функция и где потерялось наблюдение.
 
 ## Установка в приложение
 

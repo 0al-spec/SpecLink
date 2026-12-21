@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "profile": "parcel_label_v1",
+  "passport_digest": "sha256:766f91a44437b9707877c05519960ff43a1321d7bc3e9045f4598777a48e5c7c",
+  "binding_id": "service-binding",
+  "criterion_id": "priority-service",
+  "scope": "observed_use",
+  "inputs": [],
+  "decision": {
+    "element_id": "choose",
+    "probe_id": "demo.parcel.choose"
+  },
+  "consumer": {
+    "element_id": "render",
+    "probe_id": "demo.parcel.render"
+  },
+  "output": {
+    "element_id": "mark",
+    "probe_id": "demo.parcel.mark"
+  }
+}

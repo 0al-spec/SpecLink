@@ -1,0 +1,11 @@
+{
+  "files": {
+    "Package.swift": "sha256:753bc2b1ebc55c82be736128faff52634d4ad2d7aba6ea5ac9fdffb97f2b4835",
+    "Sources/ParcelKit/Label.swift": "sha256:b95368d8767b1478c42bf23e2aa65a275919981caa96d1c031993e7c85f511d8",
+    "Sources/ParcelReview/Review.swift": "sha256:a5fa52fdc568c0a9ff2230e62f69912a947ebaa6b1032f913877b1ea306103fb",
+    "Sources/ParcelRun/Run.swift": "sha256:7767d274a7cb4dc6c0290857910a2f7973e3bdebbd57cdadf15c22e865605bb7",
+    "Tests/ParcelChecks/LabelTests.swift": "sha256:b99a76154469e0e6c3f93f8237e556a09f97030c93cf1d12a24d33b7a1daf087",
+    "sdk-revision.txt": "sha256:e91cafbc8e085c81991625e4f65e172e18f40f802cab74f8b2752a02fb6a2a67"
+  },
+  "revision": "c7dbf9963e1375dd51097de86a30781e38449832"
+}

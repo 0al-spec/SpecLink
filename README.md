@@ -22,9 +22,24 @@ public struct RouteSelector: Sendable {
 
 [План из шести этапов](.specgraph-workspace/docs/proposals/0007-core-mvp.md) связывает два вопроса. Как увидеть подмену аргумента, даже если итоговый ответ верен? Как проверить это в собственном Swift-проекте, сохранив ядро SpecLink без изменений?
 
-В [инвентаризации](.specgraph-workspace/docs/reviews/0007-core-mvp/inventory.md) сопоставлены шесть предложений и результаты пилотов. Установка одной Git-зависимостью пока блокируется локальными пакетами. Ниже описан запуск из checkout. [Воспроизвести проверку графа и эксперименты](.specgraph-workspace/docs/reviews/0007-core-mvp/replay.md).
+В [инвентаризации](.specgraph-workspace/docs/reviews/0007-core-mvp/inventory.md) сопоставлены шесть предложений и результаты пилотов. Первоначальная проверка выявила зависимость от локальных пакетов. [Core 5](.specgraph-workspace/docs/reviews/0007-core-mvp/core-5.md) отделяет публичный SwiftPM-продукт для приложения от инструментов разработки. [Воспроизвести проверку графа и эксперименты](.specgraph-workspace/docs/reviews/0007-core-mvp/replay.md).
 
-## Запуск
+## Установка в приложение
+
+В корневом пакете есть один продукт `SpecLinkRuntime` без внешних зависимостей. Для [примера вызова](Examples/RuntimeClient/Run.swift) достаточно добавить в `Package.swift` зависимость по ревизии и выбрать этот продукт.
+
+```swift
+// dependencies
+.package(url: "https://github.com/0al-spec/SpecLink.git",
+         revision: "bf648a219b33dbe89167cfb8aa6008531cfc94bc")
+
+// target dependencies
+.product(name: "SpecLinkRuntime", package: "SpecLink")
+```
+
+Используйте `import SpecLinkRuntime`. Это проверенная ревизия разработки. Макросы, генератор, плагины, тесты и `SpecEvidence` доступны отдельно в [Host](Host/Package.swift). Для прежних команд `swift build` и `swift test` с этими инструментами добавьте `--package-path Host`.
+
+## Запуск инструментов разработки
 
 Нужны Swift 6.4, Git, curl, tar, shasum и POSIX shell. Первое выполнение требует сети для получения зависимостей. Из корня клона выполните
 

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 import re
 import shutil
 import subprocess
@@ -51,7 +52,11 @@ def trial(root: Path, url: str, revision: str, swift: str) -> dict:
     (root / "build.log").write_text(spm("build", "-j", "4"))
     lock = (app / "Package.resolved").read_bytes()
     pins = json.loads(lock)["pins"]
-    if len(pins) != 1 or pins[0]["identity"] != "speclink" or pins[0]["state"]["revision"] != revision:
+    local = url.startswith("file:")
+    location = unquote(urlparse(url).path) if local else url
+    kind = "localSourceControl" if local else "remoteSourceControl"
+    if (len(pins) != 1 or pins[0]["identity"] != "speclink" or pins[0]["kind"] != kind
+            or pins[0]["location"] != location or pins[0]["state"]["revision"] != revision):
         raise RuntimeError("Expected exactly the requested SpecLink Git revision")
     graph = spm("package", "--force-resolved-versions", "show-dependencies", "--format", "json")
     (root / "graph.json").write_text(graph)
@@ -75,7 +80,7 @@ def trial(root: Path, url: str, revision: str, swift: str) -> dict:
     # Force a client recompile while keeping the resolved dependency checkout.
     with (target / "Run.swift").open("a") as source:
         source.write("\n// Recompile this client with Git transports disabled.\n")
-    (root / "repeat.log").write_text(spm("build", "--force-resolved-versions", "--skip-update", "-j", "4"))
+    (root / "repeat.log").write_text(spm("build", "--force-resolved-versions", "-j", "4"))
     sandbox = ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"] \
         if sys.platform == "darwin" and Path("/usr/bin/sandbox-exec").is_file() else []
     second = run(*sandbox, binary)

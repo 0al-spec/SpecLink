@@ -107,6 +107,9 @@ bytes and removes the declared capability. Keep the original pin intact.
 
 ## Try an independent SwiftPM client
 
+This section reproduces the original failure on the historical revision.
+For the dependency-free product see [Core 5](core-5.md).
+
 Use a local bare clone to exercise Git resolution without relying on the
 preparation state of the development checkout. This control requires the
 baseline commit in local Git history. Use the same fresh `work` from above.

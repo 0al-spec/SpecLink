@@ -2,6 +2,10 @@
 
 [Core MVP proposal](../../proposals/0007-core-mvp.md) · [Draft root](../../drafts/SPECLINK-SPEC-0007.yaml) · [Replay instructions](replay.md)
 
+**Historical baseline at [7cb23c3](https://github.com/0al-spec/SpecLink/tree/7cb23c31ad0f95db86bb60ac704383939e743712).**
+For the results after the six steps, see the [criterion review](review.md).
+The limitations and counts below describe the starting point.
+
 **A local route can expose a wrong handoff even when the result is right.**
 A second profile observes the released Supervisor prompt inside a test adapter.
 An external developer cannot yet install that same capability as a single
@@ -72,7 +76,7 @@ the missing-input case. Keep these diagnoses separate.
 The empty Git client selected only `SpecLink`. SwiftPM fetched the pinned
 repository and exited 1 before compiling the client. It rejected the local
 `FeaturePassport` dependency of a revision-based requirement. The
-[manifest](../../../../Package.swift) also declares a local SpecificationCore
+[original manifest](https://github.com/0al-spec/SpecLink/blob/7cb23c31ad0f95db86bb60ac704383939e743712/Package.swift) also declares a local SpecificationCore
 and a macro dependency on the runtime. The development checkout's
 [preparation script](../../../../Tools/prepare.sh) cannot satisfy a remote
 client. The packaging decision remains open.

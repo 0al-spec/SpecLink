@@ -1,11 +1,15 @@
 # 0007 · Core MVP for a new Swift project
 
-[Draft root](../drafts/SPECLINK-SPEC-0007.yaml) · [Capability inventory and controls](../reviews/0007-core-mvp/inventory.md) · [Decision-use contract](0005-decision-use.md) · [Swift API sketch](../../../Design/DecisionUse/README.md)
+[Draft root](../drafts/SPECLINK-SPEC-0007.yaml) · [Capability inventory and controls](../reviews/0007-core-mvp/inventory.md) · [Decision-use contract](0005-decision-use.md) · [Swift example](../../../Design/DecisionUse/README.md)
 
 **Proposed for review.** A team installs a pinned SDK, selects one local
 FeaturePassport criterion and explains a decision in its own Swift package.
 It can demonstrate a correct handoff, a masked substitution and an observation
 gap without changing SpecLink. That is the proposed exit test for Core MVP.
+
+[Implementation review by criterion](../reviews/0007-core-mvp/review.md)
+records the subsequent trials, their limits and two questions for the owner.
+The original nine drafts remain candidates.
 
 ## The question a product owner asks
 
@@ -25,7 +29,8 @@ Each row assumes valid identities and independent expectations for that
 question. A forged or crossed link cannot establish a comparison. A valid
 no-route return counts as an observation. A missing return does not.
 The [mixed case](../reviews/0007-core-mvp/inventory.md#two-findings-in-one-operation)
-currently loses the input contradiction. **Start with Core 1.**
+lost the input contradiction in the baseline. [Core 1](../reviews/0007-core-mvp/core-1.md)
+now preserves both findings.
 
 ## Roadmap in the product graph
 

@@ -97,18 +97,18 @@ def check_prompt_reader(executable, work, env):
     design = ROOT / "Design/DecisionUse"
     files = operation.root
 
-    def review(output):
+    def review(output, *options):
         return subprocess.run([
-            *SANDBOX, executable, design / "supervisor-passport.json", design / "supervisor-plan.json",
+            *SANDBOX, executable, *options, design / "supervisor-passport.json", design / "supervisor-plan.json",
             capture.root / "environment.json", capture.root / "task.json", files / "request.json",
             files / "terminal.json", output, *(files / f"event-{i}.json" for i in range(1, 4))
         ], cwd=work, env=env, capture_output=True, check=False)
 
     results = {}
-    for label, path, status, reason in [
-        ("empty", files / "stdout", "stale", "stale_refusal"),
-        ("missing", files / "absent", "missing_evidence", "missing_file"),
-        ("leak", files / "request.json", "inconsistent", "leaked_output"),
+    for label, path, status, reason, action in [
+        ("empty", files / "stdout", "stale", "stale_refusal", "refresh-preview"),
+        ("missing", files / "absent", "missing_evidence", "missing_file", "recover-evidence"),
+        ("leak", files / "request.json", "inconsistent", "leaked_output", "investigate-contradiction"),
     ]:
         run = review(path)
         require(run.returncode == 0 and not run.stderr, f"Reader failed on {label}")
@@ -118,9 +118,14 @@ def check_prompt_reader(executable, work, env):
         expected = ["terminal.json"] + ([] if label == "missing" else ["stdout"])
         require([item["name"] for item in report["artifacts"]] == expected, f"Wrong {label} artifacts")
         (work / f"{label}.json").write_bytes(run.stdout)
+        advice = review(path, "--next-action")
+        require(advice.returncode == 0 and not advice.stderr and advice.stdout == (action + "\n").encode(),
+                f"Wrong {label} response")
         results[label] = status
     failed = review(files)  # A directory is present but cannot be read as stdout.
     require(failed.returncode == 1 and not failed.stdout and failed.stderr, "Read failure produced a verdict")
+    failed = review(files, "--next-action")
+    require(failed.returncode == 1 and not failed.stdout and failed.stderr, "Read failure produced advice")
     results["directory"] = "read_error"
     return results
 

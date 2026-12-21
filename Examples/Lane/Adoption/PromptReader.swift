@@ -6,7 +6,13 @@ import SpecEvidence
 struct PromptReader {
     static func main() {
         do {
-            let report = try review(Array(CommandLine.arguments.dropFirst()))
+            let arguments = CommandLine.arguments.dropFirst()
+            if arguments.first == "--next-action" {
+                let report = try review(Array(arguments.dropFirst()))
+                print(report.respond(using: NextAction()))
+                return
+            }
+            let report = try review(Array(arguments))
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             print(String(decoding: try encoder.encode(report), as: UTF8.self))
@@ -28,4 +34,13 @@ struct PromptReader {
             stdout: { try EvidenceFile(contentsOf: files[6]) }
         )
     }
+}
+
+/// Advice for the operator. This client never admits evidence or starts another run.
+private struct NextAction: UseResponse {
+    func consistent(_ report: UseReport) -> String { "review-for-admission" }
+    func inconsistent(_ report: UseReport) -> String { "investigate-contradiction" }
+    func missingEvidence(_ report: UseReport) -> String { "recover-evidence" }
+    func stale(_ report: UseReport) -> String { "refresh-preview" }
+    func unsupported(_ report: UseReport) -> String { "select-supported-profile" }
 }

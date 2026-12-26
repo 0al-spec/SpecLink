@@ -29,6 +29,7 @@ capture_inputs() {
         .specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml Sources/RouteContracts/Catalog.json \
         Sources/SpecCatalog/read-native-bdd.py Catalog.json Tools/check.sh Tools/check-contract-*.sh \
         Tools/check-contract-report.py Tools/check-trial.py \
+        Examples/RouteObservation/*.json \
         Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
     LC_ALL=C sort "$out/source-hashes"

@@ -37,11 +37,16 @@ enum SpecCatalog {
             let catalog = try Catalog.read(read(1))
             try catalog.generatedSource.write(to: file(2), atomically: true, encoding: .utf8)
             return
+        case ("emit-flow", 4):
+            let catalog = try Catalog.read(read(1))
+            try catalog.decisionAdapter(mapping: read(2)).write(to: file(3), atomically: true, encoding: .utf8)
+            return
         default:
             throw Catalog.Problem("Usage: spec-catalog generate|verify WORKSPACE PASSPORT MAPPING CATALOG, " +
                 "generate-native|verify-native WORKSPACE PASSPORT MAPPING CAPABILITIES CATALOG PYTHON SPECGRAPH, " +
                 "generate-trial|verify-trial WORKSPACE PASSPORT MAPPING CATALOG [PYTHON SPECGRAPH], " +
-                "generate-local|verify-local PASSPORT PLAN MAPPING CATALOG, or emit-swift CATALOG OUTPUT")
+                "generate-local|verify-local PASSPORT PLAN MAPPING CATALOG, emit-swift CATALOG OUTPUT, " +
+                "or emit-flow CATALOG MAPPING OUTPUT")
         }
         if arguments[0].hasPrefix("verify") {
             try CatalogProjection.verify(read(destination), against: projection)

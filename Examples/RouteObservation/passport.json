@@ -1,0 +1,162 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.demo.route-observation",
+    "feature_id": "feature.demo.route-observation",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "fixture",
+    "title": "Return the chosen route"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Pass the first route to the consumer and return it unchanged.",
+      "acceptance_criteria": [
+        {
+          "id": "route-selection",
+          "text": "The selected, received and returned routes must agree."
+        }
+      ]
+    },
+    "implementation": {
+      "repositories": [
+        {
+          "name": "RouteObservation"
+        }
+      ],
+      "elements": [
+        {
+          "id": "choose",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "RouteObservation",
+              "revision": "a3745652518bfe2c0f967d17d6a611c0212cda9f",
+              "language": "swift",
+              "module": "RouteObservation",
+              "path": "Sources/RouteObservation/Route.swift",
+              "symbol": "chooseRoute"
+            }
+          ]
+        },
+        {
+          "id": "receive",
+          "role": "renderer",
+          "anchors": [
+            {
+              "repository": "RouteObservation",
+              "revision": "a3745652518bfe2c0f967d17d6a611c0212cda9f",
+              "language": "swift",
+              "module": "RouteObservation",
+              "path": "Sources/RouteObservation/Route.swift",
+              "symbol": "receiveRoute"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "choose",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "id": "render",
+          "role": "composition",
+          "anchors": [
+            {
+              "repository": "RouteObservation",
+              "revision": "a3745652518bfe2c0f967d17d6a611c0212cda9f",
+              "language": "swift",
+              "module": "RouteObservation",
+              "path": "Sources/RouteObservation/Route.swift",
+              "symbol": "renderRoute"
+            }
+          ],
+          "uses": [
+            {
+              "element_id": "receive",
+              "relation": "consumes"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "route-binding",
+          "acceptance_criteria_ids": [
+            "route-selection"
+          ],
+          "element_ids": [
+            "choose",
+            "receive",
+            "render"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L6",
+      "probes": [
+        {
+          "id": "demo.route.choose",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "choose"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "chosen_route"
+          ]
+        },
+        {
+          "id": "demo.route.receive",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "receive"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "received_route",
+            "decision_event_id"
+          ]
+        },
+        {
+          "id": "demo.route.render",
+          "event": "fp.feature.code_path.executed",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "render"
+          ],
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ],
+          "attributes": [
+            "trace_sequence",
+            "returned_route",
+            "consumer_event_id"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

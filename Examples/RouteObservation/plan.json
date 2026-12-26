@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "profile": "route_observation_v1",
+  "passport_digest": "sha256:7e3de2e78b15dbe6033a8b44b59997637d89557b1698618b60e8f9b9cd15f9bc",
+  "binding_id": "route-binding",
+  "criterion_id": "route-selection",
+  "scope": "observed_use",
+  "inputs": [],
+  "decision": {
+    "element_id": "choose",
+    "probe_id": "demo.route.choose"
+  },
+  "consumer": {
+    "element_id": "receive",
+    "probe_id": "demo.route.receive"
+  },
+  "output": {
+    "element_id": "render",
+    "probe_id": "demo.route.render"
+  }
+}

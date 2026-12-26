@@ -1,7 +1,8 @@
 # 0008 · From a Hypercode address to a quantitative criterion · M5–M8
 
 [M5](../../specs/nodes/SPECLINK-SPEC-0044.yaml) is canonical at `outlined`.
-[M6](../drafts/0008/SPECLINK-SPEC-0045.yaml) is a candidate. M7 and M8 remain proposals.
+[M6](../../specs/nodes/SPECLINK-SPEC-0045.yaml) is canonical at `outlined`.
+[M7](../drafts/0008/SPECLINK-SPEC-0046.yaml) is a candidate. M8 remains a proposal.
 
 Can a reviewer locate the Swift declaration behind MarkerMap’s PlaneGate using
 only an existing Hypercode address within a pinned map? Later, can the reviewer
@@ -12,8 +13,9 @@ The local SpecDraft sketch `speclink` at `b7e1a873d81647469827ad2cbe00149e`
 records the naming suggestion (`architecture-name`), proposed sequence
 (`m5-m8-proposal`) and request to start M5 (`m5-start`).
 The [adoption record](../reviews/m5-adoption.md) traces the M5 decision and
-the request to start M6. Both address [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml).
-Only M5 enters the canonical [roadmap](../roadmap.md). The historical draft
+the request to start M6. The [M6 record](../reviews/m6-adoption.md) traces
+its adoption and the request to start M7. All three address [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml).
+M5 and M6 enter the canonical [roadmap](../roadmap.md). The historical draft
 projection and M1–M4 lifecycle remain unchanged.
 
 ## M5 · Which declaration does the map identify?
@@ -78,14 +80,38 @@ residual comparison. Reuse the same fitted plane, mode and input samples for
 each case. Changing the shared tolerance `T` also affects fitting and invalidates
 this single-variable experiment.
 
-Pin both versions independently and record the reviewed correspondence of their
-addresses if the map changes. Match cases, inputs, annotations, split,
-initialization, exclusions, metric versions, matching procedure and execution
-context. List incompatible fields and withhold the improvement claim on an
-unexplained difference. A changed annotation digest is a negative control.
+The [M7 draft](../drafts/0008/SPECLINK-SPEC-0046.yaml) uses a single pinned
+map and instrumented Swift executable so a source change or address migration
+cannot confound the threshold change. Scale both asymmetric limits by 1 for
+the two baseline runs and by 1.25 for the variant. This scale is an experimental
+setting. The owner has set no acceptance threshold. A future comparison across
+maps would need independent pins and a reviewed correspondence of addresses.
 
-Compare both the immediate filter output and the final pipeline output across
-runs. Adjacent boundaries within one run show attrition. They cannot establish
+Use `relief` mode without fallback. The `plane` path bypasses the asymmetric
+guard. The producer keeps complete inputs locally and captures the immediate
+output just after the guard, before additional relief checks. The host checks
+the declared mode and observation records. The producer remains responsible
+for the capture location, completeness and absence of fallback.
+
+Match cases, inputs, annotations, split, initialization, exclusions,
+metric versions, matching procedure and execution context. List incompatible
+fields and withhold comparison on any unexplained difference. A changed annotation digest is a negative control.
+
+With the plane and samples fixed, widening both limits must preserve every
+point that passed the baseline gate. Narrowing them cannot admit a previously
+rejected point. Reject a violation even if coverage counts match. ColorPlateaus
+can still lose ends when its inputs change. Run IDs and digests support replay
+checks but cannot establish that an independent execution took place.
+
+For each case, compare PlaneGate outputs across runs, then compare
+ColorPlateaus outputs across runs. Use the same pre-gate input for both M6
+measurements. An initially covered end missing from the baseline output and
+present in the variant is recovered at that boundary. Reverse the two outputs
+to find new losses. Count each end once per case. Report changes in total,
+duplicate and unmatched point counts separately. Without background labels,
+the number of unmatched points cannot establish a background-removal rate.
+
+Adjacent boundaries within one run show attrition. They cannot establish
 the effect of replacing the algorithm.
 
 ## M8 · Does the comparison meet an approved criterion?

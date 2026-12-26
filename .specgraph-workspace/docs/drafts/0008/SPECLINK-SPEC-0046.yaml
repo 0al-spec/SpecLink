@@ -1,0 +1,112 @@
+id: SPECLINK-SPEC-0046
+title: M7 · Compare a PlaneGate threshold change at two boundaries
+kind: spec
+created_at: '2026-12-26T19:55:53Z'
+updated_at: '2026-12-26T19:58:33Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0045
+relates_to:
+- SPECLINK-SPEC-0044
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/proposals/0008-architecture-and-measurements.md
+- specs/nodes/SPECLINK-SPEC-0045.yaml
+acceptance:
+- Verify the pinned M5 address and both M6 observations per case in three distinct runs of one instrumented
+  build. Pair the same input before PlaneGate with the immediate PlaneGate output and separately with
+  the final ColorPlateaus output. Require each output to be a subset of the preceding point set with unchanged
+  end assignments. Require distinct boundary names and consistent observation origin within and across
+  runs. Pair direct observations by operation and invocation within a run. Reject reuse of the pair across
+  runs.
+- Match cases, point identities and end assignments, labels, M6 context, initialization, samples and fitted
+  plane across runs. Require relief mode. Repeat the baseline at scale 1 and require identical per-case
+  output point sets at each boundary. Ignore ordering. Reject malformed inputs. For incompatible measurements,
+  identify mismatches and withhold all comparison results.
+- Change only the scale of the final asymmetric residual limits from 1 to a different finite positive
+  value. Exercise 1.25 in the local MarkerMap pilot. Keep the shared tolerance T and fitting unchanged.
+  For scale above 1 the immediate output must include all baseline gate points. For scale below 1 it must
+  be a subset. Allow downstream losses in either direction.
+- Compare variant against baseline by case at each boundary. Identify recovered and newly lost ends using
+  the same initial coverage. Report changes in total points, duplicate matches and unmatched points separately.
+  Preserve M6 background removal numerators, denominators and unavailability reasons.
+- Share only aggregate observations or opaque references. Keep case identities, captures, point sets,
+  paths, mismatch details and actual pins local. Neither digests nor distinct run IDs prove execution.
+  Leave improvement, policy compliance and evidence admission undecided.
+specification:
+  objective: Let a reviewer distinguish ends recovered immediately by relaxing PlaneGate from those still
+    recovered after ColorPlateaus and inspect the accompanying change in extra points.
+  scope:
+    in:
+    - A controlled comparison of two baseline runs and one variant using one pinned map and executable.
+    - The producer preserves complete inputs, excludes fallback and records the immediate set just after
+      the asymmetric residual guard, before any additional relief checks. The host checks supplied records.
+    - Per-case filter outputs with stable point identities and MarkerMap matching rules.
+    out:
+    - Correspondence across changed maps or builds, refitting, threshold selection and M8 policy decisions.
+  bdd_scenarios:
+  - id: SPECLINK-COMPARE-0046-REPEAT
+    scenario: Check point identities even when counts and end coverage agree
+    steps:
+    - Given two input points both match A and only the first survives the baseline gate
+    - When only the second survives the repeated baseline gate
+    - Then the host identifies inconsistent immediate outputs and withholds comparison at both boundaries
+    - And reordering the same observed points alone does not invalidate a repeat
+  - id: SPECLINK-COMPARE-0046-CONTEXT
+    scenario: Detect changes in measurement context before comparing
+    steps:
+    - Given three otherwise compatible runs with distinct run IDs
+    - When the variant annotation digest changes or a case is omitted
+    - Then the host identifies the incompatible field or case set and withholds the comparison
+  - id: SPECLINK-COMPARE-0046-FIT
+    scenario: Isolate the residual threshold from fitting
+    steps:
+    - Given fixed samples, relief mode without fallback, initialization and fitted plane for each case
+    - When the variant scales both final residual limits by 1.25
+    - Then the comparison can proceed with the same shared T and matching controls
+    - And changing the plane digest alone prevents comparison
+    - And plane mode prevents comparison even when all three runs declare it
+  - id: SPECLINK-COMPARE-0046-MONOTONIC
+    scenario: Detect impossible changes at the gate
+    steps:
+    - Given the baseline gate retains P and rejects Q with fixed samples and plane
+    - When a variant at 1.25 drops P or a variant at 0.8 retains Q at that gate
+    - Then the host withholds the comparison for either violation
+    - And losing P only after ColorPlateaus at 1.25 remains a reportable change
+  - id: SPECLINK-COMPARE-0046-PAIR
+    scenario: Keep observations paired within each run
+    steps:
+    - Given two direct observations for a case share an input and operation
+    - When the final observation names a different invocation or lacks its output
+    - Then the host refuses to compare the runs
+    - And repeating a boundary name, mixing origins or reusing a direct pair across runs prevents comparison
+    - And a final point missing from the immediate output also prevents comparison
+    - And an observed empty output still counts as an observation
+  - id: SPECLINK-COMPARE-0046-RECOVERY
+    scenario: Distinguish immediate recovery from final recovery
+    steps:
+    - Given input ends A and B with only A retained at both baseline boundaries
+    - When the variant retains both immediately and only A after ColorPlateaus
+    - Then B is recovered at PlaneGate and no end is recovered at the final boundary
+  - id: SPECLINK-COMPARE-0046-EXCHANGE
+    scenario: Expose an exchange hidden by equal counts
+    steps:
+    - Given input ends A and B with only A retained at the final baseline boundary
+    - When only B remains at the final variant boundary
+    - Then report B recovered and A newly lost for that case at the final boundary
+  - id: SPECLINK-COMPARE-0046-EXTRAS
+    scenario: Separate unmatched points from labelled background
+    steps:
+    - Given no background labels and one retained point matching A in the baseline
+    - When the variant also retains a second point matching A and one unmatched point
+    - Then report two extra points, one extra duplicate and one extra unmatched point
+    - And background removal remains unavailable without suppressing the coverage comparison
+  - id: SPECLINK-COMPARE-0046-LOCAL
+    scenario: Share the local trial without an improvement verdict
+    steps:
+    - Given compatible runs with labelled background in a case
+    - When the variant retains one of two labelled points and the baseline retains neither
+    - Then report removal of 1/2 versus 2/2 and share only aggregate results
+    - And the host leaves admission not_evaluated and issues no pass or fail decision

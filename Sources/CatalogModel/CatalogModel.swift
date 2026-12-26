@@ -52,16 +52,22 @@ public struct Catalog: Equatable, Sendable {
     }
     /// A draft exercise cannot enter the reviewed-contract or admission paths.
     public struct Trial: Codable, Equatable, Sendable {
+        /// The node's pinned lifecycle phase. Even a reviewed node leaves admission unevaluated.
+        public enum ReviewState: String, Codable, Sendable {
+            case specified, linked, reviewed
+        }
         public struct Pointer: Codable, Equatable, Sendable {
             public let id, pointer: String
             public let scenarios: [String]
         }
         public let reference, workspace, node, scenario, revision: String
-        public let reviewState, gateState, admission: String
+        public let reviewState: ReviewState
+        public let gateState, admission: String
         public let profile, mappingDigest: String
         public let pointers: [Pointer]
 
-        package init(_ pin: Contract, profile: String, mappingDigest: String, pointers: [Pointer]) {
+        package init(_ pin: Contract, reviewState: ReviewState, profile: String,
+                     mappingDigest: String, pointers: [Pointer]) {
             self.reference = pin.reference
             self.workspace = pin.workspace
             self.node = pin.node
@@ -70,7 +76,7 @@ public struct Catalog: Equatable, Sendable {
             self.profile = profile
             self.mappingDigest = mappingDigest
             self.pointers = pointers
-            self.reviewState = "specified"
+            self.reviewState = reviewState
             self.gateState = "none"
             self.admission = "not_evaluated"
         }
@@ -188,11 +194,11 @@ public struct Catalog: Equatable, Sendable {
                   }),
                   Set(scenarios).count == scenarios.count, scenarios.contains(trial.scenario),
                   !scenarios.contains(""),
-                  trial.reviewState == "specified", trial.gateState == "none", trial.admission == "not_evaluated",
+                  trial.gateState == "none", trial.admission == "not_evaluated",
                   [trial.reference, trial.workspace, trial.node, trial.scenario].allSatisfy({ !$0.isEmpty }),
                   Self.isSHA256(trial.revision), Set(sites[0].criteria).count == sites[0].criteria.count,
                   Set(sites[0].requires) == Set(ports.map(\.capability)) else {
-                throw Problem("Expected a revision-pinned specified trial with unique criteria")
+                throw Problem("Expected a revision-pinned trial with unique criteria")
             }
         } else {
             guard sites[0].criteria.count == 1 else { throw Problem("Expected one site criterion") }

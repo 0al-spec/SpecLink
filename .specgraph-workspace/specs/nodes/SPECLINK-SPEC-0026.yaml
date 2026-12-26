@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0026
 title: M2 · Executable contracts
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T05:36:52Z'
-status: specified
+updated_at: '2026-12-26T06:57:07Z'
+status: reviewed
 depends_on:
 - SPECLINK-SPEC-0025
 relates_to:
@@ -24,17 +24,27 @@ acceptance:
 acceptance_evidence:
 - criterion: A valid request returns the expected route. Exercise the agreed rejection path for a failed
     precondition.
-  evidence: Historical M2 pilot at 3f9f3aab. Reordering a valid request changed the selected route from
-    coast to valley. With no eligible candidate the result was noPath. The knownRoads precondition rejected
-    an unknown road before the body ran. See docs/reviews/m2-route-contracts.md. Admission remains not_evaluated.
+  evidence: Historical M2 pilot at 3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa. Reordering a valid request
+    changed the selected route from coast to valley. With no eligible candidate the result was noPath.
+    The knownRoads precondition rejected an unknown road before the body ran. See [Order and absence](https://github.com/0al-spec/SpecLink/blob/3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa/Tests/RouteContractTests/RouteContractTests.swift#L12-L30)
+    and [Refusal and snapshot](https://github.com/0al-spec/SpecLink/blob/3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa/Tests/RouteContractTests/RouteContractTests.swift#L100-L127).
+    The local review is in docs/reviews/m2-route-contracts.md. Five RouteContractTests passed for order,
+    absence, rejection and snapshot reuse. Closing coast after capture left the choice intact. Admission
+    remains not_evaluated.
 - criterion: An ineligible selected route violates the postcondition.
-  evidence: Historical M2 pilot at 3f9f3aab. The firstAvailable postcondition withheld a closed or impassable
-    route. With coast available first, it also rejected a later valley selection and a false noPath. See
-    docs/reviews/m2-route-contracts.md. Admission remains not_evaluated.
+  evidence: Historical M2 pilot at 3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa. The firstAvailable postcondition
+    withheld a closed or impassable route. With coast available first, it also rejected a later valley
+    selection and a false noPath. See [Deliberately incorrect selectors](https://github.com/0al-spec/SpecLink/blob/3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa/Tests/RouteContractTests/RouteContractTests.swift#L130-L154).
+    The local review is in docs/reviews/m2-route-contracts.md. Two RouteContractTests passed with deliberately
+    incorrect selectors. The failure identified firstAvailable for both a later choice and a false absence
+    on the same request. Admission remains not_evaluated.
 - criterion: An unbound required rule fails preparation before execution.
-  evidence: Historical M2 pilot at 3f9f3aab. The compiler stopped preparation before execution for an
-    unbound required rule. Separate builds failed for missing requires, missing ensures and an incompatible
-    input type. See docs/reviews/m2-route-contracts.md. Admission remains not_evaluated.
+  evidence: Historical M2 pilot at 3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa. The compiler stopped preparation
+    before execution for an unbound required rule. Separate builds failed for missing requires, missing
+    ensures and an incompatible input type. See [Compiler controls](https://github.com/0al-spec/SpecLink/blob/3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa/Tools/check-injection.sh#L61-L84).
+    The local review is in docs/reviews/m2-route-contracts.md. The compiler controls recorded separate
+    rejections for unbound-requires, unbound-ensures and wrong-input. The complete binding type-checked.
+    Admission remains not_evaluated.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Generate a precondition and a postcondition from two
   explicitly mapped SpecificationCore rules for a local @SpecObject pilot with an explicit contract binding
@@ -110,4 +120,5 @@ specification:
     - Given a declared postcondition with no corresponding typed rule
     - When the object binding is prepared
     - Then preparation identifies the unbound rule and prevents execution
+maturity: 0.4
 gate_state: none

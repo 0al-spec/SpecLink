@@ -74,18 +74,18 @@ public enum CatalogProjection {
 
     /// A draft projects all acceptance items in declaration order without creating a reviewed contract.
     public static func trial(workspace: URL, passport: Data, mapping: Data,
-                             validate: ((URL, Catalog.Contract) throws -> Void)? = nil) throws -> Data {
+                             validate: ((URL, Catalog.Trial) throws -> Void)? = nil) throws -> Data {
         let names = try CheckedJSON.decode(Catalog.TrialMapping.self, from: mapping)
         // Decodable drops unknown fields. Mixed profiles or partially understood pins must fail.
         let regenerated = try JSONEncoder().encode(names)
         guard let fields = try JSONSerialization.jsonObject(with: mapping) as? NSDictionary,
               fields.isEqual(try JSONSerialization.jsonObject(with: regenerated)) else {
-            throw Catalog.Problem("Expected only specified-trial mapping fields")
+            throw Catalog.Problem("Expected only specgraph trial mapping fields")
         }
         let source = try TrialSource(passport, element: names.element, mappingDigest: Catalog.sha256(mapping))
         let (path, raw) = try readNode(workspace, file: source.file, contract: source.pin)
         let node = try YAMLDecoder().decode(NodeDocument.self, from: raw)
-        _ = try node.scenario(source.pin, status: "specified")
+        _ = try node.scenario(source.pin, status: source.state.rawValue)
         struct Boundary: Decodable {
             let gate_state: String
             let acceptance: [String]
@@ -97,10 +97,9 @@ public enum CatalogProjection {
               node.specification.bdd_scenarios.allSatisfy({ $0.requires == nil }) else {
             throw Catalog.Problem("Expected an ungated trial with exact acceptance text and explicit local ports")
         }
-        try validate?(path, source.pin)
-        let pin = source.pin
-        let trial = Catalog.Trial(pin, profile: names.profile, mappingDigest: source.mappingDigest,
-                                  pointers: names.pointers)
+        let trial = Catalog.Trial(source.pin, reviewState: source.state, profile: names.profile,
+                                  mappingDigest: source.mappingDigest, pointers: names.pointers)
+        try validate?(path, trial)
         return try Catalog.trialSnapshot(mapping: names, trial: trial, passport: source.passport,
                                          binding: source.binding, probe: source.probe,
                                          anchor: source.anchor, criteria: source.criteria.map(\.id))
@@ -149,6 +148,7 @@ private struct TrialSource {
     }
     let passport: Catalog.Passport
     let pin: Catalog.Contract
+    let state: Catalog.Trial.ReviewState
     let file, binding, probe, mappingDigest: String
     let anchor: Catalog.Anchor
     let criteria: [Criterion]
@@ -185,9 +185,11 @@ private struct TrialSource {
               address.isEqual(try JSONSerialization.jsonObject(with: JSONEncoder().encode(locator))),
               node.range(of: #"^[A-Z][A-Z0-9_-]*-SPEC-[0-9]{4,}$"#, options: .regularExpression) != nil,
               mappingDigest == locator.mapping_sha256,
-              locator.node_file == "specs/nodes/\(node).yaml", locator.review_state == "specified" else {
-            throw Catalog.Problem("Trial locator requires a specified scenario and pinned spec and mapping")
+              locator.node_file == "specs/nodes/\(node).yaml",
+              let state = Catalog.Trial.ReviewState(rawValue: locator.review_state) else {
+            throw Catalog.Problem("Trial locator requires an allowed node status and pinned spec and mapping")
         }
+        self.state = state
         pointers = locator.pointers
         self.mappingDigest = mappingDigest
         let metadata = document.metadata

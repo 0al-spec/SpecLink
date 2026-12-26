@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0025
 title: M1 · Author experience
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T04:07:46Z'
-status: specified
+updated_at: '2026-12-26T06:56:00Z'
+status: reviewed
 depends_on: []
 relates_to:
 - SPECLINK-SPEC-0001
@@ -23,6 +23,42 @@ acceptance:
   respective builds.
 - Filtering the @Test(.verifies(...)) test keeps its binding visible with no result.
 - Reject a different catalog with the same numeric site.
+acceptance_evidence:
+- criterion: An @Implements function yields a static binding without an entry hit.
+  evidence: Historical M1 pilot at 56e4630db5a57d86d94de1e538dcc1f5d6328e15. The index retained the static
+    binding of selectRoute to RouteSpec.selection at site 17. With an active sink the @Implements function
+    produced no entry hit in either run. See [Function](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Examples/MacroTrial/Function.swift#L3-L7),
+    [Binding and entry checks](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Tools/check-macro-trial.py#L143-L179).
+    [M1 replay](../../docs/reviews/m1-m2-lifecycle.md) at cdae3539a177cbec11a9dd04d3621b1c287ebc5c. Both
+    selectRoute calls returned coast. The index retained the binding at site 17 and both entry journals
+    were empty. Admission remains not_evaluated.
+- criterion: An @SpecScope function and an @SpecObject operation each emit exactly one hit per invocation
+    in their respective builds.
+  evidence: Historical M1 pilot at 56e4630db5a57d86d94de1e538dcc1f5d6328e15. In separate builds, @SpecScope
+    on selectRoute and @SpecObject on RouteSelector.callAsFunction each produced one entry hit per invocation
+    in both runs. Each hit matched the operation and site 17. See [Declaration variants](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Tools/check-macro-trial.py#L80-L89),
+    [Demo invocation](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Examples/MacroTrial/Sources/RouteDemo/RouteDemo.swift#L28-L39),
+    [Hit counts](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Tools/check-macro-trial.py#L237-L249).
+    [M1 replay](../../docs/reviews/m1-m2-lifecycle.md) at cdae3539a177cbec11a9dd04d3621b1c287ebc5c. Across
+    four instrumented calls the journals contained four hits, one per operation at site 17. All four returned
+    coast. Admission remains not_evaluated.
+- criterion: Filtering the @Test(.verifies(...)) test keeps its binding visible with no result.
+  evidence: Historical M1 pilot at 56e4630db5a57d86d94de1e538dcc1f5d6328e15. Filtering to closedRoad()
+    kept the RouteSpec.firstAvailable test binding in all three builds. Only closedRoad() ran and the
+    result for picksFirstAvailable() changed from passed to no_result. See [Bound test](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Examples/MacroTrial/Tests/RouteTests/Selection.swift#L5-L14),
+    [Executed tests](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Tools/check-macro-trial.py#L102-L121),
+    [Result check](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Tools/check-macro-trial.py#L160-L167).
+    [M1 replay](../../docs/reviews/m1-m2-lifecycle.md) at cdae3539a177cbec11a9dd04d3621b1c287ebc5c. Each
+    full xUnit report contained two passing tests. Each filtered report contained only closedRoad(). The
+    three firstAvailable bindings persisted with no_result. Admission remains not_evaluated.
+- criterion: Reject a different catalog with the same numeric site.
+  evidence: Historical M1 pilot at 56e4630db5a57d86d94de1e538dcc1f5d6328e15. Changing the firstAvailable
+    code from 31 to 34 produced a different catalog at the same numeric site 17. The indexer rejected
+    both instrumented journals with entry.catalogDigest missing or stale. See [Original mapping](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Examples/Route/mapping.json#L5-L7),
+    [Foreign catalog check](https://github.com/0al-spec/SpecLink/blob/56e4630db5a57d86d94de1e538dcc1f5d6328e15/Tools/check-macro-trial.py#L190-L234).
+    [M1 replay](../../docs/reviews/m1-m2-lifecycle.md) at cdae3539a177cbec11a9dd04d3621b1c287ebc5c. Both
+    instrumented builds retained site 17. Their foreign catalogs had different digests and both replays
+    reported entry.catalogDigest missing or stale. Admission remains not_evaluated.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Compare three declaration styles in separate consumer
   builds for one Route criterion. Retain the revision, binding, digest, symbol, test selection, result
@@ -48,4 +84,5 @@ specification:
     - Given a function marked only with @Implements and an active probe sink
     - When the application calls the function once
     - Then the index shows the binding and the sink records no entry
+maturity: 0.4
 gate_state: none

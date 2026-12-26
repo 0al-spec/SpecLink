@@ -22,7 +22,7 @@ public struct RouteSelector: Sendable {
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
 
-На [карте](.specgraph-workspace/docs/roadmap.md) откройте 0016 → 0036 → 0024. Отсюда доступны M1 через 0025 и M2 через 0038 → 0026. Статус `specified` фиксирует требования. [Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).
+На [карте](.specgraph-workspace/docs/roadmap.md) откройте 0016 → 0036 → 0024. Отсюда доступны M1 через 0025 и M2 через 0038 → 0026. [Оба узла прошли ревью](.specgraph-workspace/docs/reviews/m1-m2-lifecycle.md) и имеют `status: reviewed` и `gate_state: none`. Зависимость M2 от M1 задаёт порядок работы. [Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).
 
 ## От сценария Route до проверки результата
 
@@ -32,7 +32,9 @@ public struct RouteSelector: Sendable {
 
 ### M2 в Host
 
-[Узел 0026](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml) задаёт три критерия выбора маршрута на одном снимке дорог. Его `acceptance_evidence` описывает [одобренный пилот на ревизии `3f9f3aa`](.specgraph-workspace/docs/reviews/m2-route-contracts.md). Для новых запусков в [Host](Host/Package.swift) у `CheckedRouteSelector` есть собственный [черновик FeaturePassport](Examples/RouteContracts/passport.json) — `fp.speclink.route.contracts`. [Mapping](Examples/RouteContracts/mapping.json) связывает критерии с семью BDD-сценариями. [Каталог](Examples/RouteContracts/Catalog.json) использует режим `specgraph_trial` для статуса `specified`. Обычный профиль требует `reviewed`. Прежний паспорт Route по-прежнему даёт [`site.anchor mismatch`](Tools/check-contract-index.sh) даже при том же site 17.
+[Узел 0026](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml) задаёт три критерия выбора маршрута на одном снимке дорог. Его `acceptance_evidence` описывает [одобренный пилот на ревизии `3f9f3aa`](.specgraph-workspace/docs/reviews/m2-route-contracts.md). Для новых запусков в [Host](Host/Package.swift) у `CheckedRouteSelector` есть собственный [черновик FeaturePassport](Examples/RouteContracts/passport.json) — `fp.speclink.route.contracts`. [Mapping](Examples/RouteContracts/mapping.json) связывает критерии с семью BDD-сценариями. Прежний паспорт Route по-прежнему даёт [`site.anchor mismatch`](Tools/check-contract-index.sh) даже при том же site 17.
+
+В режиме `specgraph_trial` поле `locator.review_state` паспорта должно точно совпадать со `status` узла. Допустимы `specified`, `linked` и `reviewed` при `gate_state: none`. Поля `spec_sha256` и `mapping_sha256` фиксируют SHA-256 байтов YAML и mapping соответственно. [Каталог M2](Examples/RouteContracts/Catalog.json) привязан к версии 0026 со статусом `reviewed`. Паспорт остаётся черновиком, режим trial не создаёт `reviewedContract`, а допуск свидетельств остаётся `not_evaluated`.
 
 В [`CheckedRouteSelector`](Sources/RouteContracts/RouteContracts.swift) укажите `contract: RouteRules.self` в `@SpecObject`. Объявите для синхронного `callAsFunction` тип возврата `Result<RouteChoice, RouteViolation>`. В самом теле возвращайте `.selected(candidate.route)` или `.noPath`. [Макрос](Sources/SpecLinkMacros/SpecLinkMacros.swift) проверяет `requires` до вызова тела и `ensures` после него. Он сам оборачивает выбор в `.success` или возвращает `.failure` при нарушении правила SpecificationCore.
 
@@ -48,7 +50,7 @@ public struct RouteSelector: Sendable {
 
 Третий критерий проверяется независимо от тестов. Полный набор правил должен дать `typechecked`, а удаление по очереди `requires` и `ensures` — `unbound_rule_rejected`. Отчёт остаётся `provider_reported` с admission `not_evaluated`. Он не показывает, какой аргумент получил следующий потребитель.
 
-Для отдельной сверки [соберите `spec-catalog`](#генерация-и-проверка) и выполните `"$bin/spec-catalog" verify-trial .specgraph-workspace Examples/RouteContracts/passport.json Examples/RouteContracts/mapping.json Examples/RouteContracts/Catalog.json`. Для дополнительной проверки BDD в SpecGraph укажите в конце пути к его Python и корню проекта. После проверки изменений входных данных обновите снимок командой `generate-trial` с теми же аргументами.
+Для отдельной сверки [соберите `spec-catalog`](#генерация-и-проверка) и выполните `"$bin/spec-catalog" verify-trial .specgraph-workspace Examples/RouteContracts/passport.json Examples/RouteContracts/mapping.json Examples/RouteContracts/Catalog.json`. Для дополнительной проверки BDD в SpecGraph укажите в конце пути к его Python и корню проекта. Если узел или mapping изменились, проверьте изменения и обновите соответствующие поля в `locator` паспорта. Затем пересоберите снимок командой `generate-trial` с теми же аргументами и повторите `verify-trial`.
 
 ## Проверка Core MVP
 

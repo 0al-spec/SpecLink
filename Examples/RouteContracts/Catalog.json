@@ -39,7 +39,7 @@
     }
   ],
   "passport" : {
-    "digest" : "sha256:fbcf488db3b7e579ac4de9c17a69a24390dd1b75c20cb6e909ab04bb288acfc6",
+    "digest" : "sha256:42a8eeb1c7676ebda3ba9b37a0d5f394b11f40ef8ca016b48eda0719789bc36d",
     "feature" : "feature.speclink.route.contracts",
     "id" : "fp.speclink.route.contracts",
     "version" : "0.1.0"
@@ -110,8 +110,8 @@
     ],
     "profile" : "specgraph_trial_v1",
     "reference" : "selection-contract",
-    "reviewState" : "specified",
-    "revision" : "sha256:620205518b47ceded743068955bf20b8d720c0a9b3e732dc098668f79629653e",
+    "reviewState" : "reviewed",
+    "revision" : "sha256:b1f6a7af782f95a54dcaae4cc74cd33b6344c17b54c75a808db95d769cfb618e",
     "scenario" : "SPECLINK-MAP-0026",
     "workspace" : "speclink"
   },

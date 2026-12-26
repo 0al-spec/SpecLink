@@ -36,9 +36,9 @@
           "workspace": "speclink",
           "node_id": "SPECLINK-SPEC-0026",
           "scenario_id": "SPECLINK-MAP-0026",
-          "review_state": "specified",
+          "review_state": "reviewed",
           "node_file": "specs/nodes/SPECLINK-SPEC-0026.yaml",
-          "spec_sha256": "sha256:620205518b47ceded743068955bf20b8d720c0a9b3e732dc098668f79629653e",
+          "spec_sha256": "sha256:b1f6a7af782f95a54dcaae4cc74cd33b6344c17b54c75a808db95d769cfb618e",
           "pointers": [
             {
               "id": "known-request",

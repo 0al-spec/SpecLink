@@ -6,6 +6,8 @@ Start at [0016](../specs/nodes/SPECLINK-SPEC-0016.yaml), the root of the [canoni
 
 For [0026 · M2](../specs/nodes/SPECLINK-SPEC-0026.yaml), follow 0024 → 0038 → 0026 and try the [opt-in Host contract](../../README.md#m2-в-host). Compare an unknown road, a valid `noPath` and a rejected result. The [pilot approval](reviews/m2-route-contracts.md) records the three checks and their limits.
 
+The [M1 and M2 lifecycle record](reviews/m1-m2-lifecycle.md) traces both nodes from `specified` through `linked` to `reviewed`, each with a final `gate_state` of `none`. M2 depends on M1 for work order. M1 refines 0024 and M2 refines 0038.
+
 For [0027 · M3](../specs/nodes/SPECLINK-SPEC-0027.yaml), compare the generated adapter with `DecisionFlow.observe` in the [Route observation trial](../../Examples/RouteObservation/README.md). In the `masked` case, the consumer receives `valley` even though the decision and return both say `coast`.
 
 ## Choose a branch
@@ -25,6 +27,7 @@ In the [decision-use proposal](proposals/0005-decision-use.md), `output_agreemen
 | Question | Source to consult |
 | --- | --- |
 | What does the product require today? | Each [canonical YAML node](../specs/nodes/) owns its `status`, `gate_state`, edges, acceptance criteria and scenarios. `specified` describes the contract. It makes no claim about passing tests. |
+| What does the M2 trial pin? | The [draft passport](../../Examples/RouteContracts/passport.json) pins the exact node status and the SHA-256 digests of the node and mapping. The [trial](../../README.md#m2-в-host) accepts `specified`, `linked` or `reviewed` with `gate_state: none`. A reviewed node leaves the passport in draft and admission `not_evaluated`. |
 | What ran? | Inspect the source revision, build, test results and operation records from the run in question. A static binding alone establishes neither a test outcome nor a runtime hit. |
 | What did the earlier Core review exercise? | The [pinned review](reviews/0007-core-mvp/review.md) covers 38 criteria across drafts 0007–0015 at `1c8a745f`. Only the historical draft preview adds review fractions to titles. The root 0007 summarizes the subtree and each descendant counts its own exercised criteria. |
 | Has evidence been admitted? | Consult the admission decision for the specific evidence. Graph adoption and both preview modes leave admission `not_evaluated`. |

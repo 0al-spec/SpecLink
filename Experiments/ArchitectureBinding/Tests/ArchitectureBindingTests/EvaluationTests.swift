@@ -24,6 +24,7 @@ final class EvaluationTests: XCTestCase {
     // Construct raw observations, then independently change the selection, policy or link.
     private func evaluate(split: String = "holdout", missingPolicy: Bool = false, additionalLabels: [String]? = nil,
                           edit: (String, String, inout Object) -> Void = { _, _, _ in },
+                          editExtra: (String, String, inout Object) -> Void = { _, _, _ in },
                           target: (inout Object) -> Void = { _ in },
                           policy: (inout Object) -> Void = { _ in },
                           link: (inout Object) -> Void = { _ in },
@@ -57,6 +58,7 @@ final class EvaluationTests: XCTestCase {
                     second["invocation"] = "second"
                     second["after"] = stage == "final" ? [points[0], points[1], points[2]] : points
                     second["backgroundIDs"] = additionalLabels
+                    editExtra(arm, stage, &second)
                     cases.append(second)
                 }
                 run["cases"] = cases
@@ -67,7 +69,14 @@ final class EvaluationTests: XCTestCase {
             experiment[arm] = record
         }
         let raw = try bytes(experiment)
-        let pin = try data("pin")
+        var pin = try data("pin")
+        if stale == "swift" {
+            var address = try object("pin")
+            var swift = try XCTUnwrap(address["swift"] as? Object)
+            swift["sha256"] = Catalog.sha256(Data())
+            address["swift"] = swift
+            pin = try bytes(address)
+        }
         if missingPolicy { return try Evaluation.evaluate(raw, pin: pin, in: root, inputs: MissingPolicy()) }
         var reviewed = try object("target")
         if additionalLabels != nil {
@@ -234,15 +243,39 @@ final class EvaluationTests: XCTestCase {
         })
     }
 
-    func testQuarterAndTwoThirdsLimitsIndependently() {
-        for inclusive in [true, false] {
-            let loss = Policy.Limit(numerator: 1, denominator: 4, inclusive: inclusive)
-            let removal = Policy.Limit(numerator: 2, denominator: 3, inclusive: inclusive)
-            XCTAssertEqual([1, 2, 3].map { loss.accepts($0, over: 8, ordering: .orderedAscending) },
-                           [true, inclusive, false])
-            XCTAssertEqual([3, 4, 5].map { removal.accepts($0, over: 6, ordering: .orderedDescending) },
-                           [false, inclusive, true])
+    func testQuarterAndTwoThirdsLimitsIndependently() throws {
+        let ends = (1...8).map { ["pointID": "end-\($0)", "endID": "E\($0)"] }
+        let background = (1...6).map { ["pointID": "label-\($0)"] }
+        func check(lost: Int, removed: Int, inclusiveLoss: Bool = true, inclusiveRemoval: Bool = true,
+                   expected: Evaluation.Result, line: UInt = #line) throws {
+            let review = try evaluate(edit: { arm, stage, item in
+                item["before"] = ends + background
+                item["backgroundIDs"] = background.compactMap { $0["pointID"] }
+                if stage == "immediate" {
+                    item["after"] = ends + background
+                } else if arm == "variant" {
+                    item["after"] = Array(ends.dropFirst(lost)) + Array(background.dropFirst(removed))
+                } else {
+                    item["after"] = ends
+                }
+            }, policy: {
+                $0["maximumLostOverBaselineCovered"] = ["numerator": 1, "denominator": 4, "inclusive": inclusiveLoss]
+                $0["minimumRemovedOverLabelledInput"] = ["numerator": 2, "denominator": 3, "inclusive": inclusiveRemoval]
+            })
+            let rates = try goals(review)
+            XCTAssertEqual(rates.loss.numerator, lost, line: line)
+            XCTAssertEqual(rates.loss.denominator, 8, line: line)
+            XCTAssertEqual(rates.removal.numerator, removed, line: line)
+            XCTAssertEqual(rates.removal.denominator, 6, line: line)
+            XCTAssertEqual(review.outcome.result, expected, line: line)
         }
+        try check(lost: 1, removed: 5, expected: .met)
+        try check(lost: 2, removed: 5, expected: .met)
+        try check(lost: 3, removed: 5, expected: .unmet)
+        try check(lost: 1, removed: 3, expected: .unmet)
+        try check(lost: 1, removed: 4, expected: .met)
+        try check(lost: 2, removed: 5, inclusiveLoss: false, expected: .unmet)
+        try check(lost: 1, removed: 4, inclusiveRemoval: false, expected: .unmet)
     }
 
     func testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss() throws {
@@ -276,6 +309,7 @@ final class EvaluationTests: XCTestCase {
             $0["maximumLostOverBaselineCovered"] = ["numerator": 0, "denominator": 0, "inclusive": false]
         }), .invalidPolicy)
         let criterion = try XCTUnwrap(object("target")["criterion"] as? Object)
+        try withheld(evaluate(target: { $0["criteria"] = [criterion, criterion] }), .invalidTarget)
         for key in ["specID", "workspace", "operation", "obligation", "binding", "revision",
                     "passportDigest", "planDigest", "declarationDigest", "pointer", "output"] {
             var changed = criterion
@@ -293,15 +327,41 @@ final class EvaluationTests: XCTestCase {
         }
     }
 
+    func testStaleBindingStopsReplayBeforeEvaluation() throws {
+        XCTAssertThrowsError(try evaluate(stale: "swift")) { error in
+            XCTAssertTrue(String(describing: error).contains("stale swift"), "\(error)")
+        }
+    }
+
     func testOneOperationCannotIdentifyTwoArmsEvenWithDistinctInvocations() throws {
         let review = try evaluate(edit: { arm, _, item in
-            if arm == "repeat" {
-                item["operation"] = "baseline"
-                item["invocation"] = "separate"
+            if arm == "baseline" || arm == "repeat" {
+                item["operation"] = "runtime-17"
+                item["invocation"] = "hit-" + arm
             }
-        }, link: { $0["repeat"] = "baseline" })
+        }, link: {
+            $0["baseline"] = "runtime-17"
+            $0["repeat"] = "runtime-17"
+        })
         XCTAssertEqual(try encodableFields(review)["comparable"] as? Bool, true)
         withheld(review, .observationMismatch)
+    }
+
+    func testSubstitutingOneCaseOperationAtBothBoundariesWithholdsVerdict() throws {
+        let operations = ["baseline": "runtime-17", "repeat": "runtime-39", "variant": "runtime-82"]
+        func run(substitute: Bool) throws -> Evaluation {
+            try evaluate(additionalLabels: ["5", "6"], edit: { arm, _, item in
+                item["operation"] = operations[arm]
+            }, editExtra: { arm, _, second in
+                if substitute && arm == "repeat" { second["operation"] = "runtime-93" }
+            }, link: { link in
+                for (arm, id) in operations { link[arm] = id }
+            })
+        }
+        XCTAssertEqual(try run(substitute: false).outcome.result, .met)
+        let swapped = try run(substitute: true)
+        XCTAssertEqual(try encodableFields(swapped)["comparable"] as? Bool, true)
+        withheld(swapped, .observationMismatch)
     }
 
     func testContextDriftAndDirectObservation() throws {
@@ -338,10 +398,16 @@ final class EvaluationTests: XCTestCase {
         try withheld(evaluate(target: { $0["tuning"] = [] }), .invalidHoldout)
         try withheld(evaluate(target: { $0["holdout"] = [sample, sample] }), .invalidHoldout)
         try withheld(evaluate(target: { $0["holdout"] = [sample, tuning] }), .invalidHoldout)
+        try withheld(evaluate(additionalLabels: ["5", "6"], target: { $0["holdout"] = [sample] }), .invalidHoldout)
     }
 
     func testMissingPolicyIncompatibleComparisonOrUnavailableRates() throws {
         try withheld(evaluate(missingPolicy: true), .missingPolicy)
+        let changedRepeat = try evaluate(edit: { arm, _, item in
+            if arm == "repeat" { item["after"] = [] }
+        })
+        XCTAssertEqual(try encodableFields(changedRepeat)["comparable"] as? Bool, false)
+        withheld(changedRepeat, .incompatible)
         let review = try evaluate(missingPolicy: true, edit: { arm, _, item in
             if arm == "repeat" { item["after"] = [] }
         })

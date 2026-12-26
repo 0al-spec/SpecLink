@@ -12,6 +12,8 @@ For [0027 · M3](../specs/nodes/SPECLINK-SPEC-0027.yaml), compare the generated 
 
 For [0028 · M4](../specs/nodes/SPECLINK-SPEC-0028.yaml), compare `adapter` and `restored` in the [Route effects pilot](../../Examples/RouteEffects/README.md). Both return `coast`. Only the test witness sees both writes in `restored`. The [M3 and M4 lifecycle record](reviews/m3-m4-lifecycle.md) covers five criteria. Both nodes reached `reviewed` with `gate_state: none`. Admission remains `not_evaluated`.
 
+The pre-canonical [M5–M8 proposal](proposals/0008-architecture-and-measurements.md) starts with a local MarkerMap binding trial. It remains outside the adopted graph.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

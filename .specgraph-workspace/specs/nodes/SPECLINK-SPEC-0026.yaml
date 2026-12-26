@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0026
 title: M2 · Executable contracts
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T04:07:46Z'
-status: outlined
+updated_at: '2026-12-26T04:51:36Z'
+status: specified
 depends_on:
 - SPECLINK-SPEC-0025
 relates_to:
@@ -22,16 +22,31 @@ acceptance:
 - An ineligible selected route violates the postcondition.
 - An unbound required rule fails preparation before execution.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
-  code. Preserve the following product objective. Generate a precondition and postcondition from typed
-  SpecificationCore rules. First agree on rejection behavior, thrown errors and permitted state capture.
+  code. Preserve the following product objective. Generate a precondition and a postcondition from two
+  explicitly mapped SpecificationCore rules for a local @SpecObject pilot with an explicit contract binding
+  at RouteSpec.selection. Distinguish an incomplete request from a valid noPath and a rejected result.
 specification:
-  objective: Generate a precondition and postcondition from typed SpecificationCore rules. First agree
-    on rejection behavior, thrown errors and permitted state capture.
+  objective: Generate a precondition and a postcondition from two explicitly mapped SpecificationCore
+    rules for a local @SpecObject pilot with an explicit contract binding at RouteSpec.selection. Distinguish
+    an incomplete request from a valid noPath and a rejected result.
   scope:
     in:
-    - One Route operation and its explicitly mapped rules.
+    - Prepare one synchronous, nonthrowing Route operation. Resolve both required typed rule bindings
+      before execution. If either binding is missing or unknown, fail preparation and identify the unbound
+      rule.
+    - Use one immutable input snapshot with each candidate's route, passability and road availability
+      in request order. Preserve repeated candidates. The checks may inspect only this snapshot and the
+      proposed result. Do not record their contents.
+    - Require known road availability for every candidate before selection. If any road is unknown, return
+      a typed precondition failure without running the selection body.
+    - Run the body once on valid input. Check its result against the same snapshot without querying the
+      roads again. Expect the first passable candidate on an open road, or noPath exactly when none qualifies.
+    - On a mismatch, return a distinct typed postcondition failure that identifies the violated rule and
+      withholds the proposed result.
     out:
-    - Inferring predicates from prose or silently choosing a rejection policy.
+    - Inferring predicates from prose or treating the roads.read capability as a rule binding.
+    - Changing DEMO-SPEC-0001, defining a rejection policy for other operations or supporting throwing
+      and asynchronous bodies.
   bdd_scenarios:
   - id: SPECLINK-MAP-0026
     scenario: Reject an invalid result
@@ -39,4 +54,46 @@ specification:
     - Given a valid request and a closed road
     - When the implementation selects that road
     - Then the generated postcondition identifies the invalid selection
+  - id: SPECLINK-MAP-0026-ORDER
+    scenario: Choose the first eligible candidate in request order
+    steps:
+    - Given open roads and candidates hills, coast and valley with only hills impassable
+    - When the selector runs on the snapshot
+    - Then it returns coast
+    - When the same candidates are ordered hills, valley and coast
+    - Then it returns valley
+  - id: SPECLINK-MAP-0026-ABSENCE
+    scenario: Return noPath for a complete request without an eligible candidate
+    steps:
+    - Given an impassable candidate on an open road and a passable candidate on a closed road
+    - When the selector runs
+    - Then it returns noPath
+    - When the selector runs with no candidates
+    - Then it also returns noPath
+  - id: SPECLINK-MAP-0026-UNKNOWN
+    scenario: Reject incomplete input even after an eligible candidate
+    steps:
+    - Given a passable coast on an open road followed by impassable hills with unknown road availability
+    - When the generated precondition checks the request
+    - Then the call returns a typed precondition failure and the selection body never runs
+  - id: SPECLINK-MAP-0026-SNAPSHOT
+    scenario: Check the return against the input used for selection
+    steps:
+    - Given a snapshot with passable coast and valley in that order and both roads open
+    - When the live coast road closes after capture and the body returns coast
+    - Then the postcondition accepts coast without reading live road state
+  - id: SPECLINK-MAP-0026-WITHHOLD
+    scenario: Withhold a plausible but incorrect result
+    steps:
+    - Given passable coast and valley in that order with both roads open
+    - When the body returns valley
+    - Then the call identifies the violated postcondition and withholds the route
+    - When the body returns noPath for the same input
+    - Then the same rule blocks the false absence
+  - id: SPECLINK-MAP-0026-UNBOUND
+    scenario: Stop before the first call if a required rule has no binding
+    steps:
+    - Given a declared postcondition with no corresponding typed rule
+    - When the object binding is prepared
+    - Then preparation identifies the unbound rule and prevents execution
 gate_state: none

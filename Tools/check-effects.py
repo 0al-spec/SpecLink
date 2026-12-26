@@ -12,7 +12,7 @@ FIXTURE = ROOT / "Examples/RouteEffects"
 NODE = "SPECLINK-SPEC-0028"
 SPEC = ROOT / f".specgraph-workspace/specs/nodes/{NODE}.yaml"
 # Review both pointers and their controls/cases together before updating this exact-byte pin.
-REVISION = "sha256:d5664e29e5e872efdd9572723332ca4a54c154a87f7b4ea4501555f95f46c297"
+REVISION = "sha256:24f36fa24ba26e5c0d88d46a8bf4c0a85de324080219a4589a5361fca37ede36"
 ACCEPTANCE = [
     {"pointer": "/acceptance/0", "controls": ["positive", "absent-port", "read-only"],
      "cases": ["global", "hidden", "unchanged", "restored", "unavailable"]},
@@ -63,7 +63,7 @@ def object_pins(binary):
 
 def controls(compiler, work):
     source = (FIXTURE / "Pilot.swift").read_text()
-    anchor = "    return CheckedRouteSelector(dependencies)"
+    anchor = "    return CheckedRouteSelector(dependencies)(request)"
     require(source.count(anchor) == 1, "Expected one generated dependency consumer")
 
     def check(label, candidate, wanted):
@@ -108,7 +108,11 @@ def verify(work):
                 and row["comparison"] == comparison, f"Wrong endpoint diagnostic for {name}")
         require(0 < int(row["operationID"]) < 2**64, f"Invalid operation ID for {name}")
         operations.add(row["operationID"])
+        # A write moved into the snapshot callback would still change the final count.
+        require(witness[name].get("globalChangesAtEntry") == shared,
+                f"Wrong global write count at selector entry for {name}")
         require(witness[name] == {"operationID": row["operationID"], "entries": 1, "captures": 1,
+                                  "globalChangesAtEntry": shared,
                                   "protectedChanges": protected, "otherChanges": other, "globalChanges": shared},
                 f"Unexpected test witness for {name}")
     require(len(operations) == len(expected), "Reused operation ID")

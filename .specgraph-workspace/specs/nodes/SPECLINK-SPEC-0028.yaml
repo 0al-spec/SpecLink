@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0028
 title: M4 · Effects and invariants
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T07:03:31Z'
+updated_at: '2026-12-26T13:40:29Z'
 status: specified
 depends_on:
 - SPECLINK-SPEC-0026
@@ -24,14 +24,21 @@ acceptance:
 acceptance_evidence:
 - criterion: Compare an absent port, direct global call and write hidden inside an adapter. Report uncovered
     paths explicitly.
-  evidence: Local pilot before the M4 transition, using the original outlined node (SHA-256 1aeba05b2255e22945b26c4639c87489741c3deaf2f30013f81f54eb19762f72).
-    The [compiler controls](../../../Tools/check-effects.py) accepted the read-only consumer and rejected
-    the absent writer port and roads.close. The direct global call compiled. A separate [test witness](../../../Examples/RouteEffects/Pilot.swift)
-    counted one global write and one hidden adapter write to another store in separate calls. Both returned
-    coast. The report left global calls, adapter internals and other stores uncovered. These local findings
-    are provider_reported with admission not_evaluated.
+  evidence: The original pilot used the outlined node (SHA-256 1aeba05b2255e22945b26c4639c87489741c3deaf2f30013f81f54eb19762f72).
+    Both global and hidden ran through the [adapter callback](https://github.com/0al-spec/SpecLink/blob/09b96096dfe092a7f19bb7c4c1efe3592f412850/Examples/RouteEffects/Pilot.swift#L71-L101),
+    leaving a direct call from the consumer untested. A local replay of the corrected [fixture](../../../Examples/RouteEffects/Pilot.swift)
+    used the specified node before this evidence update (SHA-256 d5664e29e5e872efdd9572723332ca4a54c154a87f7b4ea4501555f95f46c297).
+    The compiler accepted the read-only consumer and rejected the absent writer and roads.close. In global
+    the consumer called closeGlobalRoad() directly before invoking CheckedRouteSelector with a passive
+    adapter. The witness recorded globalChangesAtEntry=1 and globalChanges=1. In hidden the adapter wrote
+    to another store after capture, with globalChangesAtEntry=0 and otherChanges=1. Both routes agreed
+    and the protected endpoints were equal. The report left global calls, adapter internals and other
+    stores uncovered. To repeat, run `sh Tools/check.sh --expect-fixture full` from the repository root
+    and join effects/report.json and effects/witness.json by case and operationID. The replay report had
+    SHA-256 24dbb58bdc86e68d02168fe2789ba6d6a4afab9ca2ce96dce4d2d244c44a8528. Findings were provider_reported
+    with admission not_evaluated.
 - criterion: Detect an observed forbidden state change even when the route is correct.
-  evidence: In the same pre-transition pilot, the [adapter](../../../Examples/RouteEffects/Pilot.swift)
+  evidence: In the original pilot with the outlined node, the [adapter](../../../Examples/RouteEffects/Pilot.swift)
     closed coast after one snapshot. CheckedRouteSelector returned the correct route, coast, and the [independent
     comparison](../../../Examples/RouteEffects/Boundary.swift) flagged the forbidden state change. The
     unchanged and restored cases had equal endpoints despite zero and two changes respectively. Equal

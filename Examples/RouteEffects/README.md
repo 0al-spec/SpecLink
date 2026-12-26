@@ -2,12 +2,13 @@
 
 Can the selector return `coast` while an adapter closes that very road?
 The [M4 pilot](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0028.yaml)
-forbids writing road state during one synchronous
-[`CheckedRouteSelector` call](../../Sources/RouteContracts/RouteContracts.swift).
+forbids writing road state during a synchronous operation that calls
+[`CheckedRouteSelector`](../../Sources/RouteContracts/RouteContracts.swift) once.
 The selector uses a snapshot taken while `coast` is open. The
 [adapter](Pilot.swift) can write after capture, so the selected route still
 agrees with the snapshot. The [observer](Boundary.swift) separately compares
-the live state of the protected road just before and after the call.
+the live state of the protected road immediately before and after the
+dependency consumer runs.
 
 ## Run from the SpecLink root
 
@@ -44,8 +45,10 @@ each. Inspect the corresponding Swift files and compiler logs in `effects/`.
 | `absent-port` | `dependencies.writer.close(.coast)` | The dependencies have no `writer` member. |
 | `read-only` | `dependencies.roads.close(.coast)` | The road reader has no `close` member. |
 
-The restriction applies to access through those dependencies. A direct call
-to `closeGlobalRoad()` still compiles and runs in the `global` case.
+The restriction applies to access through those dependencies. In `global`,
+the same consumer directly calls `closeGlobalRoad()` inside the observed
+operation, then invokes the selector with a passive adapter. In `hidden`,
+the adapter writes to a separate store after it captures the snapshot.
 
 ## Compare the six calls
 
@@ -53,6 +56,12 @@ Each call returns `coast` with `routeAgrees` set to `true`. Match each
 `effects/observations.json` row to the separate `effects/witness.json` row
 by case and `operationID`. The test witness counts one entry and one snapshot
 per call. Its write counts are unavailable to the observer.
+
+The selector emits its entry probe before requesting the snapshot.
+For `global`, the witness must count one global write at that probe
+(`globalChangesAtEntry`) and one in total (`globalChanges`). Moving the
+write into the adapter callback would give zero at entry and fail the trial.
+Every other case requires zero global writes at both points.
 
 | Call | Observer comparison | Writes counted by the test witness |
 | --- | --- | --- |

@@ -22,6 +22,8 @@ The [M7 and M8 adoption record](reviews/m7-m8-adoption.md) brings the graph to 4
 
 [0047 · M8](../specs/nodes/SPECLINK-SPEC-0047.yaml) combines that replay with [0030](../specs/nodes/SPECLINK-SPEC-0030.yaml) to evaluate one reviewed obligation. At one selected output, check both new end loss and labelled background removal on a held-out cohort. Without an owner policy or complete evidence the verdict stays open. [Proposal 0008](proposals/0008-architecture-and-measurements.md) explains why these measurements cannot establish fewer user corrections.
 
+The [M5–M8 evidence review](reviews/m5-m8-lifecycle.md) maps 34 BDD scenarios to XCTest and local trials. It also records the open decisions on M5 and the criterion mapping in 0030.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

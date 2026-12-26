@@ -99,6 +99,18 @@ def prepare(folder, style, tools):
     return app
 
 
+def passing_tests(xml, filtered):
+    cases = list(ET.parse(xml).iter("testcase"))
+    selected = sorted((case.attrib["classname"], case.attrib["name"]) for case in cases)
+    expected = ["closedRoad()"] if filtered else ["closedRoad()", "picksFirstAvailable()"]
+    require(
+        selected == [("RouteTests", name) for name in expected]
+        and all(case.find(tag) is None for case in cases for tag in ("skipped", "failure", "error")),
+        f"Expected passing RouteTests cases {expected}: {xml}",
+    )
+    return [name for _, name in selected]
+
+
 def attempt(app, tools, selection, expected_hits):
     folder = app.parent / selection
     folder.mkdir()
@@ -106,11 +118,7 @@ def attempt(app, tools, selection, expected_hits):
     flags = ["--filter", "closedRoad"] if selection == "filtered" else []
     log = swift(app, "test", "--disable-xctest", "--xunit-output", xml, *flags)
     (folder / "tests.log").write_bytes(log)
-    tests = sorted(case.attrib["name"] for case in ET.parse(xml).iter("testcase"))
-    require(
-        tests == (["closedRoad()"] if flags else ["closedRoad()", "picksFirstAvailable()"]),
-        f"Wrong Swift Testing selection: {tests}",
-    )
+    tests = passing_tests(xml, bool(flags))
 
     # The application is a separate process, including when the bound test was filtered out.
     output = run(binaries(app) / "RouteDemo", cwd=app)
@@ -137,18 +145,25 @@ def attempt(app, tools, selection, expected_hits):
     (implementation,) = [link for link in data["links"] if link["kind"] in ("implements", "scope")]
     (verification,) = [link for link in data["links"] if link["kind"] == "verifies"]
     (finding,) = [item for item in data["findings"] if item["obligation"] == verification["reference"]]
+    elements = read(app / "passport.json")["spec"]["implementation"]["elements"]
+    (anchor,) = next(item["anchors"] for item in elements if item["id"] == "candidate-selection")
+    unbound = sorted((item["obligation"], item["status"]) for item in data["findings"] if item != finding)
     symbol = "RouteSelector.callAsFunction" if app.parent.name == "SpecObject" else "selectRoute"
     require(
         data["admission"] == "not_evaluated"
         and data["identity"]["binding"] == "selection-binding"
         and implementation["kind"] == ("scope" if expected_hits else "implements")
         and implementation["code"] == 17
-        and implementation["symbol"] == symbol
+        and data["identity"]["anchor"] == anchor
+        and implementation["path"] == anchor["path"]
+        and implementation["symbol"] == anchor["symbol"] == symbol
         and implementation["reference"] == "RouteSpec.selection"
         and verification["reference"] == "RouteSpec.firstAvailable"
         and finding["criterion"] == "deterministic-selection"
         and finding["test"] == "RouteTests.picksFirstAvailable()"
-        and finding["status"] == ("no_result" if flags else "passed"),
+        and finding["status"] == ("no_result" if flags else "passed")
+        and unbound
+        == [("RouteSpec.noPath", "missing_binding"), ("RouteSpec.unchangedWorld", "missing_binding")],
         f"Unexpected binding or finding: {report}",
     )
     require(

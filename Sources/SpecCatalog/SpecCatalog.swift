@@ -57,7 +57,7 @@ enum SpecCatalog {
         if let contract = catalog.contract {
             print("\(contract.node) \(contract.scenario) \(catalog.digest)")
         } else if let trial = catalog.trial {
-            print("\(trial.node) \(trial.scenario) \(trial.reviewState) \(catalog.digest)")
+            print("\(trial.node) \(trial.scenario) \(trial.reviewState.rawValue) \(catalog.digest)")
         } else {
             print("\(catalog.passport.id) \(catalog.sites[0].binding) \(catalog.digest)")
         }

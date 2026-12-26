@@ -4,9 +4,11 @@ import sys
 from pathlib import Path
 
 root, node_path, node_id, scenario_id, *flags = sys.argv[1:]
-if flags not in ([], ["--specified-trial"]):
-    raise SystemExit("Unexpected native BDD reader options")
-status = "specified" if flags else "reviewed"
+status = "reviewed"
+if flags:
+    if len(flags) != 2 or flags[0] != "--trial-state" or flags[1] not in {"specified", "linked", "reviewed"}:
+        raise SystemExit("Unexpected native BDD reader options")
+    status = flags[1]
 tools = Path(root).resolve(strict=True) / "tools"
 if not (tools / "native_bdd" / "__init__.py").is_file():
     raise SystemExit("Expected a SpecGraph checkout with native_bdd")
@@ -24,4 +26,6 @@ if sum(s.id == scenario_id for s in result.scenarios) != 1:
 node = load_yaml_text(source)
 if (node.get("id"), node.get("kind"), node.get("status")) != (node_id, "spec", status):
     raise SystemExit("Native node identity or status mismatch")
+if flags and node.get("gate_state") != "none":
+    raise SystemExit("Expected an ungated trial node")
 print("sha256:" + result.source_sha256)

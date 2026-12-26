@@ -8,28 +8,28 @@ struct NativeReader {
     let specGraph: URL
 
     func validate(_ path: URL, _ contract: Catalog.Contract) throws {
-        try read(path, contract, trial: false)
+        try read(path, arguments: [contract.node, contract.scenario], revision: contract.revision)
     }
 
-    func validateTrial(_ path: URL, _ pin: Catalog.Contract) throws {
-        try read(path, pin, trial: true)
+    func validateTrial(_ path: URL, _ pin: Catalog.Trial) throws {
+        try read(path, arguments: [pin.node, pin.scenario, "--trial-state", pin.reviewState.rawValue],
+                 revision: pin.revision)
     }
 
-    private func read(_ path: URL, _ contract: Catalog.Contract, trial: Bool) throws {
+    private func read(_ path: URL, arguments: [String], revision: String) throws {
         guard let script = Bundle.module.url(forResource: "read-native-bdd", withExtension: "py") else {
             throw Catalog.Problem("Missing native BDD adapter")
         }
         let process = Process()
         process.executableURL = python
-        process.arguments = ["-I", "-B", script.path, specGraph.path, path.path, contract.node, contract.scenario]
-        if trial { process.arguments?.append("--specified-trial") }
+        process.arguments = ["-I", "-B", script.path, specGraph.path, path.path] + arguments
         let output = Pipe()
         process.standardOutput = output
         try process.run()
         let digest = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         guard process.terminationReason == .exit, process.terminationStatus == 0,
-              digest == Data((contract.revision + "\n").utf8) else {
+              digest == Data((revision + "\n").utf8) else {
             throw Catalog.Problem("Native reader rejected the scenario or returned a different source revision")
         }
     }

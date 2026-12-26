@@ -1,5 +1,8 @@
 # M2 · Route contract pilot approval
 
+> The node status and Supervisor question below describe the original approval.
+> See the [M1 and M2 lifecycle record](m1-m2-lifecycle.md) for the subsequent transitions and their scope.
+
 At `2026-12-26T05:34:46Z` the SpecLink project owner approved the M2 pilot
 on the strength of the completed local checks. The decision covers the
 [synchronous Host selector](https://github.com/0al-spec/SpecLink/blob/3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa/Sources/RouteContracts/RouteContracts.swift)

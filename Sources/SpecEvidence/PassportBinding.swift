@@ -140,6 +140,9 @@ struct PassportDocument: Decodable {
         guard let locator = reference["locator"] as? [String: Any] else {
             throw Catalog.Problem("Missing locator for contract reference \(id)")
         }
+        guard locator["mapping_sha256"] == nil, locator["pointers"] == nil else {
+            throw Catalog.Problem("Trial locator fields require the explicit specgraph_trial mode")
+        }
         return try JSONDecoder().decode(Locator.self, from: JSONSerialization.data(withJSONObject: locator))
     }
 }

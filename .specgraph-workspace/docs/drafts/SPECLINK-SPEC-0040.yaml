@@ -1,0 +1,31 @@
+id: SPECLINK-SPEC-0040
+title: Trust and distribution
+kind: spec
+created_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T02:31:23Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0015
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/roadmap.md
+acceptance:
+- The reviewer can identify the authority and inputs required for each decision.
+- A reproducible local result cannot implicitly authorize either evidence admission or release.
+specification:
+  objective: Separate technical replay, evidence admission and permission to release the SDK.
+  scope:
+    in:
+    - Provenance, independent replay and release review.
+    out:
+    - Publishing binaries or automatically approving a provider.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0040
+    scenario: Separate two decisions
+    steps:
+    - Given an admitted report for a particular build
+    - When publication authorization is missing
+    - Then the release remains undecided

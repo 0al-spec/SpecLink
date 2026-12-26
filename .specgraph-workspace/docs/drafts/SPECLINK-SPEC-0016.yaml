@@ -1,0 +1,34 @@
+id: SPECLINK-SPEC-0016
+title: SpecLink · Product roadmap
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T02:27:53Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to: []
+refines: []
+inputs:
+- docs/roadmap.md
+- docs/proposals/0007-core-mvp.md
+acceptance:
+- A reviewer can reach each track from one root and follow its acceptance criteria, scenarios and dependencies.
+- Show the pinned Core review separately from proposals, future work and release authority. Identify partial
+  checks by criterion.
+- Preserve the same criterion identity when moving from a Swift binding to a runtime report or indicate
+  the missing link.
+specification:
+  objective: Trace one product requirement from a pinned revision to the code, test and actual consumer
+    of a decision. Track which claim each check supports and where the chain stops.
+  scope:
+    in:
+    - Foundations, Core MVP, object design, macros, integration and release decisions.
+    out:
+    - Canonical adoption, evidence admission and publication by opening this map.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0016
+    scenario: Find the limit of a successful test
+    steps:
+    - Given a matching return and a passing test
+    - When the reviewer opens the decision-use branch
+    - Then the map distinguishes a measured consumer input from a missing observation

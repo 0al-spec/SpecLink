@@ -1,0 +1,37 @@
+id: SPECLINK-SPEC-0025
+title: M1 · Author experience
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T02:28:34Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0001
+- SPECLINK-SPEC-0013
+refines:
+- SPECLINK-SPEC-0024
+inputs:
+- docs/roadmap.md
+- docs/proposals/0001-pinned-catalog.md
+acceptance:
+- An @Implements function yields a static binding without an entry hit.
+- An @SpecScope function and an @SpecObject operation each emit exactly one hit per invocation in their
+  respective builds.
+- Filtering the @Test(.verifies(...)) test keeps its binding visible with no result.
+- Reject a different catalog with the same numeric site.
+specification:
+  objective: Compare three declaration styles in separate consumer builds for one Route criterion. Retain
+    the revision, binding, digest, symbol, test selection, result and operation.
+  scope:
+    in:
+    - A Swift consumer with an active probe sink and an offline catalog.
+    out:
+    - Generating a new public annotation or requiring OpenTelemetry.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0025
+    scenario: Separate a test skip from a missing binding
+    steps:
+    - Given a marked operation and a bound test
+    - When the test is filtered out and the operation runs
+    - Then the entry remains visible and the test has no observed result

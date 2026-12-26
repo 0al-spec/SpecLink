@@ -1,0 +1,26 @@
+# Review projection for earlier roots. The source files stay pinned.
+root: SPECLINK-SPEC-0016
+parents:
+  SPECLINK-SPEC-0001: SPECLINK-SPEC-0017
+  SPECLINK-SPEC-0002: SPECLINK-SPEC-0017
+  SPECLINK-SPEC-0003: SPECLINK-SPEC-0005
+  SPECLINK-SPEC-0004: SPECLINK-SPEC-0005
+  SPECLINK-SPEC-0005: SPECLINK-SPEC-0017
+  SPECLINK-SPEC-0006: SPECLINK-SPEC-0039
+  SPECLINK-SPEC-0007: SPECLINK-SPEC-0035
+labels:
+  SPECLINK-SPEC-0001: Pinned Swift catalog
+  SPECLINK-SPEC-0002: Decision versus rule entry
+  SPECLINK-SPEC-0003: Route · first match
+  SPECLINK-SPEC-0004: Supervisor · prompt
+  SPECLINK-SPEC-0005: Decision → consumer → output
+  SPECLINK-SPEC-0006: OpenTelemetry · proposal
+  SPECLINK-SPEC-0007: Core MVP
+  SPECLINK-SPEC-0008: Cross-domain reporting
+  SPECLINK-SPEC-0009: Core 1 · Findings
+  SPECLINK-SPEC-0010: Core 2 · Common verifier
+  SPECLINK-SPEC-0011: Independent client
+  SPECLINK-SPEC-0012: Core 3 · Async boundaries
+  SPECLINK-SPEC-0013: Core 4 · Typed bindings
+  SPECLINK-SPEC-0014: Core 5 · Installation
+  SPECLINK-SPEC-0015: Core 6 · Offline replay

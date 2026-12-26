@@ -18,6 +18,10 @@ public struct RouteSelector: Sendable {
 
 Для [нативного BDD SpecGraph](.specgraph-workspace/docs/reviews/0007-core-mvp/core-4.md) команды `generate-native` и `verify-native` читают список возможностей из отдельного файла. В этом режиме `requires` внутри сценария считается ошибкой. Сам SpecGraph проверяет исходный YAML.
 
+## Карта SpecLink в SpecSpace
+
+[Общий roadmap](.specgraph-workspace/docs/roadmap.md) объединяет Core MVP, эксперименты с решениями, Elegant Objects, макросы и продуктовые интеграции. Корень графа — `SPECLINK-SPEC-0016`. [Команда сборки](.specgraph-workspace/docs/roadmap.md#local-preview) создаёт отдельную копию для просмотра и сохраняет исходные черновики. Дроби в заголовках Core отражают результаты исторической проверки.
+
 ## Проверка Core MVP
 
 [Сверка по критериям](.specgraph-workspace/docs/reviews/0007-core-mvp/review.md) связывает 38 требований в девяти черновиках с наблюдениями и ограничениями. Два вопроса остались открытыми. Как трактовать устаревание состояния при выборе маршрута? Сможет ли другой человек повторить проверку той же записи без доступа к проекту? Черновики ожидают отдельного решения о принятии.

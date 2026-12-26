@@ -1,0 +1,36 @@
+id: SPECLINK-SPEC-0019
+title: Route · first available
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T02:31:23Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0003
+- SPECLINK-SPEC-0010
+refines:
+- SPECLINK-SPEC-0037
+inputs:
+- docs/roadmap.md
+- docs/reviews/0007-core-mvp/prompt-release.md
+acceptance:
+- EO-02 — A missing earlier attempt blocks first-match inference. A missing later attempt preserves a
+  known match and its gap. All known failures establish no path.
+- EO-03 — Strict verification rejects incomplete evidence while diagnostic replay preserves independent
+  findings. Both select the earliest known match on complete input.
+specification:
+  objective: Let the reconstructed choice determine which comparisons are justified. Start with the first-match
+    examples beyond the 64 historical no-path cases.
+  scope:
+    in:
+    - Ordered attempts and strict and diagnostic readers.
+    out:
+    - Assigning stale to a valid no-path result.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0019
+    scenario: A lost attempt follows the first match
+    steps:
+    - Given A failed, B succeeded and C is missing
+    - When the consumer receives C
+    - Then report the substitution and the missing attempt together

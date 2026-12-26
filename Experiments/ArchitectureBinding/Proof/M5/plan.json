@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "profile": "architecture_binding_v1",
+  "passport_digest": "sha256:cd22874632bad01075c6846800e769326dc477d6bf5abc168cdbaf4c354583a5",
+  "operation": "M5.bind",
+  "report_kind": "static_binding",
+  "checks": [
+    {"binding_id": "bind-same-address", "private_trial_required": false},
+    {"binding_id": "bind-selector-errors", "private_trial_required": false},
+    {"binding_id": "bind-local-declaration", "private_trial_required": false},
+    {"binding_id": "bind-stale-inputs", "private_trial_required": false},
+    {"binding_id": "bind-static-report", "private_trial_required": false},
+    {"binding_id": "bind-effective-source", "private_trial_required": false},
+    {"binding_id": "bind-private-map", "private_trial_required": true, "private_trial_id": "m5-real-selectors-v1"}
+  ]
+}

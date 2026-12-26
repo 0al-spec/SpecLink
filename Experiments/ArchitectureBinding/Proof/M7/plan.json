@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "profile": "architecture_binding_v1",
+  "passport_digest": "sha256:dad4c4171b78432e71723cc13014cc87a943281f17767144ccf2329d252a82c0",
+  "operation": "M7.compare",
+  "report_kind": "controlled_comparison",
+  "checks": [
+    {"binding_id": "bind-paired-boundaries", "private_trial_required": false},
+    {"binding_id": "bind-compatible-replays", "private_trial_required": false},
+    {"binding_id": "bind-isolated-scale", "private_trial_required": true, "private_trial_id": "m7-air-replay-125-v1"},
+    {"binding_id": "bind-output-deltas", "private_trial_required": false},
+    {"binding_id": "bind-comparison-scope", "private_trial_required": false}
+  ]
+}

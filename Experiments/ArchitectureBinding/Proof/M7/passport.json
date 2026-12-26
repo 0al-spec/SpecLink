@@ -1,0 +1,137 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {"passport_id": "fp.speclink.architecture.m7", "feature_id": "feature.speclink.architecture.m7", "version": "0.1.0", "status": "draft", "issuer": "speclink", "title": "M7 · Compare a PlaneGate threshold change at two boundaries", "owner": "speclink"},
+  "spec": {
+    "intent": {
+      "summary": "Let a reviewer distinguish ends recovered immediately by relaxing PlaneGate from those still recovered after ColorPlateaus and inspect the accompanying change in extra points.",
+      "acceptance_criteria": [
+        {"id": "paired-boundaries", "text": "Verify the pinned M5 address and both M6 observations per case in three distinct runs of one instrumented build. Pair the same input before PlaneGate with the immediate PlaneGate output and separately with the final ColorPlateaus output. Require each output to be a subset of the preceding point set with unchanged end assignments. Require distinct boundary names and consistent observation origin within and across runs. Pair direct observations by operation and invocation within a run. Reject reuse of the pair across runs."},
+        {"id": "compatible-replays", "text": "Match cases, point identities and end assignments, labels, M6 context, initialization, samples and fitted plane across runs. Require relief mode. Repeat the baseline at scale 1 and require identical per-case output point sets at each boundary. Ignore ordering. Reject malformed inputs. For incompatible measurements, identify mismatches and withhold all comparison results."},
+        {"id": "isolated-scale", "text": "Change only the scale of the final asymmetric residual limits from 1 to a different finite positive value. Exercise 1.25 in the local MarkerMap pilot. Keep the shared tolerance T and fitting unchanged. For scale above 1 the immediate output must include all baseline gate points. For scale below 1 it must be a subset. Allow downstream losses in either direction."},
+        {"id": "output-deltas", "text": "Compare variant against baseline by case at each boundary. Identify recovered and newly lost ends using the same initial coverage. Report changes in total points, duplicate matches and unmatched points separately. Preserve M6 background removal numerators, denominators and unavailability reasons."},
+        {"id": "comparison-scope", "text": "Share only aggregate observations or opaque references. Keep case identities, captures, point sets, paths, mismatch details and actual pins local. Neither digests nor distinct run IDs prove execution. Leave improvement, policy compliance and evidence admission undecided."}
+      ]
+    },
+    "contract_refs": [
+      {
+        "id": "architecture",
+        "relation": "implements",
+        "provider": "specgraph",
+        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0046", "review_state": "outlined", "node_file": "specs/nodes/SPECLINK-SPEC-0046.yaml", "spec_sha256": "sha256:1b4cf992f5e8d1898fecf186f286e43303518943d30efb074bbb7bee97e5ad39"}
+      }
+    ],
+    "implementation": {
+      "repositories": [
+        {"name": "speclink"}
+      ],
+      "elements": [
+        {
+          "id": "outputs",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.init"}
+          ]
+        },
+        {
+          "id": "total",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
+          ]
+        },
+        {
+          "id": "delta",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Delta.init"}
+          ]
+        },
+        {
+          "id": "replay",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Comparison.swift", "symbol": "Experiment.replay"}
+          ]
+        },
+        {
+          "id": "pair",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Comparison.swift", "symbol": "Experiment.stageIssues"}
+          ]
+        },
+        {
+          "id": "measure",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "Observation.measure"}
+          ]
+        },
+        {
+          "id": "testPerCaseOutputSwapsAndPooledBackground",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testPerCaseOutputSwapsAndPooledBackground"}
+          ]
+        },
+        {
+          "id": "testAnnotationAndMissingBoundariesWithholdBothDeltas",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testAnnotationAndMissingBoundariesWithholdBothDeltas"}
+          ]
+        },
+        {
+          "id": "testRepeatAndGateCompareIDsEvenWhenCountsMatch",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testRepeatAndGateCompareIDsEvenWhenCountsMatch"}
+          ]
+        },
+        {
+          "id": "testFixedContextAndCaseInputs",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testFixedContextAndCaseInputs"}
+          ]
+        },
+        {
+          "id": "testInvalidFilterOutputsAndDirectReferences",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testInvalidFilterOutputsAndDirectReferences"}
+          ]
+        },
+        {
+          "id": "testOriginsAndIndependentReplays",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testOriginsAndIndependentReplays"}
+          ]
+        },
+        {
+          "id": "testMissingLabelsAndEmptyOutputs",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testMissingLabelsAndEmptyOutputs"}
+          ]
+        }
+      ],
+      "bindings": [
+        {"id": "bind-paired-boundaries", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["paired-boundaries"], "element_ids": ["replay", "pair"], "test_element_ids": ["testAnnotationAndMissingBoundariesWithholdBothDeltas", "testInvalidFilterOutputsAndDirectReferences", "testOriginsAndIndependentReplays"]},
+        {"id": "bind-compatible-replays", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["compatible-replays"], "element_ids": ["replay", "pair"], "test_element_ids": ["testAnnotationAndMissingBoundariesWithholdBothDeltas", "testRepeatAndGateCompareIDsEvenWhenCountsMatch", "testFixedContextAndCaseInputs", "testOriginsAndIndependentReplays"]},
+        {"id": "bind-isolated-scale", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["isolated-scale"], "element_ids": ["pair"], "test_element_ids": ["testRepeatAndGateCompareIDsEvenWhenCountsMatch", "testFixedContextAndCaseInputs"]},
+        {"id": "bind-output-deltas", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["output-deltas"], "element_ids": ["replay", "measure", "outputs", "delta", "total"], "test_element_ids": ["testPerCaseOutputSwapsAndPooledBackground", "testMissingLabelsAndEmptyOutputs"]},
+        {"id": "bind-comparison-scope", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["comparison-scope"], "element_ids": ["replay"], "test_element_ids": ["testPerCaseOutputSwapsAndPooledBackground", "testAnnotationAndMissingBoundariesWithholdBothDeltas"]}
+      ]
+    },
+    "evidence": {
+      "required_level": "L2",
+      "probes": [
+        {"id": "pilot.m7", "event": "fp.feature.code_path.executed", "level": "L2", "required": false, "element_ids": ["replay"]}
+      ]
+    },
+    "privacy": {"pii_allowed": false, "retention_days": 1, "raw_payload_storage": false}
+  }
+}

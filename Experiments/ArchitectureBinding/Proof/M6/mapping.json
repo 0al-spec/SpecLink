@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b",
+  "passport_digest": "sha256:c13874c589ea5308a31a7d1a0c4374d3a44c2a77637a986ffa8682edc8381d21",
+  "plan_digest": "sha256:4cc81528ed30c2be57cfcd6d2d125d24ad66c02c89c6ab4f77967911871b898d",
+  "pointers": [
+    {"criterion": "pinned-run", "pointer": "/acceptance/0"},
+    {"criterion": "observation-origin", "pointer": "/acceptance/1"},
+    {"criterion": "covered-ends", "pointer": "/acceptance/2"},
+    {"criterion": "labelled-removal", "pointer": "/acceptance/3"},
+    {"criterion": "measurement-scope", "pointer": "/acceptance/4"}
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {"passport_id": "fp.speclink.architecture.m6", "feature_id": "feature.speclink.architecture.m6", "version": "0.1.0", "status": "draft", "issuer": "speclink", "title": "M6 · Measure changes across PlaneGate in one run", "owner": "speclink"},
+  "spec": {
+    "intent": {
+      "summary": "Let a reviewer see which marked ends disappeared or appeared across PlaneGate in a single MarkerMap case and how the two boundaries were obtained.",
+      "acceptance_criteria": [
+        {"id": "pinned-run", "text": "Verify the pinned M5 address and inputs before attaching observations to a run, case and boundary. Record build, source revision and content digests, device, OS, configuration, tool version, input and annotation digests, split, exclusions, matching procedure and metric version."},
+        {"id": "observation-origin", "text": "Distinguish direct observations with operation and invocation references from reconstructions using saved points. Never infer a direct hit from the declaration or a reconstructed change."},
+        {"id": "covered-ends", "text": "Preserve the covered end sets before and after PlaneGate for each case. Report lost and gained IDs separately, distinguish duplicate matches from unmatched points and compute loss over initially covered ends using MarkerMap's matching rules."},
+        {"id": "labelled-removal", "text": "Measure removal only among explicitly labelled background points present before the gate. Report each rate as unavailable with its reason when a required observation or label set is missing or its denominator is zero. Preserve independently available results."},
+        {"id": "measurement-scope", "text": "Keep captures, identifiers, paths and replay data local. Publish only aggregates or opaque references and digests. Report within-run changes without claims of improvement, policy compliance or admission."}
+      ]
+    },
+    "contract_refs": [
+      {
+        "id": "architecture",
+        "relation": "implements",
+        "provider": "specgraph",
+        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0045", "review_state": "outlined", "node_file": "specs/nodes/SPECLINK-SPEC-0045.yaml", "spec_sha256": "sha256:0c44459ed47399903989798a464a734eaf48c8bd9e16e28d59dab40e9ff2957c"}
+      }
+    ],
+    "implementation": {
+      "repositories": [
+        {"name": "speclink"}
+      ],
+      "elements": [
+        {
+          "id": "run",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "ObservationRun.measure"}
+          ]
+        },
+        {
+          "id": "observe",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "Observation.measure"}
+          ]
+        },
+        {
+          "id": "bind",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.check"}
+          ]
+        },
+        {
+          "id": "testReplayPreservesIdentityThroughEqualCounts",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testReplayPreservesIdentityThroughEqualCounts"}
+          ]
+        },
+        {
+          "id": "testDirectRequiresBothReferences",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testDirectRequiresBothReferences"}
+          ]
+        },
+        {
+          "id": "testDuplicateAndUnmatchedDoNotImplyBackground",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testDuplicateAndUnmatchedDoNotImplyBackground"}
+          ]
+        },
+        {
+          "id": "testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong"}
+          ]
+        },
+        {
+          "id": "testMissingAndEmptyBoundaries",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testMissingAndEmptyBoundaries"}
+          ]
+        },
+        {
+          "id": "testRefuseInconsistentInput",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testRefuseInconsistentInput"}
+          ]
+        }
+      ],
+      "bindings": [
+        {"id": "bind-pinned-run", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["pinned-run"], "element_ids": ["bind", "run"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testRefuseInconsistentInput"]},
+        {"id": "bind-observation-origin", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["observation-origin"], "element_ids": ["run"], "test_element_ids": ["testDirectRequiresBothReferences", "testReplayPreservesIdentityThroughEqualCounts"]},
+        {"id": "bind-covered-ends", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["covered-ends"], "element_ids": ["observe"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testDuplicateAndUnmatchedDoNotImplyBackground"]},
+        {"id": "bind-labelled-removal", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["labelled-removal"], "element_ids": ["observe"], "test_element_ids": ["testDuplicateAndUnmatchedDoNotImplyBackground", "testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong", "testMissingAndEmptyBoundaries", "testRefuseInconsistentInput"]},
+        {"id": "bind-measurement-scope", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["measurement-scope"], "element_ids": ["run"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts"]}
+      ]
+    },
+    "evidence": {
+      "required_level": "L2",
+      "probes": [
+        {"id": "pilot.m6", "event": "fp.feature.code_path.executed", "level": "L2", "required": false, "element_ids": ["run"]}
+      ]
+    },
+    "privacy": {"pii_allowed": false, "retention_days": 1, "raw_payload_storage": false}
+  }
+}

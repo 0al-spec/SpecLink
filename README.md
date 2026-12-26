@@ -52,6 +52,10 @@ public struct RouteSelector: Sendable {
 
 Для отдельной сверки [соберите `spec-catalog`](#генерация-и-проверка) и выполните `"$bin/spec-catalog" verify-trial .specgraph-workspace Examples/RouteContracts/passport.json Examples/RouteContracts/mapping.json Examples/RouteContracts/Catalog.json`. Для дополнительной проверки BDD в SpecGraph укажите в конце пути к его Python и корню проекта. Если узел или mapping изменились, проверьте изменения и обновите соответствующие поля в `locator` паспорта. Затем пересоберите снимок командой `generate-trial` с теми же аргументами и повторите `verify-trial`.
 
+### M4 · Запись при верном маршруте
+
+В [пилоте M4](Examples/RouteEffects/README.md) все шесть вызовов возвращают `coast`. Если адаптер закрыл дорогу после снимка, наблюдатель видит `changed`. Если он успел открыть её снова, обе записи видны только в счётчике теста. Полный запуск создаёт `effects/report.json`, а `--expect-fixture filtered` пропускает M4. [Узел 0028](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0028.yaml) пока в статусе `specified`. Ревью ещё не пройдено, допуск свидетельств — `not_evaluated`.
+
 ## Проверка Core MVP
 
 [Сверка по критериям](.specgraph-workspace/docs/reviews/0007-core-mvp/review.md) связывает 38 требований в девяти черновиках на ревизии `1c8a745f` с наблюдениями и ограничениями. Дроби в заголовках Core показывают, сколько критериев удалось проверить на той ревизии. Два вопроса остались открытыми. Как трактовать устаревание состояния при выборе маршрута? Сможет ли другой человек повторить проверку той же записи без доступа к проекту?

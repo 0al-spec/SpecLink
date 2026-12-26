@@ -31,6 +31,10 @@ capture_inputs() {
         Tools/check-contract-report.py Tools/check-trial.py \
         Examples/RouteObservation/*.json \
         Tools/prepare.sh Patches/*.patch
+    if [ "$expectation" = full ]; then
+        shasum -a 256 Examples/RouteEffects/*.swift Tools/check-effects.py \
+            .specgraph-workspace/specs/nodes/SPECLINK-SPEC-0028.yaml
+    fi
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
     LC_ALL=C sort "$out/source-hashes"
 }
@@ -52,6 +56,9 @@ build_product spec-index
 sh Tools/check-contract-index.sh "$bin/spec-index" "$out/catalog.json"
 swift build --package-path Host --target RouteContracts --disable-experimental-prebuilts -j 4
 sh Tools/check-contract-bindings.sh "$bin" "$out/bindings"
+if [ "$expectation" = full ]; then
+    python3 -B Tools/check-effects.py "$bin" "$out/effects"
+fi
 digest() { shasum -a 256 "$bin/route-demo" | awk '{print $1}'; }
 digest > "$out/route-demo.sha256"
 rc=0
@@ -120,6 +127,9 @@ verify_inputs
     observed/*.v1.json observed/*/request.json observed/*/result.txt observed/*/trace/event-*.json observed/*/report.json \
     contracts.json bindings/* catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml \
     hits.jsonl report.json toolchain.txt > files.sha256)
+if [ "$expectation" = full ]; then
+    (cd "$out" && shasum -a 256 effects/*.json effects/*.swift effects/*.log >> files.sha256)
+fi
 "$bin/spec-index" --find "$out/report.json" deterministic-selection
 echo "Report: $out/report.json"
 if [ -n "$expectation" ]; then

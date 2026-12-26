@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0028
 title: M4 · Effects and invariants
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T04:07:46Z'
-status: outlined
+updated_at: '2026-12-26T07:03:31Z'
+status: specified
 depends_on:
 - SPECLINK-SPEC-0026
 relates_to:
@@ -21,6 +21,23 @@ acceptance:
 - Compare an absent port, direct global call and write hidden inside an adapter. Report uncovered paths
   explicitly.
 - Detect an observed forbidden state change even when the route is correct.
+acceptance_evidence:
+- criterion: Compare an absent port, direct global call and write hidden inside an adapter. Report uncovered
+    paths explicitly.
+  evidence: Local pilot before the M4 transition, using the original outlined node (SHA-256 1aeba05b2255e22945b26c4639c87489741c3deaf2f30013f81f54eb19762f72).
+    The [compiler controls](../../../Tools/check-effects.py) accepted the read-only consumer and rejected
+    the absent writer port and roads.close. The direct global call compiled. A separate [test witness](../../../Examples/RouteEffects/Pilot.swift)
+    counted one global write and one hidden adapter write to another store in separate calls. Both returned
+    coast. The report left global calls, adapter internals and other stores uncovered. These local findings
+    are provider_reported with admission not_evaluated.
+- criterion: Detect an observed forbidden state change even when the route is correct.
+  evidence: In the same pre-transition pilot, the [adapter](../../../Examples/RouteEffects/Pilot.swift)
+    closed coast after one snapshot. CheckedRouteSelector returned the correct route, coast, and the [independent
+    comparison](../../../Examples/RouteEffects/Boundary.swift) flagged the forbidden state change. The
+    unchanged and restored cases had equal endpoints despite zero and two changes respectively. Equal
+    observations cannot rule out intervening writes. Without observations the comparison was uncovered.
+    Local report SHA-256 270c3de974760bf7b51c024d021cce9d66d2cd270b1aba252bdb6d8e7c336c14. The result
+    is provider_reported with admission not_evaluated.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Define the analysis boundary for one forbidden effect
   and check one state invariant across a call.
@@ -30,8 +47,21 @@ specification:
   scope:
     in:
     - Port access, global calls, adapter internals and approved state observations.
+    - Forbid writes to road state during one synchronous CheckedRouteSelector call in an isolated fixture.
+      Give the selector one immutable snapshot with coast open and first among eligible routes.
+    - Compare the protected coast road state immediately before and after the call through an independent
+      observer. Read the selector's snapshot port only once. If the adapter closes coast after capture,
+      require the caller to receive coast and the report to flag the state change.
+    - Report route agreement, compiler restrictions, observed state differences and uncovered paths separately.
+      A test witness may confirm a write outside the analysis boundary without extending the coverage
+      of the report.
+    - Keep the check diagnostic. Record the rule, call identity, observation boundary and findings without
+      logging request, snapshot or result contents.
     out:
     - Universal effect safety claims based on dependency injection alone.
+    - Proving that no write occurred from equal endpoint observations, attributing a change to a particular
+      writer from the comparison alone, or treating an unavailable observation as unchanged state.
+    - Blocking or rolling back a call, changing the M2 selection rules or granting evidence admission.
   bdd_scenarios:
   - id: SPECLINK-MAP-0028
     scenario: Observe an unexpected write
@@ -45,4 +75,34 @@ specification:
     - Given the analysis covers only calls through a read-only road port
     - When the adapter writes to an unobserved store and returns the expected route
     - Then the report marks the adapter internals as uncovered and makes no claim about hidden writes
+  - id: SPECLINK-MAP-0028-PORT
+    scenario: Reject a write through an absent dependency port
+    steps:
+    - Given a Swift consumer that type-checks with the generated read-only road dependency
+    - When the consumer adds a write through a road writer missing from its dependencies
+    - Then type checking rejects the missing member before execution
+    - And the diagnostic limits that restriction to access through the generated dependencies
+  - id: SPECLINK-MAP-0028-GLOBAL
+    scenario: Bypass the injected port with a direct global call
+    steps:
+    - Given a consumer with only a read-only road dependency and access to a global test function that
+      writes road state
+    - When the consumer calls that function directly and the fixture exercises the call
+    - Then the consumer type-checks and the analysis marks the global path as uncovered
+    - And a separate test witness confirms the global write
+  - id: SPECLINK-MAP-0028-UNCHANGED
+    scenario: Compare a call that leaves the observed road unchanged
+    steps:
+    - Given coast is open and the adapter supplies the snapshot without writing
+    - When the selector returns coast
+    - Then the independent observations agree and the report shows no observed state change
+    - And the report makes no claim about writes outside the observed boundary
+  - id: SPECLINK-MAP-0028-RESTORED
+    scenario: A temporary change escapes the endpoint comparison
+    steps:
+    - Given coast is open when the selector captures the snapshot
+    - When the adapter closes and reopens coast before the call returns coast
+    - Then a separate test witness confirms both writes
+    - And the report shows equal endpoint states and leaves intervening writes uncovered
+maturity: 0.2
 gate_state: none

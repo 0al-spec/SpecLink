@@ -22,9 +22,23 @@ public struct RouteSelector: Sendable {
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
 
-**Первый шаг — M1.** На [карте](.specgraph-workspace/docs/roadmap.md) пройдите по ветви 0016 → 0036 → 0024 → 0025. В [примере M1](Examples/MacroTrial/README.md) для одного критерия Route сравните `@Implements`, `@SpecScope` и `@SpecObject` в отдельных сборках. Проверьте, что останется после фильтрации теста и как обработается чужой каталог с тем же числовым идентификатором. Статус `specified` фиксирует требования. Результаты нужно сверять с конкретным запуском, а допуск свидетельств требует отдельного решения.
+На [карте](.specgraph-workspace/docs/roadmap.md) откройте 0016 → 0036 → 0024. Отсюда доступны M1 через 0025 и M2 через 0038 → 0026. Статус `specified` фиксирует требования. [Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).
 
-[Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).
+## От сценария Route до проверки результата
+
+1. **Найдите привязку.** В FeaturePassport `selection-binding` связывает сценарий `DEMO-ROUTE-001` и критерий `deterministic-selection`. Из сценария, паспорта и mapping [генератор собирает каталог](#генерация-и-проверка). Плагин SwiftPM читает его при сборке.
+2. **[Запустите M1](Examples/MacroTrial/README.md).** Пример сам готовит каталог для каждого варианта. В [объекте](Examples/MacroTrial/Object.swift) `@SpecObject` указывает на `RouteSpec.selection`, а в [Swift Testing](Examples/MacroTrial/Tests/RouteTests/Selection.swift) `@Test(.verifies(RouteSpec.firstAvailable))` связывает тест с обязательством. С фильтром `closedRoad` привязка остаётся без результата, а отдельный запуск приложения по-прежнему регистрирует вход в объект.
+3. **Проверьте передачу решения.** Чтобы узнать, получила ли функция выбранный маршрут, [сопоставьте решение, фактический аргумент и ответ](#что-получил-потребитель) в одной операции. Для этого нужны отдельные наблюдения. В локальном отчёте допуск свидетельств остаётся `not_evaluated`.
+
+### M2 в Host
+
+[Пилот 0026](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml) локально проверяет выбор маршрута на одном снимке дорог. Модуль `RouteContracts` есть только в [Host](Host/Package.swift). У нового селектора нет отдельного паспорта. В каталоге из исходного паспорта закреплён `RouteExample.RouteSelector.callAsFunction`, поэтому [проверка индекса](Tools/check-contract-index.sh) ожидает отказ `site.anchor mismatch` для `CheckedRouteSelector` даже при том же site 17.
+
+В [`CheckedRouteSelector`](Sources/RouteContracts/RouteContracts.swift) укажите `contract: RouteRules.self` в `@SpecObject`. Объявите для синхронного `callAsFunction` тип возврата `Result<RouteChoice, RouteViolation>`. В самом теле возвращайте `.selected(candidate.route)` или `.noPath`. [Макрос](Sources/SpecLinkMacros/SpecLinkMacros.swift) проверяет `requires` до вызова тела и `ensures` после него. Он сам оборачивает выбор в `.success` или возвращает `.failure` при нарушении правила SpecificationCore.
+
+В [тестах](Tests/RouteContractTests/RouteContractTests.swift) сравните три исхода. Правило проверяет только дороги кандидатов из запроса. Если состояние хотя бы одной из них неизвестно, тело не запускается. Вход при этом регистрируется только при активной операции с подключённым sink. Вызов возвращает `.failure(.preconditionFailed(.knownRoads))`. Если всё известно и подходящих кандидатов нет, корректный ответ — `.success(.noPath)`. Если тело пропустило первый подходящий маршрут, вызывающий код получит `.failure(.postconditionFailed(.firstAvailable))` вместо маршрута.
+
+После [подготовки зависимостей](#запуск-инструментов-разработки) запустите из корня `swift test --package-path Host --disable-experimental-prebuilts --disable-xctest -j 4 --filter RouteContractTests`. Команда [`sh Tools/check-injection.sh`](Tools/check-injection.sh) отдельно проверяет, что без `requires` или `ensures` пример не компилируется.
 
 ## Проверка Core MVP
 

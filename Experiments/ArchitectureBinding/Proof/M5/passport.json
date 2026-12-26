@@ -1,0 +1,120 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {"passport_id": "fp.speclink.architecture.binding", "feature_id": "feature.speclink.architecture.binding", "version": "0.1.0", "status": "draft", "issuer": "speclink", "title": "One static architecture address", "owner": "speclink"},
+  "spec": {
+    "intent": {
+      "summary": "Let a reviewer follow a MarkerMap architecture address to one Swift declaration within a particular snapshot and see why a proposed link cannot be resolved.",
+      "acceptance_criteria": [
+        {"id": "same-address", "text": "Resolve a unique name and a direct-child selector for the same node in one pinned Hypercode map. Both identify the same element and Swift declaration without a separate stage_id."},
+        {"id": "selector-errors", "text": "With two matching names, report ambiguity even if both point to the same code. Resolve a unique qualified selector and an existing explicit ID selector independently. Report an absent node as missing. Reject duplicate explicit IDs as invalid Hypercode (HC3001) before resolving names."},
+        {"id": "local-declaration", "text": "Read the selected element's effective source and symbol. Locate one matching Swift declaration in that file, ignoring comments and string literals. Distinguish zero matches from multiple declarations."},
+        {"id": "stale-inputs", "text": "Change the HC, HCS and Swift bytes separately while keeping the expected SHA-256 digests fixed. Each mismatch invalidates the binding as stale even if the old name and declaration still match."},
+        {"id": "static-report", "text": "Report the static address, selected element, source declaration location, input digests, resolution context and Hypercode library version on success. No result establishes execution, a measurement, satisfaction of a criterion or evidence admission."},
+        {"id": "effective-source", "text": "Verify a qualified HCS rule overrides both source and symbol. Withhold the link if either effective value is missing or the effective source differs from the pinned file. Never fall back to a weaker rule, another file or a search by node name."},
+        {"id": "private-map", "text": "Run the local MarkerMap trial with SHA-256 pins over actual input bytes including untracked files. PlaneGate and DepthRegion > PlaneGate must identify one element. PlaneGate > Residual must identify a different element at the same Swift declaration. Keep actual paths and pins private."}
+      ]
+    },
+    "contract_refs": [
+      {
+        "id": "architecture",
+        "relation": "implements",
+        "provider": "specgraph",
+        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0044", "review_state": "outlined", "node_file": "specs/nodes/SPECLINK-SPEC-0044.yaml", "spec_sha256": "sha256:f53324cb4708bdf79275396ad0dee956bc29afcacc9e90b1e6cdef0d621adcba"}
+      }
+    ],
+    "implementation": {
+      "repositories": [
+        {"name": "speclink"}
+      ],
+      "elements": [
+        {
+          "id": "check",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.check"}
+          ]
+        },
+        {
+          "id": "resolve",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.resolve"}
+          ]
+        },
+        {
+          "id": "pin",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Pin.read"}
+          ]
+        },
+        {
+          "id": "locate",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Declaration.swift", "symbol": "Declaration.locate"}
+          ]
+        },
+        {
+          "id": "testAddressAndStaticReport",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testAddressAndStaticReport"}
+          ]
+        },
+        {
+          "id": "testUniquenessBeforeFollowingProperties",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testUniquenessBeforeFollowingProperties"}
+          ]
+        },
+        {
+          "id": "testLocalBindingsOnly",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testLocalBindingsOnly"}
+          ]
+        },
+        {
+          "id": "testStaleInputs",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testStaleInputs"}
+          ]
+        },
+        {
+          "id": "testEffectiveCascadeAndNoFallback",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testEffectiveCascadeAndNoFallback"}
+          ]
+        },
+        {
+          "id": "testPathEscape",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testPathEscape"}
+          ]
+        }
+      ],
+      "bindings": [
+        {"id": "bind-same-address", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["same-address"], "element_ids": ["check", "resolve", "locate"], "test_element_ids": ["testAddressAndStaticReport"]},
+        {"id": "bind-selector-errors", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["selector-errors"], "element_ids": ["resolve"], "test_element_ids": ["testUniquenessBeforeFollowingProperties"]},
+        {"id": "bind-local-declaration", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["local-declaration"], "element_ids": ["locate"], "test_element_ids": ["testLocalBindingsOnly"]},
+        {"id": "bind-stale-inputs", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["stale-inputs"], "element_ids": ["pin"], "test_element_ids": ["testStaleInputs"]},
+        {"id": "bind-static-report", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["static-report"], "element_ids": ["check"], "test_element_ids": ["testAddressAndStaticReport"]},
+        {"id": "bind-effective-source", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["effective-source"], "element_ids": ["check", "resolve"], "test_element_ids": ["testEffectiveCascadeAndNoFallback", "testPathEscape"]},
+        {"id": "bind-private-map", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["private-map"], "element_ids": ["check", "resolve", "locate", "pin"], "test_element_ids": []}
+      ]
+    },
+    "evidence": {
+      "required_level": "L2",
+      "probes": [
+        {"id": "binding.address", "event": "fp.feature.code_path.executed", "level": "L2", "required": false, "element_ids": ["check"]}
+      ]
+    },
+    "privacy": {"pii_allowed": false, "retention_days": 1, "raw_payload_storage": false}
+  }
+}

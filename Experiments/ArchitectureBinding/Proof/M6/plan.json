@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "profile": "architecture_binding_v1",
+  "passport_digest": "sha256:c13874c589ea5308a31a7d1a0c4374d3a44c2a77637a986ffa8682edc8381d21",
+  "operation": "M6.measure",
+  "report_kind": "quantitative_observation",
+  "checks": [
+    {"binding_id": "bind-pinned-run", "private_trial_required": false},
+    {"binding_id": "bind-observation-origin", "private_trial_required": false},
+    {"binding_id": "bind-covered-ends", "private_trial_required": false},
+    {"binding_id": "bind-labelled-removal", "private_trial_required": false},
+    {"binding_id": "bind-measurement-scope", "private_trial_required": false}
+  ]
+}

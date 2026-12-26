@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b",
+  "passport_digest": "sha256:dad4c4171b78432e71723cc13014cc87a943281f17767144ccf2329d252a82c0",
+  "plan_digest": "sha256:6c0eaa0a87bc115fa43c08e019743a77249319f5449c005fd88d4d27b8e9e5bc",
+  "pointers": [
+    {"criterion": "paired-boundaries", "pointer": "/acceptance/0"},
+    {"criterion": "compatible-replays", "pointer": "/acceptance/1"},
+    {"criterion": "isolated-scale", "pointer": "/acceptance/2"},
+    {"criterion": "output-deltas", "pointer": "/acceptance/3"},
+    {"criterion": "comparison-scope", "pointer": "/acceptance/4"}
+  ]
+}

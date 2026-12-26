@@ -32,13 +32,23 @@ public struct RouteSelector: Sendable {
 
 ### M2 в Host
 
-[Пилот 0026](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml) локально проверяет выбор маршрута на одном снимке дорог. Модуль `RouteContracts` есть только в [Host](Host/Package.swift). У нового селектора нет отдельного паспорта. В каталоге из исходного паспорта закреплён `RouteExample.RouteSelector.callAsFunction`, поэтому [проверка индекса](Tools/check-contract-index.sh) ожидает отказ `site.anchor mismatch` для `CheckedRouteSelector` даже при том же site 17.
+[Узел 0026](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml) задаёт три критерия выбора маршрута на одном снимке дорог. Его `acceptance_evidence` описывает [одобренный пилот на ревизии `3f9f3aa`](.specgraph-workspace/docs/reviews/m2-route-contracts.md). Для новых запусков в [Host](Host/Package.swift) у `CheckedRouteSelector` есть собственный [черновик FeaturePassport](Examples/RouteContracts/passport.json) — `fp.speclink.route.contracts`. [Mapping](Examples/RouteContracts/mapping.json) связывает критерии с семью BDD-сценариями. [Каталог](Examples/RouteContracts/Catalog.json) использует режим `specgraph_trial` для статуса `specified`. Обычный профиль требует `reviewed`. Прежний паспорт Route по-прежнему даёт [`site.anchor mismatch`](Tools/check-contract-index.sh) даже при том же site 17.
 
 В [`CheckedRouteSelector`](Sources/RouteContracts/RouteContracts.swift) укажите `contract: RouteRules.self` в `@SpecObject`. Объявите для синхронного `callAsFunction` тип возврата `Result<RouteChoice, RouteViolation>`. В самом теле возвращайте `.selected(candidate.route)` или `.noPath`. [Макрос](Sources/SpecLinkMacros/SpecLinkMacros.swift) проверяет `requires` до вызова тела и `ensures` после него. Он сам оборачивает выбор в `.success` или возвращает `.failure` при нарушении правила SpecificationCore.
 
 В [тестах](Tests/RouteContractTests/RouteContractTests.swift) сравните три исхода. Правило проверяет только дороги кандидатов из запроса. Если состояние хотя бы одной из них неизвестно, тело не запускается. Вход при этом регистрируется только при активной операции с подключённым sink. Вызов возвращает `.failure(.preconditionFailed(.knownRoads))`. Если всё известно и подходящих кандидатов нет, корректный ответ — `.success(.noPath)`. Если тело пропустило первый подходящий маршрут, вызывающий код получит `.failure(.postconditionFailed(.firstAvailable))` вместо маршрута.
 
-После [подготовки зависимостей](#запуск-инструментов-разработки) запустите из корня `swift test --package-path Host --disable-experimental-prebuilts --disable-xctest -j 4 --filter RouteContractTests`. Команда [`sh Tools/check-injection.sh`](Tools/check-injection.sh) отдельно проверяет, что без `requires` или `ensures` пример не компилируется.
+После [подготовки зависимостей](#запуск-инструментов-разработки) запустите `sh Tools/check.sh --expect-fixture full`. Сравните с `sh Tools/check.sh --expect-fixture filtered --filter picksFirstAvailable`. Откройте `contracts.json` в каталоге каждой попытки `.evidence/run.*`. В `criteria` видны итоги, в `findings` — семь тестовых обязательств, в `compiler` — результаты [`swiftc -typecheck`](Tools/check-contract-bindings.sh).
+
+| Критерий 0026 | Полный прогон | Фильтр без тестов M2 |
+| --- | --- | --- |
+| `/acceptance/0` · `known-request` | `passed` | `no_result` |
+| `/acceptance/1` · `eligible-result` | `passed` | `no_result` |
+| `/acceptance/2` · `required-bindings` | `passed` | `passed` |
+
+Третий критерий проверяется независимо от тестов. Полный набор правил должен дать `typechecked`, а удаление по очереди `requires` и `ensures` — `unbound_rule_rejected`. Отчёт остаётся `provider_reported` с admission `not_evaluated`. Он не показывает, какой аргумент получил следующий потребитель.
+
+Для отдельной сверки [соберите `spec-catalog`](#генерация-и-проверка) и выполните `"$bin/spec-catalog" verify-trial .specgraph-workspace Examples/RouteContracts/passport.json Examples/RouteContracts/mapping.json Examples/RouteContracts/Catalog.json`. Для дополнительной проверки BDD в SpecGraph укажите в конце пути к его Python и корню проекта. После проверки изменений входных данных обновите снимок командой `generate-trial` с теми же аргументами.
 
 ## Проверка Core MVP
 

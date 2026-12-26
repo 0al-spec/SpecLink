@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0027
 title: M3 · Generated observations
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T05:35:31Z'
+updated_at: '2026-12-26T13:38:29Z'
 status: specified
 depends_on:
 - SPECLINK-SPEC-0025
@@ -22,6 +22,26 @@ acceptance:
 - Both paths identify a coast decision passed as valley even when the return is coast.
 - Removing the input produces a gap in both reports.
 - Disabling recording leaves the result unchanged and performs no projections.
+acceptance_evidence:
+- criterion: Both paths identify a coast decision passed as valley even when the return is coast.
+  evidence: Local RouteObservation pilot at 09b96096dfe092a7f19bb7c4c1efe3592f412850 with the pre-update
+    0027 YAML (SHA-256 05daf0d72fffe7af713a6a392c10c9a226ffc2e7b09926cd9a489247b1eeb798). To repeat from
+    that checkout, set `work="$(mktemp -d)/observations"` and run `python3 -B Tools/check-flow.py "$work"`
+    from the repository root. Compare the explicit DecisionFlow.observe and generated adapter reports
+    under `$work/Examples/RouteObservation`. Both explicit-masked.json and generated-masked.json showed
+    coast at decision and return. Their first mismatch was at consumer_input, expected coast and observed
+    valley. Both match and alternate pairs were consistent. Compared with match, the output pair changed
+    only the return to valley and the first mismatch moved to output. These synchronous observations are
+    provider_reported with admission not_evaluated and do not establish causal use.
+- criterion: Removing the input produces a gap in both reports.
+  evidence: In the same local pilot, removing only the input sample from each masked trace retained the
+    return and its link to the missing input. Both explicit-gap.json and generated-gap.json reported missing_evidence
+    at consumer_input with missing_event at sequence 2. Neither inferred the argument from the matching
+    return. Both reports were provider_reported with admission not_evaluated.
+- criterion: Disabling recording leaves the result unchanged and performs no projections.
+  evidence: The same local pilot repeated the masked call with recording disabled. The explicit off and
+    generated off console lines each confirmed that the consumer received valley and the caller got coast
+    with zero projections and zero samples. This check produced no JSON report. Admission remained not_evaluated.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Generate a typed adapter from an explicit mapping of
   one Route decision to its consumer. Compare its local report with the explicit DecisionFlow.observe

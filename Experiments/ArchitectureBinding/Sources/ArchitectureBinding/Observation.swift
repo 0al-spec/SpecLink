@@ -54,7 +54,7 @@ private func requireText(_ fields: [String]) throws {
 struct Observation: Codable {
     enum Origin: String, Codable { case direct, reconstructed }
 
-    struct Point: Codable {
+    struct Point: Codable, Hashable {
         let pointID: String
         let endID: String?
     }
@@ -90,7 +90,7 @@ struct Observation: Codable {
     }
 }
 
-private struct Boundary {
+struct Boundary {
     let points: [String: Observation.Point]
     let covered: Set<String>
     let unmatched, duplicates: Int
@@ -116,7 +116,7 @@ struct CaseMeasurement: Encodable {
         let points, duplicates, unmatched: Int
         let covered: [String]
 
-        fileprivate init(_ boundary: Boundary) {
+        init(_ boundary: Boundary) {
             points = boundary.points.count
             duplicates = boundary.duplicates
             unmatched = boundary.unmatched

@@ -1,4 +1,4 @@
-# Architecture binding and observations · M5–M6
+# Architecture binding and observations · M5–M7
 
 Follow an existing Hypercode selector to one Swift declaration in a pinned snapshot.
 This host experiment reuses SpecLink’s `Catalog.sha256`, `CheckedJSON` and `RepositoryPath`.
@@ -86,3 +86,58 @@ report local. It includes identifiers, file paths and point matches.
 The report describes changes inside one run. Comparing algorithms and judging
 an acceptance threshold require separate evidence. Admission stays
 `not_evaluated`.
+
+## Compare a controlled replay · M7
+
+Generate a synthetic experiment with jq from the M6 fixture. Use a local
+output path for the experiment and the report.
+
+```sh
+jq -f Fixtures/experiment.jq Fixtures/observations.json > "$TMPDIR/experiment.json"
+swift run --disable-automatic-resolution ArchitectureBinding Fixtures Fixtures/pin.json --compare "$TMPDIR/experiment.json"
+```
+
+[The generator](Fixtures/experiment.jq) illustrates the three required objects
+`baseline`, `repeat` and `variant`. Each contains the following fields.
+
+- `residualScale` is 1 for both baseline runs. The variant uses a different
+  finite positive multiplier for the final asymmetric residual guard only.
+  Keep the shared fitting tolerance fixed.
+- `controls` contains one record per `caseID`. Use `mode: "relief"` and the
+  same `planeDigest`, `samplesDigest` and `initializationDigest` for that case
+  across runs. Commit to the fitted plane, ordered samples and initialization
+  independently. Include the producer and harness in the fixed `producerDigest`.
+- `immediate` and `final` each contain a raw M6 export. Use the same original
+  `before` for both, with point IDs and end matches stable within each case.
+  Supply `afterBoundary` as `PlaneGate` immediately after the guard, before
+  further relief checks, and `ColorPlateaus` for the first member of each
+  refined group. This pilot requires final points to survive the gate.
+- Use one run ID and, for each direct case, one operation and invocation across
+  both outputs. Give each replay a distinct run ID and fresh direct reference
+  pairs. Use one origin throughout. The producer attests actual execution,
+  capture positions, absence of fallback and the meaning of the control
+  digests. The host validates their declarations and rechecks the shared M5
+  snapshot. Changed bindings require separate correspondence review.
+
+Keep the raw JSON locally beside the report. `experimentDigest` commits to its
+exact bytes, including whitespace. Verify with `shasum -a 256 FILE` and the
+`sha256:` prefix. A comparable report also identifies the common `origin`
+as `direct` or `reconstructed`. The digest lets a reviewer recover the exact
+export from the local archive and check all six records.
+
+The host compares cases by ID. Both repeat outputs must reproduce the exact
+sets of points and matches, in any order. Widening the gate must retain all
+baseline survivors. Narrowing it must yield a subset. Final representatives
+can change in either direction. Missing boundaries, drift or a changed
+annotation digest yield `comparable: false` and `incompatibleFields`, with
+`deltas` omitted. Malformed exports and stale local pins fail the command.
+
+On success `deltas.immediate` and `deltas.final` compare baseline to variant
+at each output. In the synthetic example the gate gains C. The final output
+loses A and gains C despite equal coverage counts. Explicit background removal
+at the final output changes from 2/2 to 1/2. Signed changes in point,
+duplicate and unmatched counts subtract baseline from variant.
+Totals sum case-local counts.
+Removal pools numerators and denominators, with missing labels in any case
+making the aggregate unavailable. The host leaves improvement and policy
+decisions to a separate review. Admission stays `not_evaluated`.

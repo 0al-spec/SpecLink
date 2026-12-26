@@ -25,7 +25,10 @@ capture_inputs() {
         Examples/Route/Observed/*.json Examples/Route/Observed/request.json.in Tools/check-use.sh \
         Examples/Route/Workspace/specgraph.project.yaml Examples/Route/Workspace/specs/nodes/*.yaml \
         Design/DecisionUse/supervisor-passport.json Design/DecisionUse/supervisor-plan.json \
-        Sources/SpecCatalog/read-native-bdd.py Catalog.json Tools/check.sh Tools/check-contract-index.sh \
+        Examples/RouteContracts/*.json .specgraph-workspace/specgraph.project.yaml \
+        .specgraph-workspace/specs/nodes/SPECLINK-SPEC-0026.yaml Sources/RouteContracts/Catalog.json \
+        Sources/SpecCatalog/read-native-bdd.py Catalog.json Tools/check.sh Tools/check-contract-*.sh \
+        Tools/check-contract-report.py Tools/check-trial.py \
         Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
     LC_ALL=C sort "$out/source-hashes"
@@ -46,6 +49,8 @@ bin="$(swift build --package-path Host --show-bin-path)"
 build_product route-demo
 build_product spec-index
 sh Tools/check-contract-index.sh "$bin/spec-index" "$out/catalog.json"
+swift build --package-path Host --target RouteContracts --disable-experimental-prebuilts -j 4
+sh Tools/check-contract-bindings.sh "$bin" "$out/bindings"
 digest() { shasum -a 256 "$bin/route-demo" | awk '{print $1}'; }
 digest > "$out/route-demo.sha256"
 rc=0
@@ -63,6 +68,13 @@ verify_inputs() {
     test "$(digest)" = "$(cat "$out/route-demo.sha256")" || { echo "Demo binary changed during run" >&2; exit 1; }
 }
 verify_inputs
+"$bin/spec-index" --route-contracts "$out/package.json" "$out/tests.xml" "$out/bindings" > "$out/contracts.json"
+if [ -n "$expectation" ]; then
+    python3 -B Tools/check-contract-report.py "$bin/spec-index" "$out" "$expectation"
+fi
+if [ "$expectation" = full ]; then
+    python3 -B Tools/check-trial.py "$bin" "$out/trial-controls"
+fi
 "$bin/route-demo" --entries-only > "$out/hits.jsonl"
 "$bin/spec-index" --xunit "$out/tests.xml" --entries "$out/hits.jsonl" \
     --package-description "$out/package.json" "$out/catalog.json" > "$out/report.json"
@@ -105,7 +117,8 @@ sh Tools/check-use.sh "$out"
 verify_inputs
 (cd "$out" && shasum -a 256 evaluation.json observation.json synthetic-decision.json synthetic-selection.json \
     observed/*.v1.json observed/*/request.json observed/*/result.txt observed/*/trace/event-*.json observed/*/report.json \
-    catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml hits.jsonl report.json toolchain.txt > files.sha256)
+    contracts.json bindings/* catalog.json package.json route-demo.sha256 inputs.sha256 tests.xml \
+    hits.jsonl report.json toolchain.txt > files.sha256)
 "$bin/spec-index" --find "$out/report.json" deterministic-selection
 echo "Report: $out/report.json"
 if [ -n "$expectation" ]; then

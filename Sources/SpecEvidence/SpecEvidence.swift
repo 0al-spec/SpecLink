@@ -233,7 +233,7 @@ private final class XUnitReader: NSObject, XMLParserDelegate {
 }
 
 /// One top-level Swift Testing function per selected obligation.
-func testFindings(catalog: Catalog, links: [Link], xunit: Data, module: String) throws -> [Finding] {
+package func testFindings(catalog: Catalog, links: [Link], xunit: Data, module: String) throws -> [Finding] {
     let cases = try XUnitReader.read(xunit)
     return catalog.obligations.map { obligation in
         let matches = links.filter {

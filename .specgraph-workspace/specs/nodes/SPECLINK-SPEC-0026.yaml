@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0026
 title: M2 · Executable contracts
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T04:51:36Z'
+updated_at: '2026-12-26T05:36:52Z'
 status: specified
 depends_on:
 - SPECLINK-SPEC-0025
@@ -21,6 +21,20 @@ acceptance:
 - A valid request returns the expected route. Exercise the agreed rejection path for a failed precondition.
 - An ineligible selected route violates the postcondition.
 - An unbound required rule fails preparation before execution.
+acceptance_evidence:
+- criterion: A valid request returns the expected route. Exercise the agreed rejection path for a failed
+    precondition.
+  evidence: Historical M2 pilot at 3f9f3aab. Reordering a valid request changed the selected route from
+    coast to valley. With no eligible candidate the result was noPath. The knownRoads precondition rejected
+    an unknown road before the body ran. See docs/reviews/m2-route-contracts.md. Admission remains not_evaluated.
+- criterion: An ineligible selected route violates the postcondition.
+  evidence: Historical M2 pilot at 3f9f3aab. The firstAvailable postcondition withheld a closed or impassable
+    route. With coast available first, it also rejected a later valley selection and a false noPath. See
+    docs/reviews/m2-route-contracts.md. Admission remains not_evaluated.
+- criterion: An unbound required rule fails preparation before execution.
+  evidence: Historical M2 pilot at 3f9f3aab. The compiler stopped preparation before execution for an
+    unbound required rule. Separate builds failed for missing requires, missing ensures and an incompatible
+    input type. See docs/reviews/m2-route-contracts.md. Admission remains not_evaluated.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Generate a precondition and a postcondition from two
   explicitly mapped SpecificationCore rules for a local @SpecObject pilot with an explicit contract binding

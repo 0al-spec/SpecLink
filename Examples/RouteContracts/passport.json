@@ -1,0 +1,132 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.speclink.route.contracts",
+    "feature_id": "feature.speclink.route.contracts",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "speclink",
+    "title": "Checked route selection"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Guard one synchronous route selection using two required typed predicates.",
+      "acceptance_criteria": [
+        {
+          "id": "known-request",
+          "text": "A valid request returns the expected route. Exercise the agreed rejection path for a failed precondition."
+        },
+        {
+          "id": "eligible-result",
+          "text": "An ineligible selected route violates the postcondition."
+        },
+        {
+          "id": "required-bindings",
+          "text": "An unbound required rule fails preparation before execution."
+        }
+      ]
+    },
+    "contract_refs": [
+      {
+        "id": "selection-contract",
+        "relation": "implements",
+        "provider": "specgraph",
+        "locator": {
+          "workspace": "speclink",
+          "node_id": "SPECLINK-SPEC-0026",
+          "scenario_id": "SPECLINK-MAP-0026",
+          "review_state": "specified",
+          "node_file": "specs/nodes/SPECLINK-SPEC-0026.yaml",
+          "spec_sha256": "sha256:620205518b47ceded743068955bf20b8d720c0a9b3e732dc098668f79629653e",
+          "pointers": [
+            {
+              "id": "known-request",
+              "pointer": "/acceptance/0",
+              "scenarios": [
+                "SPECLINK-MAP-0026-ORDER",
+                "SPECLINK-MAP-0026-ABSENCE",
+                "SPECLINK-MAP-0026-UNKNOWN",
+                "SPECLINK-MAP-0026-SNAPSHOT"
+              ]
+            },
+            {
+              "id": "eligible-result",
+              "pointer": "/acceptance/1",
+              "scenarios": [
+                "SPECLINK-MAP-0026",
+                "SPECLINK-MAP-0026-WITHHOLD"
+              ]
+            },
+            {
+              "id": "required-bindings",
+              "pointer": "/acceptance/2",
+              "scenarios": [
+                "SPECLINK-MAP-0026-UNBOUND"
+              ]
+            }
+          ],
+          "mapping_sha256": "sha256:2f75fd9d27f8daa34cd7c301f1589356baa168ba512ced26a9afc64213b895cd"
+        }
+      }
+    ],
+    "implementation": {
+      "repositories": [
+        {
+          "name": "speclink"
+        }
+      ],
+      "elements": [
+        {
+          "id": "checked-selection",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa",
+              "language": "swift",
+              "module": "RouteContracts",
+              "path": "Sources/RouteContracts/RouteContracts.swift",
+              "symbol": "CheckedRouteSelector.callAsFunction"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "checked-selection-binding",
+          "contract_ref_ids": [
+            "selection-contract"
+          ],
+          "acceptance_criteria_ids": [
+            "known-request",
+            "eligible-result",
+            "required-bindings"
+          ],
+          "element_ids": [
+            "checked-selection"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L2",
+      "probes": [
+        {
+          "id": "checked.route.entry",
+          "event": "fp.feature.code_path.executed",
+          "level": "L2",
+          "required": false,
+          "element_ids": [
+            "checked-selection"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

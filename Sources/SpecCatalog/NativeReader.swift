@@ -8,12 +8,21 @@ struct NativeReader {
     let specGraph: URL
 
     func validate(_ path: URL, _ contract: Catalog.Contract) throws {
+        try read(path, contract, trial: false)
+    }
+
+    func validateTrial(_ path: URL, _ pin: Catalog.Contract) throws {
+        try read(path, pin, trial: true)
+    }
+
+    private func read(_ path: URL, _ contract: Catalog.Contract, trial: Bool) throws {
         guard let script = Bundle.module.url(forResource: "read-native-bdd", withExtension: "py") else {
             throw Catalog.Problem("Missing native BDD adapter")
         }
         let process = Process()
         process.executableURL = python
         process.arguments = ["-I", "-B", script.path, specGraph.path, path.path, contract.node, contract.scenario]
+        if trial { process.arguments?.append("--specified-trial") }
         let output = Pipe()
         process.standardOutput = output
         try process.run()

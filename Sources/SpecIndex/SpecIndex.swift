@@ -175,6 +175,15 @@ struct SpecIndex {
         func read(_ index: Int) throws -> Data {
             try Data(contentsOf: URL(fileURLWithPath: arguments[index]))
         }
+        if arguments.dropFirst().first == "--route-contracts" {
+            guard arguments.count == 5 else {
+                throw Catalog.Problem("Usage: spec-index --route-contracts PACKAGE_DESCRIPTION XUNIT COMPILER_DIRECTORY")
+            }
+            let report = try RouteContractReport(package: read(2), xunit: read(3),
+                                                 compiler: URL(fileURLWithPath: arguments[4]))
+            print(String(decoding: try encoder.encode(report), as: UTF8.self))
+            return
+        }
         if let command = arguments.dropFirst().first.flatMap(ClientCommand.init(rawValue:)) {
             return try command.run(arguments, encoder: encoder)
         }

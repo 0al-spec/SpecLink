@@ -21,6 +21,10 @@ enum SpecCatalog {
         switch (arguments.first, arguments.count) {
         case ("generate", 5), ("verify", 5):
             projection = try CatalogProjection.generate(workspace: file(1), passport: read(2), mapping: read(3))
+        case ("generate-trial", 5), ("verify-trial", 5), ("generate-trial", 7), ("verify-trial", 7):
+            let reader = arguments.count == 7 ? NativeReader(python: file(5), specGraph: file(6)) : nil
+            projection = try CatalogProjection.trial(workspace: file(1), passport: read(2), mapping: read(3),
+                                                     validate: reader.map { $0.validateTrial })
         case ("generate-native", 8), ("verify-native", 8):
             destination = 5
             let reader = NativeReader(python: file(6), specGraph: file(7))
@@ -36,6 +40,7 @@ enum SpecCatalog {
         default:
             throw Catalog.Problem("Usage: spec-catalog generate|verify WORKSPACE PASSPORT MAPPING CATALOG, " +
                 "generate-native|verify-native WORKSPACE PASSPORT MAPPING CAPABILITIES CATALOG PYTHON SPECGRAPH, " +
+                "generate-trial|verify-trial WORKSPACE PASSPORT MAPPING CATALOG [PYTHON SPECGRAPH], " +
                 "generate-local|verify-local PASSPORT PLAN MAPPING CATALOG, or emit-swift CATALOG OUTPUT")
         }
         if arguments[0].hasPrefix("verify") {
@@ -46,6 +51,8 @@ enum SpecCatalog {
         let catalog = try Catalog.read(projection)
         if let contract = catalog.contract {
             print("\(contract.node) \(contract.scenario) \(catalog.digest)")
+        } else if let trial = catalog.trial {
+            print("\(trial.node) \(trial.scenario) \(trial.reviewState) \(catalog.digest)")
         } else {
             print("\(catalog.passport.id) \(catalog.sites[0].binding) \(catalog.digest)")
         }

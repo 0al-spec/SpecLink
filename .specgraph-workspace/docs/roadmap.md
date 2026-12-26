@@ -6,6 +6,8 @@ Start at [0016](../specs/nodes/SPECLINK-SPEC-0016.yaml), the root of the [canoni
 
 For [0026 · M2](../specs/nodes/SPECLINK-SPEC-0026.yaml), follow 0024 → 0038 → 0026 and try the [opt-in Host contract](../../README.md#m2-в-host). Compare an unknown road, a valid `noPath` and a rejected result. The [pilot approval](reviews/m2-route-contracts.md) records the three checks and their limits.
 
+For [0027 · M3](../specs/nodes/SPECLINK-SPEC-0027.yaml), compare the generated adapter with `DecisionFlow.observe` in the [Route observation trial](../../Examples/RouteObservation/README.md). In the `masked` case, the consumer receives `valley` even though the decision and return both say `coast`.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

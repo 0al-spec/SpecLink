@@ -59,3 +59,7 @@ jobs:
               Plugins 'Sources/Catalog*' 'Sources/Spec*' .github/workflows/swift.yml; then
             python3 Tools/check-macro-trial.py "$(mktemp -d)/macro-trial"
           fi
+          if trial_files_changed Examples/RouteObservation Developer Tools/check-flow.py \
+              'Sources/Catalog*' 'Sources/Spec*' .github/workflows/swift.yml; then
+            python3 Tools/check-flow.py "$(mktemp -d)/observations"
+          fi

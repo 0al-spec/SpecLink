@@ -1,0 +1,38 @@
+{
+  "namespace": "RouteSpec",
+  "element": "choose",
+  "criterion": "route-selection",
+  "site": {
+    "name": "selection",
+    "code": 11
+  },
+  "obligations": [
+    {
+      "name": "routeAgreement",
+      "code": 12
+    }
+  ],
+  "ports": [],
+  "client": {
+    "profile": "route_observation_v1",
+    "planDigest": "sha256:3d24020ef82471afd995590a14de901d70d6c23eddf4bece62ef5ecde76c4286",
+    "binding": "route-binding",
+    "revision": "a3745652518bfe2c0f967d17d6a611c0212cda9f",
+    "testModule": "RouteChecks",
+    "inputLink": "decision_event_id",
+    "outputLink": "consumer_event_id",
+    "requires": [],
+    "decision": {
+      "element": "choose",
+      "field": "chosen_route"
+    },
+    "consumer": {
+      "element": "receive",
+      "field": "received_route"
+    },
+    "output": {
+      "element": "render",
+      "field": "returned_route"
+    }
+  }
+}

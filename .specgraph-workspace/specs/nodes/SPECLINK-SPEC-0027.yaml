@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0027
 title: M3 · Generated observations
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T04:07:46Z'
-status: outlined
+updated_at: '2026-12-26T05:35:31Z'
+status: specified
 depends_on:
 - SPECLINK-SPEC-0025
 relates_to:
@@ -23,16 +23,28 @@ acceptance:
 - Removing the input produces a gap in both reports.
 - Disabling recording leaves the result unchanged and performs no projections.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
-  code. Preserve the following product objective. Generate wiring for an explicit decision and consumer
-  mapping. Compare it with the existing recording API for the same inputs.
+  code. Preserve the following product objective. Generate a typed adapter from an explicit mapping of
+  one Route decision to its consumer. Compare its local report with the explicit DecisionFlow.observe
+  control on the same inputs.
 specification:
-  objective: Generate wiring for an explicit decision and consumer mapping. Compare it with the existing
-    recording API for the same inputs.
+  objective: Generate a typed adapter from an explicit mapping of one Route decision to its consumer.
+    Compare its local report with the explicit DecisionFlow.observe control on the same inputs.
   scope:
     in:
-    - Decision, actual argument, output and disabled recording.
+    - Use one synchronous Route operation in an isolated pilot. Run the generated adapter and the explicit
+      control with the same decision, binding and consumer behavior.
+    - Project the decision, the actual argument after binding and the actual return at their respective
+      call boundaries. Link each input to its decision and each return to its input within the same operation
+      and call.
+    - Compare projected values, links and the first mismatch or gap across the two paths. Each call has
+      its own event identities. A missing input observation stays missing even when the return matches
+      the decision.
+    - With recording disabled, preserve the call and its result without evaluating any projection or emitting
+      any sample.
     out:
-    - Inferring actual use from a matching output or from entry alone.
+    - Inferring consumer input from an entry, decision or return, proving causal use or granting evidence
+      admission.
+    - Adding a runtime, prescribing macro syntax or extending this pilot to asynchronous calls.
   bdd_scenarios:
   - id: SPECLINK-MAP-0027
     scenario: A correct return hides a wrong argument
@@ -40,4 +52,39 @@ specification:
     - Given coast was selected
     - When the consumer receives valley and returns coast
     - Then both adapters locate the first contradiction at consumer input
+  - id: SPECLINK-MAP-0027-MATCH
+    scenario: Follow a matching Route call through both paths
+    steps:
+    - Given a coast decision and a binding that passes coast to the consumer
+    - When the consumer returns coast with recording enabled on each path
+    - Then both reports show coast at all three boundaries
+    - And each return links to its input and that input links to its decision in the same call
+  - id: SPECLINK-MAP-0027-BINDING
+    scenario: Change only the argument passed to the consumer
+    steps:
+    - Given both paths report coast for the decision, input and return
+    - When the binding passes valley instead and the consumer still returns coast
+    - Then both reports retain coast for the decision and return
+    - And both identify the input mismatch with expected coast and observed valley
+  - id: SPECLINK-MAP-0027-GAP
+    scenario: Lose the input observation while retaining the return
+    steps:
+    - Given coast was selected and the consumer received valley and returned coast
+    - When the input observation alone is removed from each recording
+    - Then both reports identify a gap at consumer input
+    - And neither report infers the missing argument from the matching decision and return
+  - id: SPECLINK-MAP-0027-OFF
+    scenario: Disable recording without bypassing the binding
+    steps:
+    - Given the recorded operation selects coast, passes valley and returns coast
+    - When both paths repeat the operation with recording disabled
+    - Then each consumer still receives valley and each caller gets coast
+    - And both paths perform zero projections and emit zero samples
+  - id: SPECLINK-MAP-0027-OUTPUT
+    scenario: Observe a changed return after a matching argument
+    steps:
+    - Given coast was selected and the consumer received coast
+    - When the consumer returns valley with recording enabled on each path
+    - Then both reports show coast at the decision and input boundaries
+    - And both locate the first mismatch at output with expected coast and observed valley
 gate_state: none

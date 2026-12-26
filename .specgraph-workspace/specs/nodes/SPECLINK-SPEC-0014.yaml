@@ -1,0 +1,49 @@
+id: SPECLINK-SPEC-0014
+title: Core 5 — Install a lightweight runtime from a pinned Git dependency
+kind: spec
+created_at: '2026-12-21T10:51:45Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0001
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0011
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0014.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0014.yaml
+acceptance:
+- A clean external SwiftPM package selects one application product by Git revision and builds a minimal
+  call with isolated empty caches. No local path dependency, sibling checkout, patch or preparation script
+  is required.
+- The minimal dependency graph excludes demonstration targets, the host verifier, schema validation, SwiftSyntax
+  and the catalog build plugin. Optional macros, tools and test support can be resolved separately.
+- Record the Swift version, tested platform, dependency identities and resolved graph. After fetching
+  dependencies, repeat the application check offline with recording on and off and compare the results.
+- Reproduce the pinned install from a second clean checkout. Document any remaining platform or license
+  review before a separate release decision.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Make installation reproducible for a Swift developer
+  who does not have the SpecLink development checkout.
+specification:
+  objective: Make installation reproducible for a Swift developer who does not have the SpecLink development
+    checkout.
+  scope:
+    in:
+    - A pinned development revision, a minimal SwiftPM client and its actual resolved dependency graph.
+    out:
+    - Creating a public tag, choosing a name or repository split, and promising support for untested platforms.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-PACKAGE
+    scenario: Import only the runtime
+    steps:
+    - Given a fresh package and a pinned Git revision with no prepared Dependencies directory
+    - When a developer builds and runs a minimal observed call
+    - Then SwiftPM resolves the runtime without the development tools
+    - And the same call runs offline with its original result
+gate_state: none

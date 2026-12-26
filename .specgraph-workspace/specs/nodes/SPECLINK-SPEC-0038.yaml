@@ -1,0 +1,38 @@
+id: SPECLINK-SPEC-0038
+title: Generated safeguards
+kind: spec
+created_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to: []
+refines:
+- SPECLINK-SPEC-0024
+inputs:
+- docs/roadmap.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0038.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0038.yaml
+acceptance:
+- A reviewer can identify whether a failed check concerns a predicate, a forbidden effect or a change
+  of state.
+- Each unsupported check exposes its observation boundary.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Turn declared rules into checks before, during and after
+  a Swift operation.
+specification:
+  objective: Turn declared rules into checks before, during and after a Swift operation.
+  scope:
+    in:
+    - Predicates, effects and observed state transitions.
+    out:
+    - Treating an unobserved effect as impossible.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0038
+    scenario: Separate a result from an effect
+    steps:
+    - Given an eligible returned route
+    - When the operation also changes protected state
+    - Then the report distinguishes the valid return from the forbidden change
+gate_state: none

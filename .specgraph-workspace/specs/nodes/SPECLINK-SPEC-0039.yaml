@@ -1,0 +1,39 @@
+id: SPECLINK-SPEC-0039
+title: Inspect an operation
+kind: spec
+created_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0030
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/roadmap.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0039.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0039.yaml
+acceptance:
+- A reviewer can locate the revision and operation behind each available observation.
+- Removing a telemetry source leaves the independent runtime verdict intact.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Keep runtime diagnostics, structural measurements and
+  claim conformance distinct in product views.
+specification:
+  objective: Keep runtime diagnostics, structural measurements and claim conformance distinct in product
+    views.
+  scope:
+    in:
+    - Optional traces, scoped structural signals and reviewer navigation.
+    out:
+    - Making an exporter mandatory for verification.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0039
+    scenario: Inspect a partial view
+    steps:
+    - Given a retained operation without a trace
+    - When a reviewer switches views
+    - Then the trace is unavailable and the local claim stays visible
+gate_state: none

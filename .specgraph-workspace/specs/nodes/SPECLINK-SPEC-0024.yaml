@@ -1,0 +1,41 @@
+id: SPECLINK-SPEC-0024
+title: Swift macros · M1–M4
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0001
+- SPECLINK-SPEC-0013
+refines:
+- SPECLINK-SPEC-0036
+inputs:
+- docs/roadmap.md
+- docs/proposals/0001-pinned-catalog.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0024.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0024.yaml
+acceptance:
+- Trace one site and its test obligation back to the pinned scenario without assuming their names coincide.
+- Show what each generated check can establish and reproduce a failure or gap for each stage.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. A developer chooses a typed binding and writes the business
+  operation. Derive repeated checks from the specification and preserve independent observations.
+specification:
+  objective: A developer chooses a typed binding and writes the business operation. Derive repeated checks
+    from the specification and preserve independent observations.
+  scope:
+    in:
+    - Authoring, generated contracts, consumer adapters, effects and invariants.
+    out:
+    - Restoring every annotation from the design discussion or granting authority to a macro.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0024
+    scenario: Change a pinned contract
+    steps:
+    - Given a source binding and a generated Swift catalog
+    - When the scenario changes under the same numeric code
+    - Then the obsolete binding fails verification
+gate_state: none

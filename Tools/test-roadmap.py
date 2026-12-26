@@ -1,4 +1,4 @@
-"""Exercise the draft projection with a trusted SpecGraph checkout."""
+"""Exercise canonical and historical projections with a trusted SpecGraph checkout."""
 
 import json
 import re
@@ -71,11 +71,61 @@ class Roadmap(unittest.TestCase):
             with self.assertRaises(ValueError):
                 CHECK("root", {"root": {}, **pair})
 
-    def test_product_graph(self):
-        drafts = {p.stem: p.read_bytes() for p in (WORKSPACE / "docs/drafts").glob("SPECLINK-SPEC-*.yaml")}
+    def test_canonical_sources_required(self):
+        with TemporaryDirectory() as temp:
+            workspace = Path(temp)
+            with self.assertRaisesRegex(ValueError, "canonical roadmap root"):
+                PROJECT["read_canonical"](workspace)
+            directory = workspace / "specs/nodes"
+            directory.mkdir(parents=True)
+            (directory / "SPECLINK-SPEC-0016.yaml").write_text(
+                "id: SPECLINK-SPEC-0016\nkind: spec\ndraft_status: pre_canonical\n"
+            )
+            with self.assertRaisesRegex(ValueError, "canonical SpecLink node"):
+                PROJECT["read_canonical"](workspace)
+
+    def test_canonical_graph(self):
+        nodes = {p.stem: p.read_bytes() for p in (WORKSPACE / "specs/nodes").glob("*.yaml")}
         with TemporaryDirectory() as temp:
             output = Path(temp) / "preview"
             command = [sys.executable, "-B", str(TOOL), str(SG), str(output)]
+            summary = json.loads(subprocess.check_output(command))
+            manifest = json.loads((output / "roadmap.json").read_bytes())
+            self.assertTrue(summary["canonical"])
+            self.assertEqual(summary["admission"], "not_evaluated")
+            self.assertNotIn("core_review", summary)
+            self.assertNotIn("review", manifest)
+            self.assertEqual(set(manifest["sources"]), set(nodes))
+            self.assertEqual(summary["nodes"], len(nodes))
+            criteria = scenarios = 0
+            for key, raw in nodes.items():
+                path = output / "specs/nodes" / f"{key}.yaml"
+                self.assertEqual(path.read_bytes(), raw, key)
+                source = manifest["sources"][key]
+                self.assertEqual(source["path"], path.relative_to(output).as_posix())
+                self.assertEqual(source["sha256"], sha256(raw).hexdigest())
+                self.assertEqual(source["preview_sha256"], source["sha256"])
+                data = json.loads(path.with_suffix(".scenarios.json").read_bytes())
+                self.assertEqual(data["node_sha256"], source["sha256"])
+                self.assertEqual(data["node_id"], key)
+                node = yaml.safe_load(raw)
+                self.assertIsInstance(node.get("prompt"), str, key)
+                self.assertTrue(node["prompt"].strip(), key)
+                for field in ("outputs", "allowed_paths"):
+                    self.assertIsInstance(node.get(field), list, f"{key} {field}")
+                    self.assertIn(source["path"], node[field], f"{key} {field}")
+                native = node["specification"]["bdd_scenarios"]
+                self.assertEqual(data["scenario_projection"]["native"], native)
+                criteria += len(node["acceptance"])
+                scenarios += len(native)
+            self.assertEqual(summary["criteria"], criteria)
+            self.assertEqual(summary["scenarios"], scenarios)
+
+    def test_draft_graph(self):
+        drafts = {p.stem: p.read_bytes() for p in (WORKSPACE / "docs/drafts").glob("SPECLINK-SPEC-*.yaml")}
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "preview"
+            command = [sys.executable, "-B", str(TOOL), "--draft", str(SG), str(output)]
             summary = json.loads(subprocess.check_output(command))
             manifest = json.loads((output / "roadmap.json").read_bytes())
             environment = json.loads((output / "runs/project_environment.json").read_bytes())

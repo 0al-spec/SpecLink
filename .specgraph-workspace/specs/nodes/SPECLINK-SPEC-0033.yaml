@@ -1,0 +1,41 @@
+id: SPECLINK-SPEC-0033
+title: Evidence · admission and provenance
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0030
+relates_to:
+- SPECLINK-SPEC-0015
+refines:
+- SPECLINK-SPEC-0040
+inputs:
+- docs/roadmap.md
+- docs/proposals/0007-core-mvp.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0033.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0033.yaml
+acceptance:
+- A matching report without an admission decision remains provider_reported and not_evaluated.
+- A receipt referring to a different build or report cannot authorize the selected claim.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Identify the trusted reviewer, build and inputs needed
+  to decide whether a provider report can be admitted.
+specification:
+  objective: Identify the trusted reviewer, build and inputs needed to decide whether a provider report
+    can be admitted.
+  scope:
+    in:
+    - A separately governed decision tied to an exact report and build.
+    out:
+    - Creating a trusted receipt solely from a local agreement.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0033
+    scenario: Inspect a report with no decision
+    steps:
+    - Given a consistent operation report
+    - When the reviewer requests admission information without a receipt
+    - Then display not_evaluated and the missing authority
+gate_state: none

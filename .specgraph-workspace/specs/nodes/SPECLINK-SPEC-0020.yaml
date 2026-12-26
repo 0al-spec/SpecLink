@@ -1,0 +1,42 @@
+id: SPECLINK-SPEC-0020
+title: Journal · observed and comparable
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0005
+- SPECLINK-SPEC-0009
+refines:
+- SPECLINK-SPEC-0037
+inputs:
+- docs/roadmap.md
+- docs/reviews/0007-core-mvp/prompt-release.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0020.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0020.yaml
+acceptance:
+- EO-01 — Distinguish missing event, missing field and broken link while retaining lastObserved and independent
+  findings. Reject mixed operations.
+- EO-04 — Preserve output-only, strict use and diagnostic replay contracts. Identify unsupported verification
+  before inspecting observations.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Keep an observed event visible when a missing or broken
+  link prevents comparison.
+specification:
+  objective: Keep an observed event visible when a missing or broken link prevents comparison.
+  scope:
+    in:
+    - Observation identity, validation order and replay modes.
+    out:
+    - Inferring downstream values through an unverified link.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0020
+    scenario: Keep the final observation
+    steps:
+    - Given output exists but the consumer input is absent
+    - When the journal reconstructs the operation
+    - Then retain the output boundary and report the input gap without inferring consumer agreement
+gate_state: none

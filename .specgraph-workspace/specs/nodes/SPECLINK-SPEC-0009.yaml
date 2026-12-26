@@ -1,0 +1,68 @@
+id: SPECLINK-SPEC-0009
+title: Core 1 — Return structured findings for every supported verification outcome
+kind: spec
+created_at: '2026-12-21T10:51:03Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0003
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0008
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0009.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0009.yaml
+acceptance:
+- For a well-formed request the library and CLI expose the same versioned result with profile, scope,
+  criterion, binding, plan and passport pins, operation, delivery, available event references, last observed
+  boundary and admission status. Invalid requests are rejected before a verdict.
+- Return a machine-readable reason and boundary for every finding, including safe expected and observed
+  fields when comparable. Keep missing_evidence, inconsistent, stale, unsupported and consistent distinct.
+  No caller needs to parse stderr.
+- Preserve all independently established findings in stable boundary order. A proven contradiction takes
+  precedence over a simultaneous gap. Never infer a downstream value through an unverified identity or
+  missing event.
+- Preserve the existing successful route report and exit semantics for existing callers. Reject a mixed
+  operation or conflicting digest without presenting its events as a valid observation.
+- For a stale refusal require the profile's positive evidence of refusal and zero released bytes. A missing
+  output file is a gap. Any positively observed leaked bytes contradict the refusal.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a caller distinguish what went wrong, what went
+  unobserved and what the verifier could not check, even when two findings occur together.
+specification:
+  objective: Let a caller distinguish what went wrong, what went unobserved and what the verifier could
+    not check, even when two findings occur together.
+  scope:
+    in:
+    - A local result contract with a versioned encoding, explicit evidence limits and allowlisted comparisons.
+    - Regression controls for the two current profiles, including equivalent input permutations.
+    out:
+    - Raw application payloads, release approval, UI rendering and transport.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-MIXED
+    scenario: A substituted input remains visible when the return disappears
+    steps:
+    - Given independently pinned route attempts select coast and the linked consumer input records valley
+    - When the final observation is omitted
+    - Then the primary result is inconsistent at consumer input with expected coast and observed valley
+    - And the missing terminal observation is also reported
+  - id: SPECLINK-MVP-GAP
+    scenario: An absent output alone does not imply a disagreement
+    steps:
+    - Given the decision and consumer input agree
+    - When the terminal event is missing
+    - Then the result is missing_evidence at the output with no invented value
+  - id: SPECLINK-MVP-REFUSAL
+    scenario: A refusal is distinguishable from a lost file
+    steps:
+    - Given a state change and a recorded refusal with exit code 2
+    - When the retained output is present and empty
+    - Then the result is stale
+    - When the output file is missing instead
+    - Then the result identifies missing evidence
+gate_state: none

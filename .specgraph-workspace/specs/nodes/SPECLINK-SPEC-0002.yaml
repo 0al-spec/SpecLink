@@ -1,0 +1,50 @@
+id: SPECLINK-SPEC-0002
+title: Distinguish a reported selection decision from entering the rule factory
+kind: spec
+created_at: '2026-12-19T22:40:46Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0001
+relates_to: []
+refines:
+- SPECLINK-SPEC-0017
+inputs:
+- docs/proposals/0002-observed-decision.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0002.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0002.yaml
+acceptance:
+- Resolve one operation, one probe and one implementation element from supplied observations and the independently
+  projected catalog. Retain the criterion, source anchor, rule and event identity.
+- Show a reported selection separately from the observation result for both matched and no_match.
+- Reject a missing or duplicate selected observation, an entry without decision attributes, mismatched
+  source, spec, passport, rule, operation or artifact, and ambiguous JSON.
+- Keep the reported decision untrusted and admission not_evaluated. Produce no test verdict.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Read a selection from a successful rule evaluation,
+  including a reported no_match, and reject an entry that lacks the decision.
+specification:
+  objective: Read a selection from a successful rule evaluation, including a reported no_match, and reject
+    an entry that lacks the decision.
+  scope:
+    in:
+    - One operation, an independently projected catalog and a single reported decision for the expected
+      rule, probe, source and artifact.
+    out:
+    - Reconstructing candidate order, checking the final choice, issuing a test verdict or granting admission.
+  bdd_scenarios:
+  - id: SPECLINK-DECISION-001
+    scenario: No candidate is available
+    steps:
+    - Given an operation with the expected rule and artifact
+    - When the provider successfully evaluates the rule and reports no match
+    - Then the reader shows both the successful evaluation and the reported fallback
+  - id: SPECLINK-DECISION-002
+    scenario: Only an entry or a different operation is available
+    steps:
+    - Given the expected operation and an observation without its selection
+    - When the reader looks for that decision
+    - Then the reader identifies the missing or mismatched evidence and produces no decision
+gate_state: none

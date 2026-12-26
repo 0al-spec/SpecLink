@@ -1,9 +1,9 @@
 # 0008 · From a Hypercode address to a quantitative criterion · M5–M8
 
-[M5](../../specs/nodes/SPECLINK-SPEC-0044.yaml) and
-[M6](../../specs/nodes/SPECLINK-SPEC-0045.yaml) are canonical at `outlined`.
-[M7](../drafts/0008/SPECLINK-SPEC-0046.yaml) and
-[M8](../drafts/0008/SPECLINK-SPEC-0047.yaml) are drafts outside the canonical graph.
+[M5](../../specs/nodes/SPECLINK-SPEC-0044.yaml),
+[M6](../../specs/nodes/SPECLINK-SPEC-0045.yaml),
+[M7](../../specs/nodes/SPECLINK-SPEC-0046.yaml) and
+[M8](../../specs/nodes/SPECLINK-SPEC-0047.yaml) are canonical at `outlined`.
 
 Can a reviewer locate the Swift declaration behind MarkerMap’s PlaneGate using
 only an existing Hypercode address within a pinned map? Later, can the reviewer
@@ -21,14 +21,19 @@ The local SpecDraft sketch `speclink` at `b97b9697cc3640808ad183225d20d8ee`
 records the division of work (`m8-roles-question` → `m8-roles-proposal` →
 `m8-orchestration`). The request covers coordination and M8 preparation.
 
-### Structure before adoption
+### Structure at adoption
 
-At `1dc4427`, [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml)
-has five direct children on the [roadmap](../roadmap.md). Adding 0046 and
-0047 in an isolated preview raises the count to seven. Supervisor reports
-`broad_hub_missing_cluster` on 0029. Before adoption, consider grouping
-0044–0047 under one future parent alongside 0030, 0039 and 0040. This
-proposal leaves the graph, historical preview and Supervisor threshold unchanged.
+The [M7 and M8 adoption record](../reviews/m7-m8-adoption.md) traces one
+owner decision covering both specifications. [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml)
+now has seven direct children on the [roadmap](../roadmap.md). Supervisor
+reports `broad_hub_missing_cluster` on 0029. A separate preview grouped
+0044–0047 under a new parent alongside 0030, 0039 and 0040. Both parents
+then had four children and both triggered the same warning.
+
+Keeping 0046 and 0047 under 0029 preserves the agreed structure. The
+`depends_on` links already show the sequence without another level.
+The warning remains visible. The Supervisor threshold and historical
+draft preview stay unchanged.
 
 ## M5 · Which declaration does the map identify?
 
@@ -92,7 +97,7 @@ residual comparison. Reuse the same fitted plane, mode and input samples for
 each case. Changing the shared tolerance `T` also affects fitting and invalidates
 this single-variable experiment.
 
-The [M7 draft](../drafts/0008/SPECLINK-SPEC-0046.yaml) uses a single pinned
+[M7](../../specs/nodes/SPECLINK-SPEC-0046.yaml) uses a single pinned
 map and instrumented Swift executable so a source change or address migration
 cannot confound the threshold change. Scale both asymmetric limits by 1 for
 the two baseline runs and by 1.25 for the variant. This scale is an experimental
@@ -128,7 +133,7 @@ the effect of replacing the algorithm.
 
 ## M8 · Does the comparison meet an approved criterion?
 
-The [M8 draft](../drafts/0008/SPECLINK-SPEC-0047.yaml) asks the owner to
+[M8](../../specs/nodes/SPECLINK-SPEC-0047.yaml) asks the owner to
 set two limits for **one** output, either PlaneGate or ColorPlateaus.
 No product limits are proposed here.
 

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "criterion": {
+    "passportDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "planDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "obligation": "demo.retain-and-remove",
+    "binding": "demo-filter",
+    "workspace": "synthetic",
+    "specID": "DEMO-SPEC-0001",
+    "revision": "2222222222222222222222222222222222222222",
+    "declarationDigest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "pointer": "/acceptance/0",
+    "operation": "demo-filter-run",
+    "requiredScope": "direct_observation",
+    "output": "ColorPlateaus"
+  },
+  "pinDigest": "sha256:a323c8bdc8a486d5ef3e9f7f2137f36e4c0d9f9b295fea6120d705b82403b4de",
+  "reportKind": "controlled_comparison",
+  "producerDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "build": "example-1",
+  "revision": "example-revision",
+  "device": "synthetic-host",
+  "os": "fixture-1",
+  "configuration": "local replay",
+  "toolVersion": "demo-1",
+  "metricVersion": "coverage-v1",
+  "matching": "identity by label",
+  "beforeBoundary": "candidate points",
+  "exclusions": [],
+  "variantScale": 1.25,
+  "holdout": [
+    {
+      "caseID": "swap",
+      "inputDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "annotationDigest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ],
+  "tuning": [
+    {
+      "caseID": "tuned",
+      "inputDigest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+      "annotationDigest": "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+    }
+  ]
+}

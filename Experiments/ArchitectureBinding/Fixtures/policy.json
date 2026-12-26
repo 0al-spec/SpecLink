@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "criterion": {
+    "passportDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+    "planDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "obligation": "demo.retain-and-remove",
+    "binding": "demo-filter",
+    "workspace": "synthetic",
+    "specID": "DEMO-SPEC-0001",
+    "revision": "2222222222222222222222222222222222222222",
+    "declarationDigest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "pointer": "/acceptance/0",
+    "operation": "demo-filter-run",
+    "requiredScope": "direct_observation",
+    "output": "ColorPlateaus"
+  },
+  "targetDigest": "sha256:05e3a62392e59940842fe3b49abe3c4b362c3f1950e80869fcbe51ecfe24d8aa",
+  "aggregation": "pooled_case_counts_v1",
+  "maximumLostOverBaselineCovered": {
+    "numerator": 1,
+    "denominator": 2,
+    "inclusive": true
+  },
+  "minimumRemovedOverLabelledInput": {
+    "numerator": 1,
+    "denominator": 2,
+    "inclusive": true
+  }
+}

@@ -16,7 +16,9 @@ Follow 0016 → 0029 → [0044 · M5](../specs/nodes/SPECLINK-SPEC-0044.yaml) to
 
 The [M6 adoption record](reviews/m6-adoption.md) brings the graph to 45 nodes. [0045 · M6](../specs/nodes/SPECLINK-SPEC-0045.yaml) uses 0044 to compare marked ends before and after PlaneGate in one run. A reconstruction from saved points cannot establish a direct hit.
 
-The [0046 · M7 draft](drafts/0008/SPECLINK-SPEC-0046.yaml) compares a repeated baseline with a change to the final PlaneGate limits. Inspect recovered ends and extra points at PlaneGate and again after ColorPlateaus. [Proposal 0008](proposals/0008-architecture-and-measurements.md) reserves the decision about acceptable loss or extra points for M8. M7 and M8 remain outside the canonical graph.
+The [0046 · M7 draft](drafts/0008/SPECLINK-SPEC-0046.yaml) compares a repeated baseline with a change to the final PlaneGate limits. Inspect recovered ends and extra points at PlaneGate and again after ColorPlateaus.
+
+The [0047 · M8 draft](drafts/0008/SPECLINK-SPEC-0047.yaml) combines that replay with [0030](../specs/nodes/SPECLINK-SPEC-0030.yaml) to evaluate one reviewed obligation. At one selected output, check both new end loss and labelled background removal on a held-out cohort. Without an owner policy or complete evidence the verdict stays open. [Proposal 0008](proposals/0008-architecture-and-measurements.md) explains why these measurements cannot establish fewer user corrections. M7 and M8 remain outside the canonical graph.
 
 ## Choose a branch
 

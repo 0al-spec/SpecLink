@@ -66,8 +66,12 @@ struct Experiment: Decodable {
     }
 
     static func compare(_ bytes: Data, at selection: Binding.Report) throws -> Report {
+        try replay(bytes, at: selection).report
+    }
+
+    static func replay(_ bytes: Data, at selection: Binding.Report) throws -> (experiment: Self, report: Report) {
         let experiment = try CheckedJSON.decode(Self.self, from: bytes)
-        return try experiment.compare(at: selection, digest: Catalog.sha256(bytes))
+        return (experiment, try experiment.compare(at: selection, digest: Catalog.sha256(bytes)))
     }
 
     private func compare(at selection: Binding.Report, digest: String) throws -> Report {

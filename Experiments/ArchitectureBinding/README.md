@@ -1,4 +1,4 @@
-# Architecture binding and observations · M5–M7
+# Architecture binding and observations · M5–M8
 
 Follow an existing Hypercode selector to one Swift declaration in a pinned snapshot.
 This host experiment reuses SpecLink’s `Catalog.sha256`, `CheckedJSON` and `RepositoryPath`.
@@ -141,3 +141,94 @@ Totals sum case-local counts.
 Removal pools numerators and denominators, with missing labels in any case
 making the aggregate unavailable. The host leaves improvement and policy
 decisions to a separate review. Admission stays `not_evaluated`.
+
+## Evaluate one mapped criterion · M8
+
+Use `--evaluate` with the **raw** experiment from M7. The host rechecks the pin,
+replays all six observations and recomputes the comparison. It ignores any
+supplied totals or verdict. Without review inputs a compatible comparison
+returns `withheld` with `reason: missing_policy`. This also works on the
+original diagnostic fixture and a local tuning experiment.
+
+```sh
+swift run --disable-automatic-resolution ArchitectureBinding Fixtures Fixtures/pin.json --evaluate "$TMPDIR/experiment.json"
+```
+
+### Synthetic positive control
+
+Use the command below only on the synthetic M7 fixture. The [generator](Fixtures/holdout.jq)
+adds invented operation references and a split for the control. The example
+uses jq's default two-space indentation and LF line endings. The pins below
+include whitespace. Preserve the exact bytes in a local archive.
+
+```sh
+jq -f Fixtures/experiment.jq Fixtures/observations.json | jq -f Fixtures/holdout.jq > "$TMPDIR/holdout.json"
+swift run --disable-automatic-resolution ArchitectureBinding Fixtures Fixtures/pin.json \
+  --evaluate "$TMPDIR/holdout.json" Fixtures/policy.json Fixtures/target.json \
+  sha256:f9a706b992f6b1dfea570cc4008c0af07518d873b997dea54e195a24c0433fd2 \
+  sha256:05e3a62392e59940842fe3b49abe3c4b362c3f1950e80869fcbe51ecfe24d8aa \
+  Fixtures/run-link.json sha256:c45dc904fada9981a448e7344c82db33ee1632aad5f5a1bcdb20873be6b75024
+```
+
+At ColorPlateaus, the variant loses A out of A and B and removes point 6
+out of the two labelled input points. Both synthetic limits permit equality
+at 1/2. The result is `met`. All fixture identities, attestations and limits
+are synthetic. The run supplies no product acceptance evidence.
+
+### Freeze the scope before observing results
+
+1. The reviewer checks the passport, plan, declaration and selected item
+   externally. Keep a versioned [target](Fixtures/target.json) with one mapping
+   to one exact `/acceptance/N` at the pinned declaration revision. Declare the
+   stable operation, output (`PlaneGate` or `ColorPlateaus`) and scope
+   `direct_observation`. The host checks the fields' shape and equality. It
+   relies on the reviewer for the pointer's existence and its meaning.
+2. Include the digest of the M5 pin file, selected scale, fixed measurement
+   context and both sample manifests. Require `split: holdout` and exactly
+   the declared case IDs, input and annotation digests. Supply nonempty tuning
+   and holdout lists. Case IDs and input digests must each be unique across
+   both lists. An annotation digest shared between splits blocks evaluation.
+   Producers remain responsible for complete declarations, independence of
+   captures, execution and the correspondence of labels to inputs.
+3. Freeze the owner's [policy](Fixtures/policy.json) against that exact target.
+   Supply independently retained policy and target digests in CLI argument
+   order. Rehashing replacement documents locally only identifies new bytes.
+   The caller supplies the external review and owner authority.
+4. After capture, independently select one [run link](Fixtures/run-link.json)
+   and pass its expected digest separately. The link identifies both review
+   documents, the exact raw experiment bytes and the stable operation. Record
+   three fresh operation IDs, one per arm. Every direct case must use the
+   selected ID for its arm at both outputs. M7 checks invocation pairing.
+   The pre-run policy depends on no measured values or runtime IDs.
+
+### Read the decision
+
+V1 pools case-local counts at the selected output. Count each end once per
+case. Loss divides baseline ends absent in the variant by baseline covered
+ends. Recovered ends never offset losses. Removal divides labelled background
+input points absent from the variant by all labelled background inputs.
+The repeat checks determinism and contributes no counts. An explicitly
+empty label set contributes zero counts. One missing set or either zero
+pooled denominator withholds both goals.
+
+Each limit specifies an integer fraction in [0, 1] and an independent
+`inclusive` flag. Full-width integer cross-products preserve exact ties.
+Both goals must hold for `met`. A missed maximum or minimum gives `unmet`
+when both rates are available. Missing review inputs, incompatible M7,
+changed pins, ineligible observations or unavailable measures give
+`withheld` and a reason code. Unreadable files, malformed experiments or
+stale M5 inputs exit nonzero with a generic diagnostic.
+
+Keep all five inputs and full comparison reports local. The aggregate export
+carries only a comparison flag, policy outcome, optional pooled goals or
+reason code, fixed scope markers and one `reviewDigest`. This reference
+hashes UTF-8 lines separated by LF with no trailing LF. Start with the domain
+`SpecLink.criterion_evaluation.v1`, then the `sha256:` digests of the pin
+file and experiment. For a supplied review bundle append the file digests of
+the policy, target and run link, then the digests of the three caller-supplied
+expected strings in that same order. Hash each expected string as UTF-8,
+including its prefix. Changing only an external pin changes this reference.
+Trust remains
+`provider_reported` and admission remains `not_evaluated`. The pilot
+measures only the selected output. It cannot infer changes in imported
+grids or manual corrections.

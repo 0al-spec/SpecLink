@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "policyDigest": "sha256:f9a706b992f6b1dfea570cc4008c0af07518d873b997dea54e195a24c0433fd2",
+  "targetDigest": "sha256:05e3a62392e59940842fe3b49abe3c4b362c3f1950e80869fcbe51ecfe24d8aa",
+  "experimentDigest": "sha256:01c3d3e9a9df76ea63d834dbf220a5acba5ab7fe70e750cb7901949a2091582c",
+  "operation": "demo-filter-run",
+  "baseline": "baseline",
+  "repeat": "repeat",
+  "variant": "variant"
+}

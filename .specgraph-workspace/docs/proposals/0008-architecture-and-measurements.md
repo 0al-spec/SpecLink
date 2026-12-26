@@ -1,8 +1,9 @@
 # 0008 · From a Hypercode address to a quantitative criterion · M5–M8
 
-[M5](../../specs/nodes/SPECLINK-SPEC-0044.yaml) is canonical at `outlined`.
-[M6](../../specs/nodes/SPECLINK-SPEC-0045.yaml) is canonical at `outlined`.
-[M7](../drafts/0008/SPECLINK-SPEC-0046.yaml) is a candidate. M8 remains a proposal.
+[M5](../../specs/nodes/SPECLINK-SPEC-0044.yaml) and
+[M6](../../specs/nodes/SPECLINK-SPEC-0045.yaml) are canonical at `outlined`.
+[M7](../drafts/0008/SPECLINK-SPEC-0046.yaml) and
+[M8](../drafts/0008/SPECLINK-SPEC-0047.yaml) are drafts outside the canonical graph.
 
 Can a reviewer locate the Swift declaration behind MarkerMap’s PlaneGate using
 only an existing Hypercode address within a pinned map? Later, can the reviewer
@@ -14,9 +15,20 @@ records the naming suggestion (`architecture-name`), proposed sequence
 (`m5-m8-proposal`) and request to start M5 (`m5-start`).
 The [adoption record](../reviews/m5-adoption.md) traces the M5 decision and
 the request to start M6. The [M6 record](../reviews/m6-adoption.md) traces
-its adoption and the request to start M7. All three address [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml).
-M5 and M6 enter the canonical [roadmap](../roadmap.md). The historical draft
-projection and M1–M4 lifecycle remain unchanged.
+its adoption and the request to start M7.
+
+The local SpecDraft sketch `speclink` at `b97b9697cc3640808ad183225d20d8ee`
+records the division of work (`m8-roles-question` → `m8-roles-proposal` →
+`m8-orchestration`). The request covers coordination and M8 preparation.
+
+### Structure before adoption
+
+At `1dc4427`, [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml)
+has five direct children on the [roadmap](../roadmap.md). Adding 0046 and
+0047 in an isolated preview raises the count to seven. Supervisor reports
+`broad_hub_missing_cluster` on 0029. Before adoption, consider grouping
+0044–0047 under one future parent alongside 0030, 0039 and 0040. This
+proposal leaves the graph, historical preview and Supervisor threshold unchanged.
 
 ## M5 · Which declaration does the map identify?
 
@@ -116,17 +128,64 @@ the effect of replacing the algorithm.
 
 ## M8 · Does the comparison meet an approved criterion?
 
-Require a versioned policy from the product owner, an independent holdout,
-a comparable pair and an exact [criterion mapping](../../specs/nodes/SPECLINK-SPEC-0030.yaml).
-The policy specifies aggregation, denominators, directions, thresholds and
-whether equality passes. Exercise values on, inside and outside each limit.
-When both goals are required, excess loss fails even if background removal
-improves. Withhold evaluation for absent policy, tuning-only data, missing
-labels, undefined rates or an incompatible pair. No numeric limit is proposed
-for adoption here.
+The [M8 draft](../drafts/0008/SPECLINK-SPEC-0047.yaml) asks the owner to
+set two limits for **one** output, either PlaneGate or ColorPlateaus.
+No product limits are proposed here.
 
-Keep raw captures, case identities and local paths on the test bench. A
-review export can carry aggregates and opaque references with digests.
-The host reports the comparison and policy result separately from test
-outcomes, runtime observations and evidence admission. Admission remains
-`not_evaluated` throughout this proposal.
+1. **Before the runs**, an independent reviewer follows
+   [0030](../../specs/nodes/SPECLINK-SPEC-0030.yaml). Check the source bytes
+   of the FeaturePassport, plan and declaration. Verify the zero-based
+   `/acceptance/N` pointer exists at the stated spec revision. Confirm who
+   can approve the mapping and whether the operation, output and report
+   measure that single obligation. The caller pins the reviewed target and
+   versioned owner policy independently of the producer.
+2. **After the runs**, check a separately pinned `RUN_LINK.json` linking
+   the target, policy and raw experiment by digest. Each arm has a distinct
+   runtime operation ID. Check the link for every case and both outputs.
+   Replay M5–M7 from the original inputs and three runs. Require direct
+   observations and match the target's address, build, context and scale.
+   Require the exact held-out cases and their paired input and annotation
+   digests. Check both kinds of digest against the declared tuning cohort.
+   Changing a case name or declaring a split cannot establish independence.
+   The caller vouches for the pins and the producer for capture completeness.
+3. **Pool the counts** at the selected output. Count each end and each
+   labelled point once per case. Sum numerators and denominators separately
+   across cases. The repeat checks stability and contributes no counts.
+
+| Required rate | Numerator | Denominator | Owner limit |
+| --- | --- | --- | --- |
+| New end loss | Ends covered by the baseline and absent from the variant | Ends covered by the baseline at this output | Maximum |
+| Background removal | Labelled input background points absent from the variant | Explicitly labelled background points before PlaneGate | Minimum |
+
+For the mapping, the host checks the shape and equality of the declared
+fields, including the passport and plan digests, against the externally
+pinned target. It relies on the review above for meaning and authority.
+It does not independently resolve 0030 or implement the
+[RFC 0245 proposal](https://github.com/0al-spec/SpecGraph/pull/971).
+
+Recoveries never offset losses. Unmatched points cannot substitute for
+background labels. An explicitly empty set contributes zero counts.
+Missing labels in any case, a zero pooled denominator, a missing policy,
+an unresolved target, tuning overlap or an incompatible comparison leaves
+a gap. Report `withheld` with its reason even when one limit clearly fails.
+
+For complete evidence, compare rational rates exactly. Return `met` when
+both limits hold and `unmet` otherwise. A synthetic loss of 2/8 meets an
+inclusive maximum of 1/4 and misses a strict one, regardless of how far
+removal exceeds its minimum. The CLI rejects a stale M5 binding or malformed
+experiment before issuing a policy result.
+
+The result remains `provider_reported` with admission `not_evaluated`.
+Keep the comparison separate from the policy result, test outcomes and
+runtime observations. Share only aggregates with an optional domain-separated
+aggregate reference. Keep raw captures, identifiers, paths and raw digests
+of the policy, target, experiment and run link local.
+
+### What would establish fewer corrections?
+
+MarkerMap's debug import uses RGB and `relief.bounds`. After `CaseCrop`,
+`CaseDetector` recomputes the grid. ColorPlateaus points are diagnostic.
+A passing point criterion cannot establish product acceptance or fewer
+manual corrections. That claim needs a separate comparison of the imported
+grid and correction observations. A padding-only change or a thumbnail
+comparison also needs its own contract outside M7.

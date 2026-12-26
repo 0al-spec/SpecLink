@@ -2,7 +2,7 @@
 
 Start at [0016](../specs/nodes/SPECLINK-SPEC-0016.yaml), the root of the [canonical graph](../specs/nodes/). Each number abbreviates a SPECLINK-SPEC ID. The [adoption record](reviews/roadmap-adoption.md) traces the 43 nodes to the approved structure at `76acd98`. At adoption, 42 nodes were `outlined` and [0025 · M1](../specs/nodes/SPECLINK-SPEC-0025.yaml) was `specified`.
 
-**Start with M1.** Follow 0016 → 0036 → 0024 → 0025. Compare the three existing Swift declaration styles against one Route criterion in separate consumer builds. For each build, record the spec revision, passport binding, catalog digest, Swift symbol, test selection and result, operation ID and observed boundary. Use the four acceptance criteria in 0025 to evaluate the trial. The [macro design](../../Design/MacroRoadmap.md) explains the alternatives. The adoption record resolves its request to start M1.
+**Start with M1.** Follow 0016 → 0036 → 0024 → 0025. Use the [M1 trial](../../Examples/MacroTrial/README.md) to compare the three existing Swift declaration styles against one Route criterion in separate consumer builds. For each build, record the spec revision, passport binding, catalog digest, Swift symbol, test selection and result, operation ID and observed boundary. Use the four acceptance criteria in 0025 to evaluate the trial. The [macro design](../../Design/MacroRoadmap.md) explains the alternatives. The adoption record resolves its request to start M1.
 
 ## Choose a branch
 

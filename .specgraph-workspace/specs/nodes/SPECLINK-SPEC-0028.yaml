@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0028
 title: M4 · Effects and invariants
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T13:40:29Z'
-status: specified
+updated_at: '2026-12-26T14:24:24Z'
+status: reviewed
 depends_on:
 - SPECLINK-SPEC-0026
 relates_to:
@@ -36,7 +36,13 @@ acceptance_evidence:
     stores uncovered. To repeat, run `sh Tools/check.sh --expect-fixture full` from the repository root
     and join effects/report.json and effects/witness.json by case and operationID. The replay report had
     SHA-256 24dbb58bdc86e68d02168fe2789ba6d6a4afab9ca2ce96dce4d2d244c44a8528. Findings were provider_reported
-    with admission not_evaluated.
+    with admission not_evaluated. The [compiler controls](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Tools/check-effects.py#L64-L87)
+    test port access. The [consumer and entry probe](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteEffects/Pilot.swift#L40-L56)
+    and [witness checks](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Tools/check-effects.py#L104-L117)
+    distinguish writes before selector entry from writes during snapshot capture. A local replay with
+    specified YAML revision 24f36fa2 recorded one global write by selector entry. Moving the write back
+    into the adapter callback in a temporary control failed the entry check. The final count alone would
+    miss this regression.
 - criterion: Detect an observed forbidden state change even when the route is correct.
   evidence: In the original pilot with the outlined node, the [adapter](../../../Examples/RouteEffects/Pilot.swift)
     closed coast after one snapshot. CheckedRouteSelector returned the correct route, coast, and the [independent
@@ -44,7 +50,11 @@ acceptance_evidence:
     unchanged and restored cases had equal endpoints despite zero and two changes respectively. Equal
     observations cannot rule out intervening writes. Without observations the comparison was uncovered.
     Local report SHA-256 270c3de974760bf7b51c024d021cce9d66d2cd270b1aba252bdb6d8e7c336c14. The result
-    is provider_reported with admission not_evaluated.
+    is provider_reported with admission not_evaluated. The [endpoint observer](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteEffects/Boundary.swift#L18-L33)
+    evaluates route agreement separately from state change. The [six cases](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Tools/check-effects.py#L90-L108)
+    check both results. In the corrected local replay (report SHA-256 2dfe0d69913e5b28a9712c3acce984e7a4e8967f1a0f5838f2ff729a25ced2b9),
+    only adapter showed changed although all six routes agreed. Restored hid two writes and unavailable
+    remained uncovered. The comparison identifies a difference without identifying its writer.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Define the analysis boundary for one forbidden effect
   and check one state invariant across a call.
@@ -111,5 +121,5 @@ specification:
     - When the adapter closes and reopens coast before the call returns coast
     - Then a separate test witness confirms both writes
     - And the report shows equal endpoint states and leaves intervening writes uncovered
-maturity: 0.2
+maturity: 0.6
 gate_state: none

@@ -10,7 +10,7 @@ The [M1 and M2 lifecycle record](reviews/m1-m2-lifecycle.md) traces both nodes f
 
 For [0027 · M3](../specs/nodes/SPECLINK-SPEC-0027.yaml), compare the generated adapter with `DecisionFlow.observe` in the [Route observation trial](../../Examples/RouteObservation/README.md). In the `masked` case, the consumer receives `valley` even though the decision and return both say `coast`.
 
-For [0028 · M4](../specs/nodes/SPECLINK-SPEC-0028.yaml), compare `adapter` and `restored` in the [Route effects pilot](../../Examples/RouteEffects/README.md). Both return `coast`. Only the test witness sees both writes in `restored`. M4 is `specified` and awaits review. Admission remains `not_evaluated`.
+For [0028 · M4](../specs/nodes/SPECLINK-SPEC-0028.yaml), compare `adapter` and `restored` in the [Route effects pilot](../../Examples/RouteEffects/README.md). Both return `coast`. Only the test witness sees both writes in `restored`. The [M3 and M4 lifecycle record](reviews/m3-m4-lifecycle.md) covers five criteria. Both nodes reached `reviewed` with `gate_state: none`. Admission remains `not_evaluated`.
 
 ## Choose a branch
 

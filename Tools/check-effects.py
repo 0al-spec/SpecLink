@@ -12,7 +12,7 @@ FIXTURE = ROOT / "Examples/RouteEffects"
 NODE = "SPECLINK-SPEC-0028"
 SPEC = ROOT / f".specgraph-workspace/specs/nodes/{NODE}.yaml"
 # Review both pointers and their controls/cases together before updating this exact-byte pin.
-REVISION = "sha256:24f36fa24ba26e5c0d88d46a8bf4c0a85de324080219a4589a5361fca37ede36"
+REVISION = "sha256:711e550e9eac6832cf215458e5a9adfa3eba1468a965cc292d2eead716a4468a"
 ACCEPTANCE = [
     {"pointer": "/acceptance/0", "controls": ["positive", "absent-port", "read-only"],
      "cases": ["global", "hidden", "unchanged", "restored", "unavailable"]},

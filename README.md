@@ -54,7 +54,7 @@ public struct RouteSelector: Sendable {
 
 ### M4 · Запись при верном маршруте
 
-В [пилоте M4](Examples/RouteEffects/README.md) все шесть вызовов возвращают `coast`. Если адаптер закрыл дорогу после снимка, наблюдатель видит `changed`. Если он успел открыть её снова, обе записи видны только в счётчике теста. Полный запуск создаёт `effects/report.json`, а `--expect-fixture filtered` пропускает M4. [Узел 0028](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0028.yaml) пока в статусе `specified`. Ревью ещё не пройдено, допуск свидетельств — `not_evaluated`.
+В [пилоте M4](Examples/RouteEffects/README.md) все шесть вызовов возвращают `coast`. Если адаптер закрыл дорогу после снимка, наблюдатель видит `changed`. Если он успел открыть её снова, обе записи видны только в счётчике теста. Полный запуск создаёт `effects/report.json`, а `--expect-fixture filtered` пропускает M4. [Узел 0028](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0028.yaml) и [узел M3](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0027.yaml) прошли [ревью пяти критериев](.specgraph-workspace/docs/reviews/m3-m4-lifecycle.md). Оба имеют статус `reviewed`. Допуск свидетельств остаётся `not_evaluated`.
 
 ## Проверка Core MVP
 

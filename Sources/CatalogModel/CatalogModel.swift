@@ -50,6 +50,31 @@ public struct Catalog: Equatable, Sendable {
     public struct NativeBinding: Codable, Equatable, Sendable {
         public let profile, capabilitiesDigest: String
     }
+    /// A draft exercise cannot enter the reviewed-contract or admission paths.
+    public struct Trial: Codable, Equatable, Sendable {
+        public struct Pointer: Codable, Equatable, Sendable {
+            public let id, pointer: String
+            public let scenarios: [String]
+        }
+        public let reference, workspace, node, scenario, revision: String
+        public let reviewState, gateState, admission: String
+        public let profile, mappingDigest: String
+        public let pointers: [Pointer]
+
+        package init(_ pin: Contract, profile: String, mappingDigest: String, pointers: [Pointer]) {
+            self.reference = pin.reference
+            self.workspace = pin.workspace
+            self.node = pin.node
+            self.scenario = pin.scenario
+            self.revision = pin.revision
+            self.profile = profile
+            self.mappingDigest = mappingDigest
+            self.pointers = pointers
+            self.reviewState = "specified"
+            self.gateState = "none"
+            self.admission = "not_evaluated"
+        }
+    }
     // Only read(_:) can create a usable catalog. Decoding an unchecked wire
     // document must never bypass validation or lose the digest of its bytes.
     private struct Snapshot: Codable, Equatable, Sendable {
@@ -62,6 +87,7 @@ public struct Catalog: Equatable, Sendable {
         let contract: Contract?
         let client: ClientBinding?
         let native: NativeBinding?
+        var trial: Trial? = nil
     }
     private let snapshot: Snapshot
     public let digest: String
@@ -75,6 +101,7 @@ public struct Catalog: Equatable, Sendable {
     public var contract: Contract? { snapshot.contract }
     public var client: ClientBinding? { snapshot.client }
     public var native: NativeBinding? { snapshot.native }
+    public var trial: Trial? { snapshot.trial }
 
     public static func sha256(_ data: Data) -> String {
         "sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
@@ -86,7 +113,7 @@ public struct Catalog: Equatable, Sendable {
     }
 
     public struct Mapping: Decodable, Sendable {
-        public struct Key: Decodable, Sendable {
+        public struct Key: Codable, Sendable {
             public let name: String
             public let code: UInt32
         }
@@ -110,6 +137,28 @@ public struct Catalog: Equatable, Sendable {
                             mode: native != nil ? "specgraph_native" : (client == nil ? "pinned" : "passport_local"),
                             sites: [site], ports: mapping.ports.filter { requires.contains($0.capability) },
                             obligations: obligations, passport: passport, contract: contract, client: client, native: native)
+        return try encode(value)
+    }
+
+    package struct TrialMapping: Codable {
+        package let profile, namespace, element: String
+        package let site: Mapping.Key
+        package let pointers: [Trial.Pointer]
+        package let obligations: [Obligation]
+        package let ports: [Port]
+    }
+
+    package static func trialSnapshot(mapping: TrialMapping, trial: Trial, passport: Passport,
+                                      binding: String, probe: String, anchor: Anchor, criteria: [String]) throws -> Data {
+        let site = Site(name: mapping.site.name, binding: binding, element: mapping.element, probe: probe,
+                        anchor: anchor, code: mapping.site.code, criteria: criteria,
+                        requires: mapping.ports.map(\.capability))
+        return try encode(Snapshot(version: 6, namespace: mapping.namespace, mode: "specgraph_trial",
+                                   sites: [site], ports: mapping.ports, obligations: mapping.obligations,
+                                   passport: passport, contract: nil, client: nil, native: nil, trial: trial))
+    }
+
+    private static func encode(_ value: Snapshot) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted, .withoutEscapingSlashes]
         let bytes = try encoder.encode(value) + Data([10])
@@ -125,11 +174,32 @@ public struct Catalog: Equatable, Sendable {
     }
 
     private func validate() throws {
-        guard sites.count == 1, sites[0].criteria.count == 1, Self.isSHA256(passport.digest),
+        guard sites.count == 1, Self.isSHA256(passport.digest),
               [passport.id, passport.feature, passport.version].allSatisfy({ !$0.isEmpty }) else {
-            throw Problem("Expected one site, criterion and valid passport identity")
+            throw Problem("Expected one site and valid passport identity")
+        }
+        if let trial {
+            let scenarios = trial.pointers.flatMap(\.scenarios)
+            guard version == 6, mode == "specgraph_trial", contract == nil, client == nil, native == nil,
+                  trial.profile == "specgraph_trial_v1", Self.isSHA256(trial.mappingDigest),
+                  trial.pointers.map(\.id) == sites[0].criteria,
+                  trial.pointers.enumerated().allSatisfy({ index, item in
+                      item.pointer == "/acceptance/\(index)" && !item.scenarios.isEmpty
+                  }),
+                  Set(scenarios).count == scenarios.count, scenarios.contains(trial.scenario),
+                  !scenarios.contains(""),
+                  trial.reviewState == "specified", trial.gateState == "none", trial.admission == "not_evaluated",
+                  [trial.reference, trial.workspace, trial.node, trial.scenario].allSatisfy({ !$0.isEmpty }),
+                  Self.isSHA256(trial.revision), Set(sites[0].criteria).count == sites[0].criteria.count,
+                  Set(sites[0].requires) == Set(ports.map(\.capability)) else {
+                throw Problem("Expected a revision-pinned specified trial with unique criteria")
+            }
+        } else {
+            guard sites[0].criteria.count == 1 else { throw Problem("Expected one site criterion") }
         }
         switch (version, mode, contract, client, native) {
+        case (6, "specgraph_trial", nil, nil, nil) where trial != nil:
+            break
         case (3, "pinned", let contract?, nil, nil),
              (5, "specgraph_native", let contract?, nil, .some):
             if let native {

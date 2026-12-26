@@ -56,10 +56,14 @@ let package = Package(
         .target(name: "RouteExample", dependencies: ["SpecLink", "SpecificationCore"],
                 plugins: ["GenerateSpecCatalog"]),
         .target(name: "RouteContracts", dependencies: ["SpecLink", "SpecificationCore"],
+                exclude: ["Catalog.json"],
+                swiftSettings: [.define("SPECLINK_TARGET_CATALOG")],
                 plugins: ["GenerateSpecCatalog"]),
         .executableTarget(name: "RouteDemo", dependencies: ["RouteExample", "SpecLink", "SpecificationCore"]),
         .testTarget(name: "RouteTests", dependencies: ["RouteExample", "SpecLink", "SpecTesting"]),
-        .testTarget(name: "RouteContractTests", dependencies: ["RouteContracts", "SpecLink", "SpecificationCore"]),
+        .testTarget(name: "RouteContractTests", dependencies: [
+            "RouteContracts", "SpecLink", "SpecTesting", "SpecificationCore"
+        ]),
         .testTarget(name: "SpecLinkTests", dependencies: ["SpecLink", "SpecTesting", "CatalogModel", "SpecEvidence", "SpecificationCore"])
     ]
 )

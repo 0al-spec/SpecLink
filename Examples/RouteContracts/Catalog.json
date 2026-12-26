@@ -1,0 +1,119 @@
+{
+  "mode" : "specgraph_trial",
+  "namespace" : "RouteSpec",
+  "obligations" : [
+    {
+      "code" : 31,
+      "criterion" : "known-request",
+      "name" : "preservesOrder"
+    },
+    {
+      "code" : 32,
+      "criterion" : "known-request",
+      "name" : "noPath"
+    },
+    {
+      "code" : 33,
+      "criterion" : "known-request",
+      "name" : "skipsBody"
+    },
+    {
+      "code" : 34,
+      "criterion" : "known-request",
+      "name" : "rejectsUnknown"
+    },
+    {
+      "code" : 35,
+      "criterion" : "known-request",
+      "name" : "frozenSnapshot"
+    },
+    {
+      "code" : 36,
+      "criterion" : "eligible-result",
+      "name" : "rejectsIneligible"
+    },
+    {
+      "code" : 37,
+      "criterion" : "eligible-result",
+      "name" : "rejectsWrongChoice"
+    }
+  ],
+  "passport" : {
+    "digest" : "sha256:fbcf488db3b7e579ac4de9c17a69a24390dd1b75c20cb6e909ab04bb288acfc6",
+    "feature" : "feature.speclink.route.contracts",
+    "id" : "fp.speclink.route.contracts",
+    "version" : "0.1.0"
+  },
+  "ports" : [
+    {
+      "capability" : "roads.read",
+      "interface" : "RoadReading",
+      "name" : "roads"
+    }
+  ],
+  "sites" : [
+    {
+      "anchor" : {
+        "language" : "swift",
+        "module" : "RouteContracts",
+        "path" : "Sources/RouteContracts/RouteContracts.swift",
+        "repository" : "speclink",
+        "revision" : "3f9f3aabe8c769d2ab069d3d6a6cf89a247e58fa",
+        "symbol" : "CheckedRouteSelector.callAsFunction"
+      },
+      "binding" : "checked-selection-binding",
+      "code" : 17,
+      "criteria" : [
+        "known-request",
+        "eligible-result",
+        "required-bindings"
+      ],
+      "element" : "checked-selection",
+      "name" : "selection",
+      "probe" : "checked.route.entry",
+      "requires" : [
+        "roads.read"
+      ]
+    }
+  ],
+  "trial" : {
+    "admission" : "not_evaluated",
+    "gateState" : "none",
+    "mappingDigest" : "sha256:2f75fd9d27f8daa34cd7c301f1589356baa168ba512ced26a9afc64213b895cd",
+    "node" : "SPECLINK-SPEC-0026",
+    "pointers" : [
+      {
+        "id" : "known-request",
+        "pointer" : "/acceptance/0",
+        "scenarios" : [
+          "SPECLINK-MAP-0026-ORDER",
+          "SPECLINK-MAP-0026-ABSENCE",
+          "SPECLINK-MAP-0026-UNKNOWN",
+          "SPECLINK-MAP-0026-SNAPSHOT"
+        ]
+      },
+      {
+        "id" : "eligible-result",
+        "pointer" : "/acceptance/1",
+        "scenarios" : [
+          "SPECLINK-MAP-0026",
+          "SPECLINK-MAP-0026-WITHHOLD"
+        ]
+      },
+      {
+        "id" : "required-bindings",
+        "pointer" : "/acceptance/2",
+        "scenarios" : [
+          "SPECLINK-MAP-0026-UNBOUND"
+        ]
+      }
+    ],
+    "profile" : "specgraph_trial_v1",
+    "reference" : "selection-contract",
+    "reviewState" : "specified",
+    "revision" : "sha256:620205518b47ceded743068955bf20b8d720c0a9b3e732dc098668f79629653e",
+    "scenario" : "SPECLINK-MAP-0026",
+    "workspace" : "speclink"
+  },
+  "version" : 6
+}

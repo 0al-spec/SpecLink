@@ -5,8 +5,13 @@ import Foundation
 /// selected implementation, executable and test targets.
 public enum PackageSources {
     public static func routeFixture(_ bytes: Data, repository: URL) throws -> [String] {
-        try sources(bytes, repository: repository, names: ["RouteExample", "RouteDemo", "RouteTests"], test: nil)
+        try sources(bytes, repository: repository, names: ["RouteExample", "RouteDemo", "RouteTests"], test: nil, host: true)
             .map(\.path)
+    }
+
+    package static func routeContracts(_ bytes: Data, repository: URL) throws -> [Member] {
+        try sources(bytes, repository: repository, names: ["RouteContracts", "RouteContractTests"],
+                    test: "RouteContractTests", host: true)
     }
 
     public struct Member: Codable, Sendable {
@@ -26,14 +31,14 @@ public enum PackageSources {
         return members
     }
 
-    private static func sources(_ bytes: Data, repository: URL, names: [String], test: String?) throws -> [Member] {
+    private static func sources(_ bytes: Data, repository: URL, names: [String], test: String?,
+                                host: Bool = false) throws -> [Member] {
         let description = try CheckedJSON.decode(Description.self, from: bytes)
         let root = repository.standardizedFileURL.resolvingSymlinksInPath()
         let package = URL(fileURLWithPath: description.path).standardizedFileURL.resolvingSymlinksInPath()
-        // Only this repository's Route demo uses the separate Host manifest.
-        // A client description must still belong to the client root itself.
-        let host = test == nil && package.path == root.appendingPathComponent("Host").path
-        guard description.path.hasPrefix("/"), package.path == root.path || host else {
+        // Only the repository fixtures can use the separate Host manifest.
+        let hostPackage = host && package.path == root.appendingPathComponent("Host").path
+        guard description.path.hasPrefix("/"), package.path == root.path || hostPackage else {
             throw Catalog.Problem("SwiftPM description is for another repository")
         }
         var files: [Member] = []

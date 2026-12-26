@@ -1,0 +1,80 @@
+{
+  "profile": "specgraph_trial_v1",
+  "pointers": [
+    {
+      "id": "known-request",
+      "pointer": "/acceptance/0",
+      "scenarios": [
+        "SPECLINK-MAP-0026-ORDER",
+        "SPECLINK-MAP-0026-ABSENCE",
+        "SPECLINK-MAP-0026-UNKNOWN",
+        "SPECLINK-MAP-0026-SNAPSHOT"
+      ]
+    },
+    {
+      "id": "eligible-result",
+      "pointer": "/acceptance/1",
+      "scenarios": [
+        "SPECLINK-MAP-0026",
+        "SPECLINK-MAP-0026-WITHHOLD"
+      ]
+    },
+    {
+      "id": "required-bindings",
+      "pointer": "/acceptance/2",
+      "scenarios": [
+        "SPECLINK-MAP-0026-UNBOUND"
+      ]
+    }
+  ],
+  "namespace": "RouteSpec",
+  "element": "checked-selection",
+  "site": {
+    "name": "selection",
+    "code": 17
+  },
+  "obligations": [
+    {
+      "name": "preservesOrder",
+      "code": 31,
+      "criterion": "known-request"
+    },
+    {
+      "name": "noPath",
+      "code": 32,
+      "criterion": "known-request"
+    },
+    {
+      "name": "skipsBody",
+      "code": 33,
+      "criterion": "known-request"
+    },
+    {
+      "name": "rejectsUnknown",
+      "code": 34,
+      "criterion": "known-request"
+    },
+    {
+      "name": "frozenSnapshot",
+      "code": 35,
+      "criterion": "known-request"
+    },
+    {
+      "name": "rejectsIneligible",
+      "code": 36,
+      "criterion": "eligible-result"
+    },
+    {
+      "name": "rejectsWrongChoice",
+      "code": 37,
+      "criterion": "eligible-result"
+    }
+  ],
+  "ports": [
+    {
+      "capability": "roads.read",
+      "name": "roads",
+      "interface": "RoadReading"
+    }
+  ]
+}

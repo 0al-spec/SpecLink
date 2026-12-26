@@ -1,24 +1,28 @@
 # SpecLink product roadmap
 
-Open [0016](drafts/SPECLINK-SPEC-0016.yaml) and follow the refinement tree. Each number below is the suffix of a stable SPECLINK-SPEC ID. All nodes are candidates. The [preview layout](roadmap.yaml) attaches the seven older roots without editing their pinned sources.
+Start at [0016](drafts/SPECLINK-SPEC-0016.yaml). Each number abbreviates a SPECLINK-SPEC ID. All nodes are candidates. The [preview layout](roadmap.yaml) supplies parents for seven earlier roots. The three immediate branches separate the claim a reviewer can make, the work a Swift author does and the decisions a product owner must take.
 
-| Track | How to read it | What to check next |
+| Branch | Where to go | First review |
 | --- | --- | --- |
-| [0017 · Decision foundations](drafts/SPECLINK-SPEC-0017.yaml) | 0001–0005 cover catalog, rule entry, Route, Supervisor and linked decision use. See the [pilot inventory](reviews/0007-core-mvp/inventory.md). | Compare a substituted consumer input with a missing one. |
-| [0007 · Core MVP](drafts/SPECLINK-SPEC-0007.yaml) | 0007–0015 have a [criterion review](reviews/0007-core-mvp/review.md) at a specific revision. | Review the stale refusal boundary at 0008#/acceptance/1 and obtain an independent replay at 0015#/acceptance/3. |
-| [0018 · Elegant Objects](drafts/SPECLINK-SPEC-0018.yaml) | 0019–0023 group fourteen findings from the architecture review of d67b7b0. The [earlier trials](reviews/0007-core-mvp/prompt-release.md) establish a baseline. | Start with 0019. Replay a known first match with a later gap and an unknown prefix before changing Route. |
-| [0024 · Swift macros](drafts/SPECLINK-SPEC-0024.yaml) | 0025–0028 expand [M1–M4](../../Design/MacroRoadmap.md). Some manual mechanisms already exist. | M1 compares three declaration styles, including a filtered test and a foreign catalog. |
-| [0029 · Product integration](drafts/SPECLINK-SPEC-0029.yaml) | 0006 covers optional diagnostics. 0030–0034 cover mapping, lenses, SIB, admission and distribution. | Check a versioned criterion mapping and structural signal independently. |
+| [0035 · Verify a decision](drafts/SPECLINK-SPEC-0035.yaml) | [0017 · Foundations](drafts/SPECLINK-SPEC-0017.yaml) covers the [pilots](reviews/0007-core-mvp/inventory.md). Its sibling [0007 · Core MVP](drafts/SPECLINK-SPEC-0007.yaml) preserves the [historical review](reviews/0007-core-mvp/review.md). | Follow 0017 → 0005 → 0042. Hold the output constant. Substitute the consumer input, then omit its observation. Expect a contradiction in the first case and a gap in the second. |
+| [0036 · Develop in Swift](drafts/SPECLINK-SPEC-0036.yaml) | [0043](drafts/SPECLINK-SPEC-0043.yaml) starts with one local return. [0018 · Elegant Objects](drafts/SPECLINK-SPEC-0018.yaml) groups fourteen design findings. [0024 · Swift macros](drafts/SPECLINK-SPEC-0024.yaml) covers [M1–M4](../../Design/MacroRoadmap.md). | For authoring, open 0024 → 0025. For Route, follow 0018 → 0037 → [0019](drafts/SPECLINK-SPEC-0019.yaml) and compare a missing attempt before and after the first match. |
+| [0029 · Product integration](drafts/SPECLINK-SPEC-0029.yaml) | [0030](drafts/SPECLINK-SPEC-0030.yaml) maps criteria. [0039](drafts/SPECLINK-SPEC-0039.yaml) groups inspection tools. [0040](drafts/SPECLINK-SPEC-0040.yaml) covers trust and distribution. | Verify a versioned mapping at 0030 before comparing it with a structural signal at 0039 → 0032. Neither grants admission. |
+
+In SpecSpace, explore the tree from parent to child. In YAML, the child lists its parent in `refines`. Use `depends_on` to order trials. [0002](drafts/SPECLINK-SPEC-0002.yaml) needs the catalog from 0001 to identify a reported decision. Route at 0003 needs that decision to compare ordered attempts with the return. A `relates_to` link supplies context only. [0006](drafts/SPECLINK-SPEC-0006.yaml) can correlate optional diagnostics with 0005 without making telemetry a prerequisite.
+
+In the [decision-use proposal](proposals/0005-decision-use.md), `output_agreement` can hold even when the consumer received the wrong value. For `observed_use`, link the decision to a separately observed consumer input and that input to the terminal observation in the same operation. A matching return cannot fill a missing link. Results remain `provider_reported` with admission `not_evaluated`.
 
 ## Reading progress
 
 The Core title summarizes the historical review across its subtree. Other Core titles count their own criteria. The inspector names the review revision and the zero-based pointers still open. Use the original draft and the review record for a decision. A fraction counts exercised cases only. It does not measure implementation completeness. The preview never creates acceptance evidence, claims a fresh test run or promotes a draft. The SpecSpace Gaps view also counts raw inputs and missing execution history.
 
-Scope and release decisions remain open. [RFC 0245](https://github.com/0al-spec/SpecGraph/pull/971), [RFC 0244](https://github.com/0al-spec/SpecGraph/pull/970) and [SpecSpace #468](https://github.com/0al-spec/SpecSpace/pull/468) are design dependencies. The [telemetry proposal](proposals/0006-speclink-opentelemetry.md) is optional. A proposed dependency edge expresses a prerequisite for a trial. A related link supplies context only.
+The [Core review](reviews/0007-core-mvp/review.md) leaves two questions open. Should `0008#/acceptance/1` require a stale refusal only for profiles that can issue one? Route can legitimately return no path. Can another operator independently replay the retained capture for `0015#/acceptance/3`?
+
+Scope and release decisions remain open. [RFC 0245](https://github.com/0al-spec/SpecGraph/pull/971), [RFC 0244](https://github.com/0al-spec/SpecGraph/pull/970) and [SpecSpace #468](https://github.com/0al-spec/SpecSpace/pull/468) are design dependencies. The [telemetry proposal](proposals/0006-speclink-opentelemetry.md) is optional.
 
 ## Local preview
 
-From a full SpecLink clone with the revision named in the Core review, use a trusted SpecGraph checkout with its Python environment and a prepared SpecSpace checkout. Tested with SpecGraph `a7531de8` and SpecSpace `11ba73c0`. Point `sg` and `ss` to their absolute paths. Use a fresh output directory. The following commands keep the API on loopback and separate its writable scratch directory from the source files.
+Use a full SpecLink clone containing the revision named in the Core review. Point `sg` to a trusted SpecGraph checkout with its Python environment and `ss` to a prepared SpecSpace checkout. Use absolute paths. The instructions target SpecGraph `a7531de8` and SpecSpace `11ba73c0` with scenario support. From the SpecLink root, create a fresh directory and keep the API on loopback with separate writable storage.
 
 ```sh
 py="$sg/.venv/bin/python"
@@ -30,7 +34,14 @@ mkdir "$out/dialogs" &&
   --spec-dir "$out/roadmap/specs/nodes" --runs-dir "$out/roadmap/runs"
 ```
 
-In a second terminal run `cd "$ss/graphspace" && SPECSPACE_API_PORT=8001 npm run dev -- --host 127.0.0.1 --port 5175` with the same SpecSpace checkout. Open [SpecSpace](http://127.0.0.1:5175/). Select All, Dagre, Core, Curve. Collapse the five tracks above and fit the view for an overview. Expand Swift macros and select 0025 to see M1 and its native scenario. The Links and All edge presets reveal additional references.
+In a second terminal run `cd "$ss/graphspace" && SPECSPACE_API_PORT=8001 npm run dev -- --host 127.0.0.1 --port 5175` with the same SpecSpace checkout. Open [SpecSpace](http://127.0.0.1:5175/).
+
+1. Choose **All** in the gap filters, **Dagre** for layout, **Core** for edges and **Curve** for routing. Use **Expand all** if any branches are already collapsed.
+2. Leave 0016 expanded. Click **−** on 0035, 0036 and 0029, then fit the view. The four visible cards give the overview. Collapsing follows refinement only.
+3. Click **+** on 0036. Follow 0024 → [0025 · M1](drafts/SPECLINK-SPEC-0025.yaml). Select 0025 and scroll past **Acceptance** to **Scenarios** in the inspector. Under **SpecGraph BDD**, compare the filtered test with the static binding.
+4. For M1, use separate builds of one Route criterion. With an active sink, expect no entry for `@Implements` and one per call for `@SpecScope` or the `@SpecObject` operation. Filter the bound test and check that the binding survives without a result. Try a different catalog with the same numeric site and expect rejection.
+
+Expand both endpoints before comparing edge presets. **Core** shows refinements, **Main** shows dependencies, **Links** shows all except `relates_to` and **All** includes those contextual links. Selected edges, edges touching the selected node and broken edges remain visible across presets. Click empty canvas space to clear the selection before comparing presets.
 
 The builder reads the source drafts, verifies the Core inventory, checks graph membership with the product advisor and writes a fresh preview. It leaves the source workspace's `specs/` untouched. Never copy the display titles or derived parent edges back into pinned inputs. Input paths refer to the original workspace. The generated `roadmap.json` records source and preview hashes and the criterion review. The scenario projections use the exact preview bytes. Regenerate in a fresh directory after changes and point the API at it. The running server displays a snapshot.
 
@@ -40,4 +51,22 @@ The planning index describes the draft subtree in isolation. It has no implement
 
 Run `"$py" -B Tools/test-roadmap.py "$sg"` for the projection and negative controls. From the generated workspace run `"$py" -B "$sg/tools/supervisor.py" --target-spec SPECLINK-SPEC-0016 --observe-graph-health --output-mode full`. Repeat for a child to inspect local findings. The root alone does not summarize all child warnings.
 
-In the initial projection, 0001 and 0003 each contain six criteria and 0005 contains seven. These exceed the Supervisor's five-criterion atomicity threshold. Review their boundaries before splitting. Reordering existing criteria could invalidate external references.
+## Criterion review · 19 → 19
+
+The three original drafts at `1c8a745f5b458bc3e42700f8c501a0d7abfc9958` are byte-identical to their counterparts at `9038908`. Each index below is zero-based. For example, `0003#/acceptance/4` maps to `0042#/acceptance/0`. Ranges are inclusive and preserve order.
+
+| Pinned draft and index | Current draft and index | Scope and purpose |
+| --- | --- | --- |
+| [0001](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0001.yaml) · 0–3 | [0001](drafts/SPECLINK-SPEC-0001.yaml) · 0–3 | Keep catalog generation, rejection of foreign inputs and Swift binding checks together. |
+| [0001](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0001.yaml) · 4–5 | [0041](drafts/SPECLINK-SPEC-0041.yaml) · 0–1 | Under 0001, check test obligations, fixture dependencies and xUnit results independently of runtime agreement. |
+| [0003](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0003.yaml) · 0–3 | [0003](drafts/SPECLINK-SPEC-0003.yaml) · 0–3 | Keep Route's plan, ordered selection and complete no-path case together. |
+| [0003](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0003.yaml) · 4–5 | [0042](drafts/SPECLINK-SPEC-0042.yaml) · 0–1 | Under 0005, distinguish a gap from a contradiction and retain Route event identities and digests. |
+| [0005](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0005.yaml) · 0–4 | [0005](drafts/SPECLINK-SPEC-0005.yaml) · 0–4 | Keep scope, event links and the Route and Supervisor comparisons together. |
+| [0005](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0005.yaml) · 5 | [0042](drafts/SPECLINK-SPEC-0042.yaml) · 2 | Use the same report to expose unsupported checks and limit claims in both profiles. |
+| [0005](https://github.com/0al-spec/SpecLink/blob/1c8a745f5b458bc3e42700f8c501a0d7abfc9958/.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0005.yaml) · 6 | [0043](drafts/SPECLINK-SPEC-0043.yaml) · 0 | Under 0036, try the first local Swift client independently of the historical Core installation trial. |
+
+Thirteen criteria keep their pointers and six move. All 13 original BDD scenarios keep their draft, index and ID. New scenarios and the additional missing-contract check at `0043#/acceptance/1` fall outside the 19. The map transfers no evidence. Keep historical citations at their pinned revision and review each current reference against its new target. The split leaves 0007–0015 and their review counts unchanged.
+
+For [0019](drafts/SPECLINK-SPEC-0019.yaml), a later gap preserves a known first match in diagnostic replay while strict verification still needs the complete trace. A missing prefix leaves the choice unresolved. Similarly, [M4](drafts/SPECLINK-SPEC-0028.yaml) distinguishes an observed forbidden write from an adapter outside the analysis boundary. A correct route alone settles neither question.
+
+**Open trial.** [0042](drafts/SPECLINK-SPEC-0042.yaml) proposes `SPECLINK-REPORT-003` for a caller who explicitly requires Python source verification. Without that requirement, the [Supervisor fixture](../../Tests/SpecLinkTests/SupervisorPromptTests.swift#L11) allows `unsupported_language` alongside `consistent`. [UseReport](../../Sources/SpecEvidence/UseReport.swift#L153) derives status from findings and records source resolution separately. In a future replay with the same matching prompt and a Swift-only resolver, does requiring the Python check produce a finding that prevents a `consistent` verdict?

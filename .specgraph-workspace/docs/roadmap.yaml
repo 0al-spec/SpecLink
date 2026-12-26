@@ -1,4 +1,4 @@
-# Review projection for earlier roots. The source files stay pinned.
+# Preview-only parents for seven earlier roots. The Core review pins 0007–0015.
 root: SPECLINK-SPEC-0016
 parents:
   SPECLINK-SPEC-0001: SPECLINK-SPEC-0017

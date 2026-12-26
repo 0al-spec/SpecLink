@@ -2,9 +2,11 @@ id: SPECLINK-SPEC-0002
 title: Distinguish a reported selection decision from entering the rule factory
 kind: spec
 created_at: '2026-12-19T22:40:46Z'
-updated_at: '2026-12-19T22:40:46Z'
+updated_at: '2026-12-26T03:48:24Z'
 status: idea
 draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0001
 inputs:
 - docs/proposals/0002-observed-decision.md
 acceptance:

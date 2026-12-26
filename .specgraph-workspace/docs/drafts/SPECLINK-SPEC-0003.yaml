@@ -2,11 +2,15 @@ id: SPECLINK-SPEC-0003
 title: Check whether a reported final route agrees with the decision and ordered attempts
 kind: spec
 created_at: '2026-12-20T10:05:05Z'
-updated_at: '2026-12-20T10:05:05Z'
+updated_at: '2026-12-26T03:48:18Z'
 status: idea
 draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0002
+relates_to: []
 inputs:
 - docs/proposals/0003-selection-use.md
+- docs/proposals/0002-observed-decision.md
 acceptance:
 - Match the plan to the final element's declared invokes and evaluates edges. Exclude test elements from
   runtime roles.
@@ -15,10 +19,18 @@ acceptance:
 - Reconstruct the candidate order and require a matched first_available decision and the exact first available
   reference, component and element in the application result.
 - When all attempts report no_path, require no_match, no_route and a final no_path with no selected identity.
-- Identify incomplete evidence separately from inconsistent evidence. Neither case emits a successful
-  report.
-- Retain event identities and digests. Keep the result provider_reported and admission not_evaluated.
 specification:
+  objective: Use the decision import contract in SPECLINK-SPEC-0002 to compare the reported Route result
+    with the first available candidate reconstructed from all planned attempts.
+  scope:
+    in:
+    - One ordered Route plan, declared runtime roles, a reported decision and a final choice or explicit
+      no-path result.
+    - The Route check covers output_agreement only. In SPECLINK-SELECTION-004 it detects the missing final
+      event, which SPECLINK-SPEC-0042 classifies as missing evidence.
+    out:
+    - Checking observed_use, which requires a separate observation of the consumer input linked to the
+      decision and the result, or proving a later effect.
   bdd_scenarios:
   - id: SPECLINK-SELECTION-001
     scenario: Two available candidates after a closed route

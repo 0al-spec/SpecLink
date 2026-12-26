@@ -6,6 +6,7 @@ import runpy
 import subprocess
 import sys
 import unittest
+from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +20,40 @@ CHECK = PROJECT["check_graph"]
 
 
 class Roadmap(unittest.TestCase):
+    def test_split_obligations(self):
+        from traceability.criterion_inputs import pinned_blob
+
+        base = runpy.run_path(str(TOOL.with_name("check-core-review.py")))["BASE"]
+        drafts = WORKSPACE / "docs/drafts"
+        current = {
+            p.stem.removeprefix("SPECLINK-SPEC-"): yaml.safe_load(p.read_bytes())
+            for p in drafts.glob("SPECLINK-SPEC-*.yaml")
+        }
+        old = {}
+        scenarios = []
+        for key, retained in (("0001", 4), ("0003", 4), ("0005", 5)):
+            path = (drafts / f"SPECLINK-SPEC-{key}.yaml").relative_to(PROJECT["REPO"])
+            original = yaml.safe_load(pinned_blob(PROJECT["REPO"], base, path.as_posix()))
+            old[key] = original["acceptance"]
+            self.assertEqual(current[key]["acceptance"], old[key][:retained], key)
+            native = original["specification"]["bdd_scenarios"]
+            self.assertEqual(current[key]["specification"]["bdd_scenarios"], native, key)
+            scenarios.extend(native)
+        self.assertEqual(len(scenarios), 13)
+
+        for key, parent in (("0041", "0001"), ("0042", "0005"), ("0043", "0036")):
+            self.assertEqual(current[key]["refines"], [f"SPECLINK-SPEC-{parent}"], key)
+        self.assertEqual(current["0041"]["acceptance"], old["0001"][4:6])
+        self.assertEqual(current["0042"]["acceptance"], old["0003"][4:6] + [old["0005"][5]])
+        self.assertEqual(current["0043"]["acceptance"][0], old["0005"][6])
+        self.assertEqual(len(current["0043"]["acceptance"]), 2)
+
+        occurrences = Counter(c for node in current.values() for c in node["acceptance"])
+        originals = {c for criteria in old.values() for c in criteria}
+        self.assertEqual(len(originals), 19)
+        for criterion in originals:
+            self.assertEqual(occurrences[criterion], 1, criterion)
+
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):
             with self.subTest(relation=relation):
@@ -43,6 +78,8 @@ class Roadmap(unittest.TestCase):
             command = [sys.executable, "-B", str(TOOL), str(SG), str(output)]
             summary = json.loads(subprocess.check_output(command))
             manifest = json.loads((output / "roadmap.json").read_bytes())
+            environment = json.loads((output / "runs/project_environment.json").read_bytes())
+            limit = environment["structural_limits"]["effective_thresholds"]["atomicity_max_acceptance"]
             self.assertFalse(manifest["canonical"])
             self.assertEqual(manifest["admission"], "not_evaluated")
             self.assertEqual(summary["root"], "SPECLINK-SPEC-0016")
@@ -58,6 +95,7 @@ class Roadmap(unittest.TestCase):
                 self.assertEqual((WORKSPACE / entry["path"]).read_bytes(), raw)
                 self.assertEqual(entry["sha256"], sha256(raw).hexdigest())
                 self.assertEqual(projected["acceptance"], candidate["acceptance"])
+                self.assertLessEqual(len(projected["acceptance"]), limit, key)
                 self.assertEqual(projected["draft_status"], "pre_canonical")
                 self.assertNotIn("acceptance_evidence", projected)
                 data = json.loads(path.with_suffix(".scenarios.json").read_bytes())
@@ -76,4 +114,5 @@ class Roadmap(unittest.TestCase):
 
 if __name__ == "__main__":
     SG = Path(sys.argv.pop(1)).resolve(strict=True)
+    sys.path.insert(0, str(SG / "tools"))
     unittest.main()

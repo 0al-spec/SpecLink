@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0019
 title: Route · first available
 kind: spec
 created_at: '2026-12-26T02:27:53Z'
-updated_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T03:48:24Z'
 status: idea
 draft_status: pre_canonical
 depends_on: []
@@ -16,7 +16,7 @@ inputs:
 - docs/reviews/0007-core-mvp/prompt-release.md
 acceptance:
 - EO-02 — A missing earlier attempt blocks first-match inference. A missing later attempt preserves a
-  known match and its gap. All known failures establish no path.
+  known match and its gap. Conclude no path only when every planned attempt reports no_path.
 - EO-03 — Strict verification rejects incomplete evidence while diagnostic replay preserves independent
   findings. Both select the earliest known match on complete input.
 specification:
@@ -34,3 +34,15 @@ specification:
     - Given A failed, B succeeded and C is missing
     - When the consumer receives C
     - Then report the substitution and the missing attempt together
+  - id: SPECLINK-MAP-0019-PREFIX
+    scenario: A missing attempt precedes an available route
+    steps:
+    - Given the plan tries A before B and only B reports a route
+    - When the verifier finds no observation for A
+    - Then it reports the gap and leaves the first match unresolved
+  - id: SPECLINK-MAP-0019-GAP
+    scenario: Every recorded attempt failed but one attempt is missing
+    steps:
+    - Given the plan lists A, B and C and only A and C report no_path
+    - When the verifier finds no observation for B
+    - Then it reports the gap without concluding that no route exists

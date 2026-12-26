@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0028
 title: M4 · Effects and invariants
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T03:48:24Z'
 status: idea
 draft_status: pre_canonical
 depends_on:
@@ -30,6 +30,12 @@ specification:
   - id: SPECLINK-MAP-0028
     scenario: Observe an unexpected write
     steps:
-    - Given the operation can read road state
+    - Given an invariant requires the observed road state to remain unchanged
     - When an adapter changes the observed state while returning the expected route
-    - Then the invariant check reports the write or identifies an uncovered boundary
+    - Then the invariant check reports the forbidden change
+  - id: SPECLINK-MAP-0028-UNCOVERED
+    scenario: An adapter hides a write outside the analysis boundary
+    steps:
+    - Given the analysis covers only calls through a read-only road port
+    - When the adapter writes to an unobserved store and returns the expected route
+    - Then the report marks the adapter internals as uncovered and makes no claim about hidden writes

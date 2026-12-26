@@ -1,0 +1,126 @@
+id: SPECLINK-SPEC-0047
+title: M8 · Evaluate one mapped criterion on a held-out comparison
+kind: spec
+created_at: '2026-12-26T20:35:34Z'
+updated_at: '2026-12-26T20:42:31Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0046
+- SPECLINK-SPEC-0030
+relates_to:
+- SPECLINK-SPEC-0045
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/proposals/0008-architecture-and-measurements.md
+- docs/drafts/0008/SPECLINK-SPEC-0046.yaml
+- specs/nodes/SPECLINK-SPEC-0030.yaml
+acceptance:
+- Before the runs, require external pins for one independently reviewed target and one versioned owner
+  policy bound to it. The host checks the declared mapping's shape and exact agreement with the pinned
+  target. Match one FeaturePassport obligation, passport and plan digests, spec revision, /acceptance/N
+  pointer, stable operation name, output boundary and report type. Require the same measurement context.
+- Check a separately pinned post-run link against the target, policy and raw experiment digests. Match
+  one distinct runtime operation per arm to every direct observation in that arm. Resolve M5 again and
+  recompute M6 and M7. Require compatibility at the target address, context and variant scale. Match the
+  exact holdout by case ID, input digest and annotation digest. Reject overlap with declared tuning inputs
+  or annotations even under different case names.
+- At the selected output, divide total newly lost ends by total baseline covered ends. Divide total labelled
+  background points absent from the variant output by total explicitly labelled background points in the
+  pre-gate input. Count identities once per case and sum counts before division. Exclude the repeated
+  baseline from both totals. Require explicit labels for every case.
+- Compare both fractions exactly against rational limits in [0, 1]. Apply a maximum for loss and a minimum
+  for removal, each with its own equality rule. On complete evidence return met when both hold and unmet
+  otherwise. Identify gaps as withheld for missing or incompatible evidence, ambiguous mapping, invalid
+  policy, cohort mismatch or either zero pooled denominator. Reject a stale M5 binding or malformed experiment
+  before issuing any result.
+- Keep the provider_reported policy result separate from comparison, tests and observations. Leave admission
+  not_evaluated. Share only aggregates with an optional domain-separated aggregate reference. Keep case
+  data, paths, replay details and raw digests of the policy, target, experiment and run link local. Infer
+  no product acceptance or change in manual corrections.
+specification:
+  objective: Let a reviewer check one owner criterion against one controlled PlaneGate comparison and
+    distinguish a missed limit from insufficient evidence.
+  scope:
+    in:
+    - Local host replay for PlaneGate or ColorPlateaus, with both limits required at the same output.
+    - Under 0030 an independent reviewer checks the source bytes of the passport, plan and declaration,
+      verifies that the pointer exists at the stated revision and assesses meaning and authority.
+    - The caller supplies independent pins. The owner defines the policy and the producer supplies observations.
+    out:
+    - Independent host resolution of 0030 or implementation of the RFC 0245 proposal.
+    - Authenticating reviewers, proving execution or split independence, choosing limits and admitting
+      evidence.
+    - Changes to cropping or thumbnails, the imported grid and user correction counts.
+  bdd_scenarios:
+  - id: SPECLINK-POLICY-0047-TARGET
+    scenario: Select one obligation of a compound passport
+    steps:
+    - Given the reviewer verified one acceptance pointer for ColorPlateaus in the source revision
+    - When the host checks the matching policy and experiment
+    - Then only that declared obligation is eligible and a second claim remains unresolved
+    - And matching declarations alone cannot establish that the pointer exists or the owner approved it
+    - And a second target, changed revision, pointer, operation, boundary or report prevents a verdict
+  - id: SPECLINK-POLICY-0047-PINS
+    scenario: Keep the decision independent of the supplied measurements
+    steps:
+    - Given a comparable experiment without a policy
+    - When the reviewer requests evaluation
+    - Then the host preserves the comparison and reports withheld with reason missing_policy
+    - And replacing the policy or target while retaining its external pin also prevents a verdict
+  - id: SPECLINK-POLICY-0047-REPLAY
+    scenario: Recheck the raw observations
+    steps:
+    - Given a summary claiming that both limits hold
+    - When the experiment digest differs from the pinned run link
+    - Then the host reports withheld
+    - And a stale M5 input stops replay before any result
+    - And a changed repeat or a metric version outside the policy also prevents evaluation
+    - And even a comparable reconstruction cannot replace direct observations
+  - id: SPECLINK-POLICY-0047-RUN-LINK
+    scenario: Bind the stable operation to three declared runtime IDs
+    steps:
+    - Given one reviewed operation name and a pinned run link for baseline, repeat and variant
+    - When each arm uses its own recorded operation ID across all its cases and both outputs
+    - Then the operation binding holds without predicting any runtime ID before the runs
+    - And reusing an ID across arms or substituting one case's operation prevents a verdict
+  - id: SPECLINK-POLICY-0047-SPLIT
+    scenario: Detect reuse under a new name
+    steps:
+    - Given an explicit holdout and a tuning manifest
+    - When a renamed held-out case shares an input digest or an annotation digest with tuning
+    - Then neither trial yields a verdict
+    - And omitting a held-out case or adding an unlisted one also prevents evaluation
+  - id: SPECLINK-POLICY-0047-POOL
+    scenario: Pool counts at one boundary
+    steps:
+    - Given two cases lose 1 of 1 and 0 of 3 baseline ends at ColorPlateaus
+    - And the variant removes 0 of 1 and 2 of 2 labelled input background points there
+    - When the policy selects ColorPlateaus
+    - Then loss is 1/4 and removal is 2/3 even if PlaneGate loses no ends
+    - And recovering another end does not cancel the loss
+  - id: SPECLINK-POLICY-0047-LIMITS
+    scenario: Check both sides of each synthetic limit
+    steps:
+    - Given a synthetic maximum loss of 1/4 and minimum removal of 2/3 with equality allowed
+    - When loss is 1/8, 2/8 or 3/8 and removal is 5/6
+    - Then the results are met, met and unmet
+    - And for removal of 3/6, 4/6 or 5/6 with loss 1/8 the results are unmet, met and met
+    - And making either limit strict changes its equality case to unmet
+  - id: SPECLINK-POLICY-0047-GAP
+    scenario: Require both rates before judging either limit
+    steps:
+    - Given loss exceeds its maximum but one case lacks background labels
+    - When the host evaluates the entire cohort
+    - Then the result is withheld even if unmatched points were removed
+    - And an explicitly empty set contributes zero counts while either zero pooled denominator blocks
+      a verdict
+  - id: SPECLINK-POLICY-0047-SCOPE
+    scenario: Preserve the scope of a met criterion
+    steps:
+    - Given both limits hold for the selected diagnostic output
+    - When the reviewer shares an aggregate policy result
+    - Then met remains provider_reported with admission not_evaluated
+    - And the summary omits local identities and raw pins even when it includes an aggregate reference
+    - And the result establishes neither a better imported grid nor fewer user corrections

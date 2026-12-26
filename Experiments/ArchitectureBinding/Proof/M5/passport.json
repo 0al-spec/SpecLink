@@ -32,70 +32,70 @@
           "id": "check",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.check"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.check"}
           ]
         },
         {
           "id": "resolve",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.resolve"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.resolve"}
           ]
         },
         {
           "id": "pin",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Pin.read"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Pin.read"}
           ]
         },
         {
           "id": "locate",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Declaration.swift", "symbol": "Declaration.locate"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Declaration.swift", "symbol": "Declaration.locate"}
           ]
         },
         {
           "id": "testAddressAndStaticReport",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testAddressAndStaticReport"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testAddressAndStaticReport"}
           ]
         },
         {
           "id": "testUniquenessBeforeFollowingProperties",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testUniquenessBeforeFollowingProperties"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testUniquenessBeforeFollowingProperties"}
           ]
         },
         {
           "id": "testLocalBindingsOnly",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testLocalBindingsOnly"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testLocalBindingsOnly"}
           ]
         },
         {
           "id": "testStaleInputs",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testStaleInputs"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testStaleInputs"}
           ]
         },
         {
           "id": "testEffectiveCascadeAndNoFallback",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testEffectiveCascadeAndNoFallback"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testEffectiveCascadeAndNoFallback"}
           ]
         },
         {
           "id": "testPathEscape",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testPathEscape"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift", "symbol": "BindingTests.testPathEscape"}
           ]
         }
       ],

@@ -87,6 +87,19 @@ The report describes changes inside one run. Comparing algorithms and judging
 an acceptance threshold require separate evidence. Admission stays
 `not_evaluated`.
 
+For a count-only export, add `--summary` before the observation file.
+
+```sh
+swift run --disable-automatic-resolution ArchitectureBinding Fixtures Fixtures/pin.json --summary Fixtures/observations.json
+```
+
+The example yields one `reconstructed` group with loss 1/3 and background
+removal 1/2. Each origin has its own case count and pooled fractions. Counts
+sum case-local measurements. A missing boundary increments `missingBefore`
+or `missingAfter` and withholds its group total and paired changes. The other
+boundary remains available when complete. Missing background labels withhold
+only the removal rate. Empty labelled sets contribute zero to both counts.
+
 ## Compare a controlled replay · M7
 
 Generate a synthetic experiment with jq from the M6 fixture. Use a local
@@ -141,6 +154,20 @@ Totals sum case-local counts.
 Removal pools numerators and denominators, with missing labels in any case
 making the aggregate unavailable. The host leaves improvement and policy
 decisions to a separate review. Admission stays `not_evaluated`.
+
+Use the same raw experiment for the aggregate export.
+
+```sh
+swift run --disable-automatic-resolution ArchitectureBinding Fixtures Fixtures/pin.json --summary --compare "$TMPDIR/experiment.json"
+```
+
+When comparable, `immediate` and `final` contain the two verified aggregates
+and `origin` identifies the shared observation method. In the example,
+`final.baseline.backgroundRemoval` gives 2/2 and the variant gives 1/2.
+Incompatible experiments yield only the report kind, `comparable: false`
+and `admission: not_evaluated`. Both summary commands omit identifiers,
+paths, pins, point labels and producer text. Keep the inputs and full reports
+local. A summary error emits a fixed diagnostic.
 
 ## Evaluate one mapped criterion · M8
 

@@ -58,7 +58,39 @@ final class BindingTests: XCTestCase {
         XCTAssertEqual(bare.admission, "not_evaluated")
         XCTAssertEqual(bare.kind, "static_binding")
         XCTAssertEqual(bare.context, [:])
-        XCTAssertEqual(bare.address.swift.sha256, Catalog.sha256(Data(source.utf8)))
+        XCTAssertEqual(bare.address.selector, "PlaneGate")
+        XCTAssertEqual(qualified.address.selector, "DepthRegion > PlaneGate")
+        XCTAssertEqual(bare.address.hc, Pin(path: "map.hc", sha256: Catalog.sha256(Data(tree.utf8))))
+        XCTAssertEqual(bare.address.hcs, Pin(path: "map.hcs", sha256: Catalog.sha256(Data(sheet.utf8))))
+        XCTAssertEqual(bare.address.swift, Pin(path: "Gate.swift", sha256: Catalog.sha256(Data(source.utf8))))
+
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let lock = try Data(contentsOf: packageRoot.appendingPathComponent("Package.resolved"))
+        let package = try XCTUnwrap(JSONSerialization.jsonObject(with: lock) as? [String: Any])
+        let dependencies = try XCTUnwrap(package["pins"] as? [[String: Any]])
+        let library = try XCTUnwrap(dependencies.first { $0["identity"] as? String == "hypercode" })
+        let state = try XCTUnwrap(library["state"] as? [String: String])
+        XCTAssertEqual(bare.hypercodeRevision, try XCTUnwrap(state["revision"]))
+
+        let bytes = try JSONEncoder().encode(bare)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? NSDictionary)
+        let expected: NSDictionary = [
+            "kind": "static_binding", "admission": "not_evaluated", "context": [:],
+            "hypercodeRevision": bare.hypercodeRevision,
+            "address": [
+                "selector": "PlaneGate",
+                "hc": ["path": "map.hc", "sha256": bare.address.hc.sha256],
+                "hcs": ["path": "map.hcs", "sha256": bare.address.hcs.sha256],
+                "swift": ["path": "Gate.swift", "sha256": bare.address.swift.sha256]
+            ],
+            "element": [
+                "path": [["name": "DepthRegion", "line": 1], ["name": "PlaneGate", "line": 2, "id": "gate"]],
+                "source": "Gate.swift", "symbol": "let residual"
+            ],
+            "declaration": ["path": "Gate.swift", "symbol": "let residual", "line": 2, "column": 5]
+        ]
+        XCTAssertEqual(json, expected)
     }
 
     func testUniquenessBeforeFollowingProperties() throws {
@@ -69,7 +101,8 @@ final class BindingTests: XCTestCase {
         let byID = try fixture("#gate", hc: repeated).check(in: root)
         let byParent = try fixture("DepthRegion > PlaneGate", hc: repeated).check(in: root)
         XCTAssertEqual(byID.element, byParent.element)
-        refuse(try fixture("PlaneGate", hc: tree + "Other#gate\n"), "HC3001")
+        XCTAssertEqual(byParent.element.path.map(\.name), ["DepthRegion", "PlaneGate"])
+        refuse(try fixture("Residual", hc: tree + "Other#gate\n"), "HC3001")
     }
 
     func testEffectiveCascadeAndNoFallback() throws {

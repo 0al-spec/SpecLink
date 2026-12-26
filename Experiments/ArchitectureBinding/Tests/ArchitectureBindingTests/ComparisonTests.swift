@@ -9,7 +9,8 @@ final class ComparisonTests: XCTestCase {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Fixtures")
 
-    private func compare(scale: Double = 1.25, edit: (String, String, inout Object) -> Void = { _, _, _ in },
+    private func compare(scale: Double = 1.25, singleCase: Bool = false,
+                         edit: (String, String, inout Object) -> Void = { _, _, _ in },
                          control: (String, inout Object) -> Void = { _, _ in },
                          context: (String, String, inout Object) -> Void = { _, _, _ in }) throws -> Experiment.Report {
         let pin = try CheckedJSON.decode(Binding.self, from: Data(contentsOf: root.appendingPathComponent("pin.json")))
@@ -25,7 +26,7 @@ final class ComparisonTests: XCTestCase {
             control(name, &row)
             var other = row
             other["caseID"] = "other"
-            arm["controls"] = [row, other]
+            arm["controls"] = singleCase ? [row] : [row, other]
             for stage in ["immediate", "final"] {
                 var export = run
                 export["runID"] = name
@@ -39,7 +40,8 @@ final class ComparisonTests: XCTestCase {
                 unchanged["caseID"] = "other"
                 unchanged["after"] = [input[0]]
                 edit(name, stage, &sample)
-                export["cases"] = name == "variant" ? [unchanged, sample] : [sample, unchanged]
+                let pair = name == "variant" ? [unchanged, sample] : [sample, unchanged]
+                export["cases"] = singleCase ? [sample] : pair
                 context(name, stage, &export)
                 arm[stage] = export
             }
@@ -62,6 +64,103 @@ final class ComparisonTests: XCTestCase {
         XCTAssertNil(json["deltas"], file: file, line: line)
         XCTAssertNil(json["improvement"], file: file, line: line)
         XCTAssertEqual(report.admission, "not_evaluated", file: file, line: line)
+    }
+
+    private func singleCase(_ points: [[String: String]], scale: Double = 1.25,
+                            retained: (String, String) -> [Int]) throws -> Experiment.Report {
+        try compare(scale: scale, singleCase: true, edit: { arm, stage, item in
+            item["before"] = points
+            item["after"] = retained(arm, stage).map { points[$0] }
+            item["backgroundIDs"] = nil
+        })
+    }
+
+    private let ends = [["pointID": "1", "endID": "A"], ["pointID": "2", "endID": "B"]]
+
+    func testRecoveryAtPlaneGateOnly() throws {
+        let report = try singleCase(ends) { arm, stage in
+            arm == "variant" && stage == "immediate" ? [0, 1] : [0]
+        }
+        let result = try XCTUnwrap(report.deltas)
+        let gate = try XCTUnwrap(result.immediate.cases.first)
+        XCTAssertEqual(gate.baseline.covered, ["A"])
+        XCTAssertEqual(gate.variant.covered, ["A", "B"])
+        XCTAssertEqual(gate.gained, ["B"])
+        XCTAssertEqual(gate.lost, [])
+        XCTAssertEqual(result.immediate.aggregate.gained, 1)
+        let final = try XCTUnwrap(result.final.cases.first)
+        XCTAssertEqual(final.baseline.covered, ["A"])
+        XCTAssertEqual(final.variant.covered, ["A"])
+        XCTAssertEqual(final.gained, [])
+        XCTAssertEqual(final.lost, [])
+        XCTAssertEqual(result.final.aggregate.gained, 0)
+    }
+
+    func testExchangeAtColorPlateaus() throws {
+        let report = try singleCase(ends) { arm, stage in
+            if stage == "immediate" { return [0, 1] }
+            return arm == "variant" ? [1] : [0]
+        }
+        let result = try XCTUnwrap(report.deltas)
+        XCTAssertEqual(result.immediate.aggregate.lost, 0)
+        XCTAssertEqual(result.immediate.aggregate.gained, 0)
+        let final = try XCTUnwrap(result.final.cases.first)
+        XCTAssertEqual(final.baseline.covered, ["A"])
+        XCTAssertEqual(final.variant.covered, ["B"])
+        XCTAssertEqual(final.lost, ["A"])
+        XCTAssertEqual(final.gained, ["B"])
+        XCTAssertEqual(final.change.points, 0)
+    }
+
+    func testExtraDuplicateAndUnmatchedWithoutBackgroundLabels() throws {
+        let points = [["pointID": "1", "endID": "A"], ["pointID": "2", "endID": "A"], ["pointID": "3"]]
+        let report = try singleCase(points) { arm, _ in arm == "variant" ? [0, 1, 2] : [0] }
+        let result = try XCTUnwrap(report.deltas)
+        for output in [result.immediate, result.final] {
+            let item = try XCTUnwrap(output.cases.first)
+            XCTAssertEqual(item.baseline.covered, ["A"])
+            XCTAssertEqual(item.variant.covered, ["A"])
+            XCTAssertEqual(item.lost, [])
+            XCTAssertEqual(item.gained, [])
+            XCTAssertEqual(item.change.points, 2)
+            XCTAssertEqual(item.change.duplicates, 1)
+            XCTAssertEqual(item.change.unmatched, 1)
+            XCTAssertEqual(item.baselineRemoval, .missingLabels)
+            XCTAssertEqual(item.variantRemoval, .missingLabels)
+            XCTAssertNil(item.variantRemovedBackground)
+            XCTAssertEqual(output.aggregate.variant.backgroundRemoval, .missingLabels)
+            XCTAssertNil(output.aggregate.variant.removedBackground)
+        }
+    }
+
+    func testRepeatRejectsSwappedDuplicateButAcceptsReordering() throws {
+        let points = [["pointID": "1", "endID": "A"], ["pointID": "2", "endID": "A"]]
+        let differentID = try singleCase(points) { arm, stage in
+            if stage == "final" { return [] }
+            return arm == "repeat" ? [1] : [0]
+        }
+        try incompatible(differentID, "after")
+        XCTAssertEqual(differentID.incompatibleFields, ["repeat.PlaneGate[swap].after"])
+        let reordered = try singleCase(points) { arm, _ in arm == "repeat" ? [1, 0] : [0, 1] }
+        XCTAssertTrue(reordered.comparable)
+    }
+
+    func testMonotonicityIsCheckedAtPlaneGateOnly() throws {
+        for (scale, gate) in [(1.25, [] as [Int]), (0.8, [0, 1])] {
+            let violation = try singleCase(ends, scale: scale) { arm, stage in
+                if stage == "final" { return [] }
+                return arm == "variant" ? gate : [0]
+            }
+            try incompatible(violation, "monotonicity")
+            XCTAssertEqual(violation.incompatibleFields, ["variant.PlaneGate[swap].monotonicity"])
+        }
+        let downstream = try singleCase(ends) { arm, stage in
+            if arm == "variant" { return stage == "immediate" ? [0, 1] : [1] }
+            return [0]
+        }
+        let deltas = try XCTUnwrap(downstream.deltas)
+        XCTAssertEqual(deltas.immediate.aggregate.lost, 0)
+        XCTAssertEqual(deltas.final.cases.first?.lost, ["A"])
     }
 
     func testPerCaseOutputSwapsAndPooledBackground() throws {
@@ -91,14 +190,12 @@ final class ComparisonTests: XCTestCase {
     }
 
     func testAnnotationAndMissingBoundariesWithholdBothDeltas() throws {
-        let report = try compare { arm, stage, item in
-            if arm == "variant" {
-                item["annotationDigest"] = item["inputDigest"]
-                if stage == "final" { item["after"] = nil }
-            }
-        }
-        try incompatible(report, "annotationDigest")
-        try incompatible(report, "after")
+        try incompatible(compare { arm, _, item in
+            if arm == "variant" { item["annotationDigest"] = item["inputDigest"] }
+        }, "annotationDigest")
+        try incompatible(compare { arm, stage, item in
+            if arm == "variant" && stage == "final" { item["after"] = nil }
+        }, "after")
         try incompatible(compare { _, _, item in item["before"] = nil }, "before")
     }
 
@@ -166,6 +263,27 @@ final class ComparisonTests: XCTestCase {
             item["operation"] = name
             item["invocation"] = stage
         }, "invocation")
+    }
+
+    func testPairedDirectObservationsRequireDistinctBoundariesAndOrigin() throws {
+        func replay(repeatBoundary: Bool = false, mixed: Bool = false,
+                    reuse: Bool = false, missing: Bool = false) throws -> Experiment.Report {
+            try compare(singleCase: true, edit: { arm, stage, item in
+                if !(mixed && arm == "repeat") {
+                    item["origin"] = "direct"
+                    item["operation"] = reuse && arm == "repeat" ? "baseline" : arm
+                    item["invocation"] = "hit"
+                }
+                if missing && arm == "variant" && stage == "final" { item["after"] = nil }
+            }, context: { arm, stage, run in
+                if repeatBoundary && arm == "variant" && stage == "final" { run["afterBoundary"] = "PlaneGate" }
+            })
+        }
+        XCTAssertEqual(try replay().deltas?.origin, .direct)
+        try incompatible(replay(repeatBoundary: true), "afterBoundary")
+        try incompatible(replay(mixed: true), "origin")
+        try incompatible(replay(reuse: true), "directReference")
+        try incompatible(replay(missing: true), "after")
     }
 
     func testOriginsAndIndependentReplays() throws {

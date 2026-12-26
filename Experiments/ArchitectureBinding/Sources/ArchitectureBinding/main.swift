@@ -3,7 +3,7 @@ import Foundation
 
 func execute(_ arguments: [String]) throws -> Data {
     let usage = Catalog.Problem("""
-        usage: ArchitectureBinding ROOT PIN.json [OBSERVATIONS.json | --compare EXPERIMENT.json |
+        usage: ArchitectureBinding ROOT PIN.json [[--summary] OBSERVATIONS.json | [--summary] --compare EXPERIMENT.json |
         --evaluate EXPERIMENT.json [POLICY.json TARGET.json POLICY_DIGEST TARGET_DIGEST RUN_LINK.json RUN_LINK_DIGEST]]
         """)
     guard arguments.count >= 3 else { throw usage }
@@ -23,27 +23,31 @@ func execute(_ arguments: [String]) throws -> Data {
         ) : MissingPolicy()
         return try encoder.encode(Evaluation.evaluate(bytes, pin: pin, in: root, inputs: inputs))
     }
-    let compare = arguments.count == 5 && arguments[3] == "--compare"
-    guard arguments.count <= 4 || compare else { throw usage }
+    let summary = arguments.dropFirst(3).first == "--summary"
+    let inputs = arguments.dropFirst(summary ? 4 : 3)
+    let compare = inputs.first == "--compare"
+    guard !inputs.contains("--summary"), inputs.count == (compare ? 2 : 1) || (!summary && inputs.isEmpty) else {
+        throw usage
+    }
     let binding = try CheckedJSON.decode(Binding.self, from: pin)
     let report = try binding.check(in: root)
+    guard let input = inputs.last else { return try encoder.encode(report) }
+    let bytes = try Data(contentsOf: URL(fileURLWithPath: input))
     if compare {
-        let bytes = try Data(contentsOf: URL(fileURLWithPath: arguments[4]))
-        return try encoder.encode(Experiment.compare(bytes, at: report))
-    } else if arguments.count == 4 {
-        let bytes = try Data(contentsOf: URL(fileURLWithPath: arguments[3]))
-        let run = try CheckedJSON.decode(ObservationRun.self, from: bytes)
-        return try encoder.encode(run.measure(at: report))
-    } else {
-        return try encoder.encode(report)
+        let comparison = try Experiment.compare(bytes, at: report)
+        return try summary ? encoder.encode(ComparisonSummary(comparison)) : encoder.encode(comparison)
     }
+    let observation = try CheckedJSON.decode(ObservationRun.self, from: bytes).measure(at: report)
+    return try summary ? encoder.encode(ObservationSummary(observation)) : encoder.encode(observation)
 }
 
 do {
     let output = try execute(CommandLine.arguments)
     FileHandle.standardOutput.write(output + Data([10]))
 } catch {
-    let diagnostic = CommandLine.arguments.dropFirst(3).first == "--evaluate" ? "invalid evaluation inputs" : "\(error)"
+    let inputs = CommandLine.arguments.dropFirst(3)
+    let diagnostic = inputs.contains("--summary") ? "invalid summary inputs" :
+        inputs.first == "--evaluate" ? "invalid evaluation inputs" : "\(error)"
     FileHandle.standardError.write(Data("binding refused: \(diagnostic)\n".utf8))
     exit(1)
 }

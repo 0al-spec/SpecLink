@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "profile": "architecture_binding_v1",
-  "passport_digest": "sha256:13d7951185a842e9a28ffecfe99a0e70c7ed844f3378e7c6458f96750df119b0",
+  "passport_digest": "sha256:ffdf9b2cfc60ce5b25db68ca0f16ba82d49e3d3502fa699914280714c0eda1b7",
   "operation": "M8.evaluate",
   "report_kind": "criterion_evaluation",
   "checks": [

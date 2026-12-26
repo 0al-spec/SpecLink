@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b",
-  "passport_digest": "sha256:dad4c4171b78432e71723cc13014cc87a943281f17767144ccf2329d252a82c0",
-  "plan_digest": "sha256:6c0eaa0a87bc115fa43c08e019743a77249319f5449c005fd88d4d27b8e9e5bc",
+  "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb",
+  "passport_digest": "sha256:636f83dd7af8c7cfb36e5f3b08ed276468ced612beacdce87faa547319fad557",
+  "plan_digest": "sha256:b6d8ed8134e4da8cb310413be680457dcaf4fbee8b1ddfc02c8fc0fa8352bdd5",
   "pointers": [
     {"criterion": "paired-boundaries", "pointer": "/acceptance/0"},
     {"criterion": "compatible-replays", "pointer": "/acceptance/1"},

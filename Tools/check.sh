@@ -25,7 +25,8 @@ capture_inputs() {
         Examples/Route/Observed/*.json Examples/Route/Observed/request.json.in Tools/check-use.sh \
         Examples/Route/Workspace/specgraph.project.yaml Examples/Route/Workspace/specs/nodes/*.yaml \
         Design/DecisionUse/supervisor-passport.json Design/DecisionUse/supervisor-plan.json \
-        Sources/SpecCatalog/read-native-bdd.py Catalog.json Tools/check.sh Tools/prepare.sh Patches/*.patch
+        Sources/SpecCatalog/read-native-bdd.py Catalog.json Tools/check.sh Tools/check-contract-index.sh \
+        Tools/prepare.sh Patches/*.patch
     find -L Sources Tests Plugins -type f -name '*.swift' -exec shasum -a 256 {} + > "$out/source-hashes"
     LC_ALL=C sort "$out/source-hashes"
 }
@@ -44,6 +45,7 @@ bin="$(swift build --package-path Host --show-bin-path)"
     Examples/Route/mapping.json "$out/catalog.json"
 build_product route-demo
 build_product spec-index
+sh Tools/check-contract-index.sh "$bin/spec-index" "$out/catalog.json"
 digest() { shasum -a 256 "$bin/route-demo" | awk '{print $1}'; }
 digest > "$out/route-demo.sha256"
 rc=0

@@ -10,7 +10,8 @@ private struct Problem: Error, CustomStringConvertible {
 
 private func siteReference(_ attribute: AttributeSyntax) throws -> ExprSyntax {
     guard case .argumentList(let arguments) = attribute.arguments,
-          arguments.count == 1,
+          arguments.first?.label == nil,
+          arguments.count == 1 || (arguments.count == 2 && arguments.last?.label?.text == "contract"),
           let expression = arguments.first?.expression,
           let member = expression.as(MemberAccessExprSyntax.self),
           member.base?.is(DeclReferenceExprSyntax.self) == true,
@@ -18,6 +19,22 @@ private func siteReference(_ attribute: AttributeSyntax) throws -> ExprSyntax {
         throw Problem("Use a generated reference such as RouteSpec.selection.")
     }
     return expression.trimmed
+}
+
+private func plainName(_ name: TokenSyntax) -> Bool {
+    if case .identifier = name.tokenKind { return !name.text.hasPrefix("`") }
+    return false
+}
+
+private func contractType(_ attribute: AttributeSyntax) throws -> DeclReferenceExprSyntax? {
+    guard case .argumentList(let arguments) = attribute.arguments, arguments.count == 2 else { return nil }
+    guard let reference = arguments.last?.expression.as(MemberAccessExprSyntax.self),
+          reference.declName.baseName.text == "self", reference.declName.argumentNames == nil,
+          let type = reference.base?.as(DeclReferenceExprSyntax.self),
+          plainName(type.baseName), type.argumentNames == nil else {
+        throw Problem("Supply a contract type such as contract: RouteRules.self.")
+    }
+    return type.trimmed
 }
 
 private func identifierName(_ token: TokenSyntax) -> String {
@@ -66,15 +83,57 @@ struct ScopeMacro: BodyMacro {
             throw Problem("@SpecScope requires a known Swift source declaration.")
         }
         let symbol = declarationSymbol(function, context: context)
-        // Do not wrap the application code in a closure. Keep throws, isolation and defer in place.
         let mark: CodeBlockItemSyntax = """
             SpecLink.SpecRuntime.enter(\(reference), source: .init(path: \(location.file), symbol: \(literal: symbol), line: \(location.line), column: \(location.column)))
             """
+        if let contract = try contractType(node) {
+            return try checkedBody(function, body: body, contract: contract, mark: mark, context: context)
+        }
+        // Keep ordinary scopes inline, including throws, isolation and defer.
         if function.signature.returnClause != nil, body.statements.count == 1,
            let item = body.statements.first, case .expr(let expression) = item.item {
             return [mark, "return \(expression)"]
         }
         return [mark] + Array(body.statements)
+    }
+
+    private static func checkedBody(
+        _ function: FunctionDeclSyntax, body: CodeBlockSyntax, contract: DeclReferenceExprSyntax,
+        mark: CodeBlockItemSyntax, context: some MacroExpansionContext
+    ) throws -> [CodeBlockItemSyntax] {
+        func plainType(_ type: TypeSyntax) -> Bool {
+            guard let identifier = type.as(IdentifierTypeSyntax.self) else { return false }
+            return plainName(identifier.name) && identifier.genericArgumentClause == nil
+        }
+        let parameters = function.signature.parameterClause.parameters
+        guard function.name.text == "callAsFunction", function.signature.effectSpecifiers == nil,
+              function.genericParameterClause == nil, function.genericWhereClause == nil,
+              function.modifiers.allSatisfy({ ["private", "fileprivate", "internal", "package", "public"].contains($0.name.text) }),
+              parameters.count == 1, let parameter = parameters.first,
+              parameter.firstName.text == "_", let input = parameter.secondName, plainName(input),
+              input.text != "deps", plainType(parameter.type), parameter.ellipsis == nil,
+              parameter.defaultValue == nil,
+              let result = function.signature.returnClause?.type.as(IdentifierTypeSyntax.self),
+              result.name.text == "Result", let arguments = result.genericArgumentClause?.arguments,
+              arguments.count == 2, let first = arguments.first, case .type(let choice) = first.argument,
+              let last = arguments.last, case .type(let failure) = last.argument,
+              plainType(choice), plainType(failure) else {
+            throw Problem("Use a synchronous nonthrowing callAsFunction(_ request: Input) -> Result<Choice, Violation>.")
+        }
+        // Only the opt-in synchronous body is a closure. All normal returns reach the same check.
+        let requires = context.makeUniqueName("requires")
+        let ensures = context.makeUniqueName("ensures")
+        let selected = context.makeUniqueName("choice")
+        return [
+            mark,
+            "let deps = \(contract)(self.deps)",
+            "let \(requires): SpecificationCore.PredicateSpec<\(parameter.type)> = deps.requires",
+            "let \(ensures): SpecificationCore.PredicateSpec<(\(parameter.type), \(choice))> = deps.ensures",
+            "guard \(requires).isSatisfiedBy(\(input)) else { return .failure(deps.preconditionFailure) }",
+            "let \(selected): \(choice) = \(body)()",
+            "guard \(ensures).isSatisfiedBy((\(input), \(selected))) else { return .failure(deps.postconditionFailure) }",
+            "return .success(\(selected))"
+        ]
     }
 }
 
@@ -139,6 +198,9 @@ struct ObjectMacro: MemberMacro, MemberAttributeMacro {
         guard let method = member.as(FunctionDeclSyntax.self),
               method.name.text == "callAsFunction" else { return [] }
         let site = try siteReference(node)
+        if let contract = try contractType(node) {
+            return ["@SpecScope(\(site), contract: \(contract).self)"]
+        }
         return ["@SpecScope(\(site))"]
     }
 }

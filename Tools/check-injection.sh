@@ -51,6 +51,39 @@ awk '{ print; if ($0 == "struct CheckedSelector {") print "    private var extra
     "$tmp/Subject.swift" > "$tmp/Invalid.swift"
 assert_rejected stored "Declare dependencies in the catalog"
 
+# Typecheck the same contract consumer first, then remove one binding at a time.
+swift build --package-path Host --target RouteContracts --disable-experimental-prebuilts -j 4
+cat > "$tmp/Contract.swift" <<'SWIFT'
+import RouteContracts
+import SpecLink
+import SpecificationCore
+
+struct BoundRules {
+    let base: RouteRules
+    init(_ deps: RouteSpec.SelectionDependencies) { base = RouteRules(deps) }
+    var requires: PredicateSpec<RouteRequest> { base.requires }
+    var ensures: PredicateSpec<(RouteRequest, RouteChoice)> { base.ensures }
+    var preconditionFailure: RouteViolation { base.preconditionFailure }
+    var postconditionFailure: RouteViolation { base.postconditionFailure }
+}
+
+@SpecObject(RouteSpec.selection, contract: BoundRules.self)
+struct ContractSelector {
+    func callAsFunction(_ request: RouteRequest) -> Result<RouteChoice, RouteViolation> {
+        return .noPath
+    }
+}
+SWIFT
+check_source "$tmp/Contract.swift"
+for rule in requires ensures; do
+    sed "/var $rule:/d" "$tmp/Contract.swift" > "$tmp/Invalid.swift"
+    assert_rejected "unbound-$rule" "type 'BoundRules' has no member '$rule'"
+done
+sed 's/var requires: .*/var requires: PredicateSpec<RouteChoice> { PredicateSpec { _ in true } }/' \
+    "$tmp/Contract.swift" > "$tmp/Invalid.swift"
+assert_rejected wrong-input "value of type 'PredicateSpec<RouteChoice>'"
+grep -Fq "PredicateSpec<RouteRequest>" "$tmp/log"
+
 # Keywords are valid escaped Swift identifiers, including the catalog namespace,
 # the site alias used by the macro and a protocol used by a generated port.
 swift build --package-path Host --product spec-catalog --disable-experimental-prebuilts -j 4

@@ -45,6 +45,42 @@ final class Index: SyntaxVisitor {
         return attribute.attributeName.trimmedDescription
     }
 
+    private func supportsObject(_ arguments: LabeledExprListSyntax, call: FunctionDeclSyntax) -> Bool {
+        guard arguments.first?.label == nil, call.body != nil,
+              !call.modifiers.contains(where: { $0.name.text == "static" }) else { return false }
+        if arguments.count == 1 { return true }
+
+        // Only index the opt-in shape that instruments the explicit entry declaration.
+        func plainName(_ token: TokenSyntax) -> Bool {
+            if case .identifier = token.tokenKind { return !token.text.hasPrefix("`") }
+            return false
+        }
+        func plainType(_ type: TypeSyntax) -> Bool {
+            guard let name = type.as(IdentifierTypeSyntax.self) else { return false }
+            return plainName(name.name) && name.genericArgumentClause == nil
+        }
+        let parameters = call.signature.parameterClause.parameters
+        guard arguments.count == 2, let contract = arguments.last, contract.label?.text == "contract",
+              let type = contract.expression.as(MemberAccessExprSyntax.self),
+              type.declName.baseName.text == "self", type.declName.argumentNames == nil,
+              let rules = type.base?.as(DeclReferenceExprSyntax.self),
+              plainName(rules.baseName), rules.argumentNames == nil,
+              call.signature.effectSpecifiers == nil, call.genericParameterClause == nil,
+              call.genericWhereClause == nil,
+              call.modifiers.allSatisfy({ ["private", "fileprivate", "internal", "package", "public"].contains($0.name.text) }),
+              parameters.count == 1, let parameter = parameters.first,
+              parameter.firstName.text == "_", let name = parameter.secondName, plainName(name),
+              name.text != "deps", plainType(parameter.type), parameter.ellipsis == nil,
+              parameter.defaultValue == nil,
+              let result = call.signature.returnClause?.type.as(IdentifierTypeSyntax.self),
+              result.name.text == "Result", let types = result.genericArgumentClause?.arguments,
+              types.count == 2 else { return false }
+        return types.allSatisfy { argument in
+            guard case .type(let type) = argument.argument else { return false }
+            return plainType(type)
+        }
+    }
+
     override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
         for element in node.attributes {
             guard let attribute = element.as(AttributeSyntax.self),
@@ -54,7 +90,7 @@ final class Index: SyntaxVisitor {
                 .filter { $0.name.text == "callAsFunction" }
             guard node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true,
                   calls.count == 1, let call = calls.first,
-                  case .argumentList(let args) = attribute.arguments, args.count == 1,
+                  case .argumentList(let args) = attribute.arguments, supportsObject(args, call: call),
                   let name = referenceName(args.first?.expression),
                   let site = catalog.sites.first(where: { $0.name == name }) else {
                 problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
@@ -97,8 +133,12 @@ final class Index: SyntaxVisitor {
             guard let attribute = element.as(AttributeSyntax.self),
                   case .argumentList(let arguments) = attribute.arguments else { continue }
             switch attributeName(attribute) {
-            case "SpecScope": link("scope", arguments.first?.expression)
-            case "Implements": link("implements", arguments.first?.expression)
+            case "SpecScope", "Implements":
+                guard arguments.count == 1, arguments.first?.label == nil else {
+                    problems.append("\(file):\(line) expected one unlabeled site on a function")
+                    continue
+                }
+                link(attributeName(attribute) == "SpecScope" ? "scope" : "implements", arguments.first?.expression)
             case "Test":
                 for argument in arguments {
                     if let call = argument.expression.as(FunctionCallExprSyntax.self),

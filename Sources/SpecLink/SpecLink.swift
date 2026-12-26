@@ -22,9 +22,9 @@ public struct TestObligation: Hashable, Sendable {
 public macro Implements(_ site: SpecSite) =
     #externalMacro(module: "SpecLinkMacros", type: "ImplementsMacro")
 
-/// Add a static mapping and record entry into a function. No success inference.
+/// Record entry. A contract supplied by SpecObject checks the request and returned choice.
 @attached(body)
-public macro SpecScope(_ site: SpecSite) =
+public macro SpecScope(_ site: SpecSite, contract: Any.Type = Never.self) =
     #externalMacro(module: "SpecLinkMacros", type: "ScopeMacro")
 
 /// Physical Swift declaration coordinates supplied by the body macro. The host
@@ -83,8 +83,8 @@ public enum SpecRuntime {
     }
 }
 
-/// A single-operation value whose entire dependency list is generated from a catalog site.
+/// Project the site's dependencies. Opt into a synchronous checked Result with `contract: Rules.self`.
 @attached(member, names: named(Dependencies), named(deps), named(init))
 @attached(memberAttribute)
-public macro SpecObject(_ site: SpecSite) =
+public macro SpecObject(_ site: SpecSite, contract: Any.Type = Never.self) =
     #externalMacro(module: "SpecLinkMacros", type: "ObjectMacro")

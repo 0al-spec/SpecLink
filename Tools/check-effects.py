@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "Examples/RouteEffects"
 NODE = "SPECLINK-SPEC-0028"
 SPEC = ROOT / f".specgraph-workspace/specs/nodes/{NODE}.yaml"
+# Review both pointers and their controls/cases together before updating this exact-byte pin.
+REVISION = "sha256:d5664e29e5e872efdd9572723332ca4a54c154a87f7b4ea4501555f95f46c297"
+ACCEPTANCE = [
+    {"pointer": "/acceptance/0", "controls": ["positive", "absent-port", "read-only"],
+     "cases": ["global", "hidden", "unchanged", "restored", "unavailable"]},
+    {"pointer": "/acceptance/1", "cases": ["adapter", "unchanged"]},
+]
 
 
 def require(condition, message):
@@ -18,8 +25,24 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def digest(path):
-    return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+def digest(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def checked_revision(data):
+    require(data.startswith(f"id: {NODE}\n".encode()), "Wrong effects specification")
+    actual = digest(data)
+    require(actual == REVISION, f"Stale {NODE} acceptance mapping: expected {REVISION}, got {actual}")
+    return actual
+
+
+def input_pins(node):
+    revision = checked_revision(node)
+    paths = [ROOT / "Sources/RouteContracts/RouteContracts.swift", ROOT / "Sources/RouteContracts/Catalog.json",
+             Path(__file__).resolve(), FIXTURE / "Boundary.swift", FIXTURE / "Pilot.swift"]
+    pins = {str(path.relative_to(ROOT)): digest(path.read_bytes()) for path in paths}
+    pins[str(SPEC.relative_to(ROOT))] = revision
+    return pins
 
 
 def objects(binary, module):
@@ -28,8 +51,14 @@ def objects(binary, module):
     if product.is_file():
         return [product]
     files = sorted((binary / (module + ".build")).glob("*.swift.o"))
-    require(files, f"Build Host target RouteContracts first: missing {module}")
+    require(files, f"Missing Host objects for {module}: expected {product} or {binary}/{module}.build/*.swift.o")
     return files
+
+
+def object_pins(binary):
+    return {str(obj.relative_to(binary)): digest(obj.read_bytes())
+            for module in ("RouteContracts", "SpecLink", "SpecLinkRuntime", "SpecificationCore")
+            for obj in objects(binary, module)}
 
 
 def controls(compiler, work):
@@ -87,14 +116,18 @@ def verify(work):
 
 
 def check(binary, work):
+    node = SPEC.read_bytes()
+    pins = input_pins(node)
+    # A same-ID revision must fail even when the only difference is a trailing newline.
+    try:
+        checked_revision(node + b"\n")
+    except ValueError as error:
+        require("Stale " + NODE in str(error), f"Unexpected control failure: {error}")
+    else:
+        raise ValueError("Accepted a different revision for the same effects specification")
+    products = object_pins(binary)
+    linked = [binary / name for name in products]
     work.mkdir(mode=0o700)
-    linked = [obj for module in ("RouteContracts", "SpecLink", "SpecLinkRuntime", "SpecificationCore")
-              for obj in objects(binary, module)]
-    inputs = [SPEC, ROOT / "Sources/RouteContracts/RouteContracts.swift", ROOT / "Sources/RouteContracts/Catalog.json",
-              Path(__file__).resolve(), FIXTURE / "Boundary.swift", FIXTURE / "Pilot.swift"]
-    require(SPEC.read_text().splitlines()[0] == "id: " + NODE, "Wrong effects specification")
-    pins = {str(path.relative_to(ROOT)): digest(path) for path in inputs}
-    products = {str(path.relative_to(binary)): digest(path) for path in linked}
     compiler = ["swiftc", "-swift-version", "6", "-parse-as-library", "-I", binary, "-I", binary / "Modules",
                 "-module-cache-path", work / "modules", FIXTURE / "Boundary.swift"]
     controls(compiler, work)
@@ -102,17 +135,10 @@ def check(binary, work):
     subprocess.run([*compiler, FIXTURE / "Pilot.swift", *linked, "-o", executable], cwd=work, check=True)
     subprocess.run([executable], cwd=work, check=True)
     calls = verify(work)
-    require(all(digest(path) == pins[str(path.relative_to(ROOT))] for path in inputs), "Trial inputs changed")
-
-    require(all(digest(binary / name) == pin for name, pin in products.items()), "Host objects changed")
     report = {
         "mode": "provider_reported", "admission": "not_evaluated",
-        "acceptance": [
-            {"pointer": "/acceptance/0", "controls": ["positive", "absent-port", "read-only"],
-             "cases": ["global", "hidden", "unchanged", "restored", "unavailable"]},
-            {"pointer": "/acceptance/1", "cases": ["adapter", "unchanged"]},
-        ],
-        "specification": NODE, "inputs": pins, "objects": products, "executable": digest(executable),
+        "specification": NODE, "revision": REVISION, "acceptance": ACCEPTANCE,
+        "inputs": pins, "objects": products, "executable": digest(executable.read_bytes()),
         "rule": {"forbidden": "Writing road state during a synchronous CheckedRouteSelector call.",
                  "observed_violation": "changed"},
         "boundary": "Protected coast state immediately before and after a call in an isolated fixture.",
@@ -121,7 +147,10 @@ def check(binary, work):
         "uncovered": ["global_calls", "adapter_internals", "other_stores", "intervening_writes"],
         "calls": calls,
     }
-    (work / "report.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    payload = json.dumps(report, indent=2, sort_keys=True) + "\n"
+    require(object_pins(binary) == products, "Host objects changed")
+    require(input_pins(SPEC.read_bytes()) == pins, "Trial inputs changed")
+    (work / "report.json").write_text(payload)
     print(work / "report.json")
 
 

@@ -26,6 +26,13 @@ commands. Only `full` runs the [effects checks](../../Tools/check-effects.py).
 It fails on an unexpected compiler diagnostic or a mismatch in the six calls.
 The filtered run skips M4 and produces no effects report.
 
+Swapping the two criteria in 0028 would change the meaning of
+`/acceptance/0` and `/acceptance/1`. The runner checks the SHA-256 of the
+exact YAML bytes before executing the pilot. A stale pin stops the run
+without producing an effects report. After any revision, check each
+criterion against its cases and compiler controls in `Tools/check-effects.py`.
+Correct the mappings as needed before updating the pin.
+
 ## Check the generated port
 
 For `/acceptance/0`, the original consumer type-checks with

@@ -126,15 +126,28 @@ def collect(plan, run_id, report_digest):
     return observations, gaps
 
 
-def products(scratch):
-    binary = scratch / "debug/ArchitectureBinding"
-    # The Darwin integrated driver builds a bundle. Linux links a package test executable.
-    bundles = list((scratch / "debug").glob("ArchitectureBinding*.xctest"))
-    require(len(bundles) == 1, "expected one XCTest product")
-    bundle = bundles[0]
-    if bundle.is_dir():
-        bundle = bundle / "Contents/MacOS" / bundle.stem
-    return {"binaryDigest": digest(binary.read_bytes()), "testBinaryDigest": digest(bundle.read_bytes())}
+def products(directory):
+    # SwiftPM BuildParameters.testBinaryRelativePath and testCoverageBinaryRelativePath
+    # distinguish a Darwin bundle, a native XCTest executable, and a split Linux runner.
+    binary = directory / "ArchitectureBinding"
+    runner = directory / "ArchitectureBindingTests-test-runner"
+    library = directory / "ArchitectureBindingTests.so"
+    candidates = [runner, directory / "ArchitectureBindingTests.xctest",
+                  directory / "ArchitectureBindingPackageTests.xctest"]
+    layouts = [path for path in candidates if path.exists()]
+    if len(layouts) != 1 or (runner in layouts) != library.is_file():
+        names = sorted(path.name for path in directory.iterdir() if path.name.startswith("ArchitectureBinding"))
+        raise ValueError(f"expected one complete XCTest product, found {names}")
+    test = layouts[0]
+    result = {"binaryDigest": digest(binary.read_bytes())}
+    if test == runner:
+        # The launcher loads the adjacent shared object containing the actual tests.
+        result["testRunnerDigest"] = digest(runner.read_bytes())
+        test = library
+    elif test.is_dir():
+        test = test / "Contents/MacOS" / test.stem
+    result["testBinaryDigest"] = digest(test.read_bytes())
+    return result
 
 
 def check(validator, output, scratch, cache, pattern, expected_commit=None):
@@ -148,14 +161,19 @@ def check(validator, output, scratch, cache, pattern, expected_commit=None):
     raw = mapping(validator)
     expected = selectors(json.loads(raw))
     (output / "mapping.json").write_bytes(raw)
-    swift = ["swift", "test", "--disable-automatic-resolution", "--scratch-path", scratch,
-             "--cache-path", cache, "--disable-swift-testing"]
+    options = ["--disable-automatic-resolution", "--scratch-path", scratch,
+               "--cache-path", cache, "--disable-swift-testing"]
+    swift = ["swift", "test", *options]
     # Discovery builds the locked target once. Run that test bundle immediately.
     listed = subprocess.check_output([*swift, "list"], cwd=PACKAGE, env=env)
     (output / "discovery.txt").write_bytes(listed)
     discovered = discovery(listed)
     require(expected <= discovered, f"missing mapped tests: {sorted(expected - discovered)}")
-    built = products(scratch)
+    location = subprocess.check_output(["swift", "build", *options, "--show-bin-path"],
+                                       cwd=PACKAGE, env=env, text=True).strip()
+    directory = Path(location).resolve(strict=True)
+    require(directory.is_relative_to(scratch) and directory.is_dir(), "unexpected SwiftPM binary directory")
+    built = products(directory)
     xml = output / "tests.xml"
     require(not os.path.lexists(xml), "pre-existing xUnit file")
     command = [*swift, "--skip-build", "--verbose", "--parallel", "--xunit-output", xml]
@@ -172,7 +190,7 @@ def check(validator, output, scratch, cache, pattern, expected_commit=None):
     require(pattern is None, "filtered run cannot supply full evidence")
     require(mapping(validator) == raw, "mapping changed during test run")
     require(source(validator) == before, "source changed during test run")
-    require(products(scratch) == built, "executable changed during run")
+    require(products(directory) == built, "executable changed during run")
     run_id = str(uuid.uuid4())
     rows, gaps = collect(json.loads(raw), run_id, digest(data))
     report = {

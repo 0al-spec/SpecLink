@@ -56,6 +56,42 @@ class ProofTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             proof["selectors"](plan)
 
+    def test_darwin_bundle_and_legacy_linux_executable(self):
+        with TemporaryDirectory() as work:
+            directory = Path(work)
+            (directory / "ArchitectureBinding").write_bytes(b"cli")
+            legacy = directory / "ArchitectureBindingPackageTests.xctest"
+            legacy.write_bytes(b"tests")
+            expected = {"binaryDigest": proof["digest"](b"cli"), "testBinaryDigest": proof["digest"](b"tests")}
+            self.assertEqual(proof["products"](directory), expected)
+            legacy.unlink()
+            mac = directory / "ArchitectureBindingTests.xctest/Contents/MacOS"
+            mac.mkdir(parents=True)
+            (mac / "ArchitectureBindingTests").write_bytes(b"tests")
+            self.assertEqual(proof["products"](directory), expected)
+
+    def test_swiftbuild_linux_pins_launcher_and_loaded_tests(self):
+        with TemporaryDirectory() as work:
+            directory = Path(work)
+            (directory / "ArchitectureBinding").write_bytes(b"cli")
+            launcher = directory / "ArchitectureBindingTests-test-runner"
+            library = directory / "ArchitectureBindingTests.so"
+            launcher.write_bytes(b"launcher")
+            with self.assertRaisesRegex(ValueError, "complete XCTest product"):
+                proof["products"](directory)
+            library.write_bytes(b"tests")
+            first = proof["products"](directory)
+            self.assertEqual(first["testRunnerDigest"], proof["digest"](b"launcher"))
+            self.assertEqual(first["testBinaryDigest"], proof["digest"](b"tests"))
+            library.write_bytes(b"replacement")
+            self.assertNotEqual(first, proof["products"](directory))
+            library.write_bytes(b"tests")
+            launcher.write_bytes(b"other")
+            self.assertNotEqual(first, proof["products"](directory))
+            (directory / "ArchitectureBindingPackageTests.xctest").write_bytes(b"stale")
+            with self.assertRaisesRegex(ValueError, "complete XCTest product"):
+                proof["products"](directory)
+
     def test_refuse_reusing_previous_output(self):
         with TemporaryDirectory() as directory:
             old = Path(directory) / "report.json"

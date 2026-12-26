@@ -34,7 +34,11 @@ the criterion, pointer, pinned revision, operation, report kind and exact
 selectors. The source records the local Git commit, tree, dirty flag and input
 digests. CI supplies `--expect-commit "$GITHUB_SHA"` to require a clean checkout.
 `binaryDigest` identifies the built ArchitectureBinding executable for separate
-local trials. `testBinaryDigest` identifies the XCTest product.
+local trials. The runner asks SwiftPM for the binary directory with
+`swift build --show-bin-path` using the same locked options.
+`testBinaryDigest` identifies the code containing the tests. SwiftBuild on Linux
+loads that code from `ArchitectureBindingTests.so` and records the separate
+launcher as `testRunnerDigest`. Both digests must remain stable across the run.
 
 Read `gaps` alongside `observations`. M5 acceptance 6 and M7 acceptance 2
 require private trials. A public check can support the public portion of a

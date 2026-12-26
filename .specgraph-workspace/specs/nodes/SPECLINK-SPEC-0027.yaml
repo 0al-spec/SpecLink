@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0027
 title: M3 · Generated observations
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T13:38:29Z'
-status: specified
+updated_at: '2026-12-26T14:24:19Z'
+status: reviewed
 depends_on:
 - SPECLINK-SPEC-0025
 relates_to:
@@ -32,16 +32,29 @@ acceptance_evidence:
     coast at decision and return. Their first mismatch was at consumer_input, expected coast and observed
     valley. Both match and alternate pairs were consistent. Compared with match, the output pair changed
     only the return to valley and the first mismatch moved to output. These synchronous observations are
-    provider_reported with admission not_evaluated and do not establish causal use.
+    provider_reported with admission not_evaluated and do not establish causal use. The [paired trial](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteObservation/Sources/RouteObservation/Trial.swift#L86-L106)
+    checks distinct call and event IDs. Its [report assertions](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteObservation/Sources/RouteObservation/Trial.swift#L121-L146)
+    compare both paths and distinguish received from returned values. On local replay, changing only the
+    argument broke agreement at consumer_input. Changing only the return instead produced an output mismatch.
+    The controls isolate the observed boundary.
 - criterion: Removing the input produces a gap in both reports.
   evidence: In the same local pilot, removing only the input sample from each masked trace retained the
     return and its link to the missing input. Both explicit-gap.json and generated-gap.json reported missing_evidence
     at consumer_input with missing_event at sequence 2. Neither inferred the argument from the matching
-    return. Both reports were provider_reported with admission not_evaluated.
+    return. Both reports were provider_reported with admission not_evaluated. The [gap control](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteObservation/Sources/RouteObservation/Trial.swift#L108-L111)
+    keeps samples 1 and 3. The [assertions](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteObservation/Sources/RouteObservation/Trial.swift#L147-L151)
+    require a missing input despite an observed output. Both replay verdicts changed from inconsistent
+    to missing_evidence. Removing the input observation removed the basis for claiming that valley reached
+    the consumer.
 - criterion: Disabling recording leaves the result unchanged and performs no projections.
   evidence: The same local pilot repeated the masked call with recording disabled. The explicit off and
     generated off console lines each confirmed that the consumer received valley and the caller got coast
     with zero projections and zero samples. This check produced no JSON report. Admission remained not_evaluated.
+    The [call and counter checks](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteObservation/Sources/RouteObservation/Trial.swift#L45-L65)
+    cover both recording branches. The [off control](https://github.com/0al-spec/SpecLink/blob/18554fe26fb80d9ff2cc8e07a580036a505ccd75/Examples/RouteObservation/Sources/RouteObservation/Trial.swift#L112-L114)
+    repeats the masked call and checks the empty tape. Both replay lines confirmed the binding still changed
+    coast to valley. Zero projections exclude computing values and merely discarding the samples in this
+    fixture.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Generate a typed adapter from an explicit mapping of
   one Route decision to its consumer. Compare its local report with the explicit DecisionFlow.observe
@@ -107,4 +120,5 @@ specification:
     - When the consumer returns valley with recording enabled on each path
     - Then both reports show coast at the decision and input boundaries
     - And both locate the first mismatch at output with expected coast and observed valley
+maturity: 0.4
 gate_state: none

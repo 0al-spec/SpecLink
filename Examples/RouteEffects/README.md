@@ -78,5 +78,5 @@ It leaves the write in place. Equal endpoints can hide intervening writes,
 as `restored` shows. The report also leaves global calls, adapter internals
 and other stores uncovered.
 
-Node 0028 is `specified` with `gate_state: none`. It has yet to reach `reviewed`.
+Node 0028 reached [`reviewed`](../../.specgraph-workspace/docs/reviews/m3-m4-lifecycle.md) with `gate_state: none`.
 The diagnostic report is `provider_reported` with admission `not_evaluated`.

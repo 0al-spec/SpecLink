@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = Path("Experiments/ArchitectureBinding")
 # Independent of the three documents. Recheck the full mapping before changing this pin.
 PINS = {
-    "M5": ("SPECLINK-SPEC-0044", "sha256:13ffeccc4c17a4e600666a6a8673c0b817b6484b4393e52d69e3dbaed099fc35"),
-    "M6": ("SPECLINK-SPEC-0045", "sha256:0a1837afbb88723f1ef2b865be2042e927ac4feec36b86f7aca884cd962b3a34"),
-    "M7": ("SPECLINK-SPEC-0046", "sha256:2ddee65c0596338eae730d8becaa68cef7b023bbb546ce266d700117bda4d7a0"),
-    "M8": ("SPECLINK-SPEC-0047", "sha256:ebcce13544482b7e909a21b39ab36eac3064126d3d9817de77c38b4c137bb924"),
+    "M5": ("SPECLINK-SPEC-0044", "sha256:ee60a82b77245ff47d92414b840ea5c914d60ac21fb91be95fe7c61ad2be027d"),
+    "M6": ("SPECLINK-SPEC-0045", "sha256:4c68a1f7fab9b8304a0641eb5b1c543b69b270e61bccf7312b4e2b2912ee6015"),
+    "M7": ("SPECLINK-SPEC-0046", "sha256:bce8d1e7e11625352835d5c9eea321d0daa9235f6de859de5ef53264af34bf43"),
+    "M8": ("SPECLINK-SPEC-0047", "sha256:bc75b77a77470401cdcebcc37d09d940ee73572a3f55475944909d9367822e69"),
 }
 
 OPERATIONS = {
@@ -98,7 +98,7 @@ def swift_anchor(root, element, revision):
     require(types and re.fullmatch(r"[A-Za-z_]\w*", method), "invalid member")
     for owner in types:
         require(re.fullmatch(r"[A-Za-z_]\w*", owner), "invalid owner")
-        header = rf"^{indent}(?:private )?(?:final class|struct|extension) {owner}(?=[ :{{])"
+        header = rf"^{indent}(?:private )?(?:final class|struct|enum|extension) {owner}(?=[ :{{])"
         block = re.findall(rf"(?ms){header}.*?^{indent}}}", source)
         require(len(block) == 1, "missing or ambiguous type")
         source = block[0]

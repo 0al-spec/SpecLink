@@ -30,100 +30,170 @@
           "id": "outputs",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.init"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.init"}
           ]
         },
         {
           "id": "total",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
           ]
         },
         {
           "id": "delta",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Delta.init"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Delta.init"}
           ]
         },
         {
           "id": "replay",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Comparison.swift", "symbol": "Experiment.replay"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Comparison.swift", "symbol": "Experiment.replay"}
           ]
         },
         {
           "id": "pair",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Comparison.swift", "symbol": "Experiment.stageIssues"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Comparison.swift", "symbol": "Experiment.stageIssues"}
           ]
         },
         {
           "id": "measure",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "Observation.measure"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "Observation.measure"}
           ]
         },
         {
           "id": "testPerCaseOutputSwapsAndPooledBackground",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testPerCaseOutputSwapsAndPooledBackground"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testPerCaseOutputSwapsAndPooledBackground"}
           ]
         },
         {
           "id": "testAnnotationAndMissingBoundariesWithholdBothDeltas",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testAnnotationAndMissingBoundariesWithholdBothDeltas"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testAnnotationAndMissingBoundariesWithholdBothDeltas"}
           ]
         },
         {
           "id": "testRepeatAndGateCompareIDsEvenWhenCountsMatch",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testRepeatAndGateCompareIDsEvenWhenCountsMatch"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testRepeatAndGateCompareIDsEvenWhenCountsMatch"}
           ]
         },
         {
           "id": "testFixedContextAndCaseInputs",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testFixedContextAndCaseInputs"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testFixedContextAndCaseInputs"}
           ]
         },
         {
           "id": "testInvalidFilterOutputsAndDirectReferences",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testInvalidFilterOutputsAndDirectReferences"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testInvalidFilterOutputsAndDirectReferences"}
           ]
         },
         {
           "id": "testOriginsAndIndependentReplays",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testOriginsAndIndependentReplays"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testOriginsAndIndependentReplays"}
           ]
         },
         {
           "id": "testMissingLabelsAndEmptyOutputs",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "a9405fd16fca84a934041811b181305f9f0b3c6b", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testMissingLabelsAndEmptyOutputs"}
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testMissingLabelsAndEmptyOutputs"}
+          ]
+        },
+        {
+          "id": "summary",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ComparisonSummary.init"}
+          ]
+        },
+        {
+          "id": "publish",
+          "role": "host",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ComparisonSummary.encode"}
+          ]
+        },
+        {
+          "id": "testRecoveryAtPlaneGateOnly",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testRecoveryAtPlaneGateOnly"}
+          ]
+        },
+        {
+          "id": "testExchangeAtColorPlateaus",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testExchangeAtColorPlateaus"}
+          ]
+        },
+        {
+          "id": "testExtraDuplicateAndUnmatchedWithoutBackgroundLabels",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testExtraDuplicateAndUnmatchedWithoutBackgroundLabels"}
+          ]
+        },
+        {
+          "id": "testRepeatRejectsSwappedDuplicateButAcceptsReordering",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testRepeatRejectsSwappedDuplicateButAcceptsReordering"}
+          ]
+        },
+        {
+          "id": "testMonotonicityIsCheckedAtPlaneGateOnly",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testMonotonicityIsCheckedAtPlaneGateOnly"}
+          ]
+        },
+        {
+          "id": "testPairedDirectObservationsRequireDistinctBoundariesAndOrigin",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift", "symbol": "ComparisonTests.testPairedDirectObservationsRequireDistinctBoundariesAndOrigin"}
+          ]
+        },
+        {
+          "id": "testComparisonSummaryPublishesBothAggregatesAndRemovalFractions",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testComparisonSummaryPublishesBothAggregatesAndRemovalFractions"}
+          ]
+        },
+        {
+          "id": "testIncompatibleComparisonSummaryWithholdsDetailsAndCounts",
+          "role": "test",
+          "anchors": [
+            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testIncompatibleComparisonSummaryWithholdsDetailsAndCounts"}
           ]
         }
       ],
       "bindings": [
-        {"id": "bind-paired-boundaries", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["paired-boundaries"], "element_ids": ["replay", "pair"], "test_element_ids": ["testAnnotationAndMissingBoundariesWithholdBothDeltas", "testInvalidFilterOutputsAndDirectReferences", "testOriginsAndIndependentReplays"]},
-        {"id": "bind-compatible-replays", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["compatible-replays"], "element_ids": ["replay", "pair"], "test_element_ids": ["testAnnotationAndMissingBoundariesWithholdBothDeltas", "testRepeatAndGateCompareIDsEvenWhenCountsMatch", "testFixedContextAndCaseInputs", "testOriginsAndIndependentReplays"]},
-        {"id": "bind-isolated-scale", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["isolated-scale"], "element_ids": ["pair"], "test_element_ids": ["testRepeatAndGateCompareIDsEvenWhenCountsMatch", "testFixedContextAndCaseInputs"]},
-        {"id": "bind-output-deltas", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["output-deltas"], "element_ids": ["replay", "measure", "outputs", "delta", "total"], "test_element_ids": ["testPerCaseOutputSwapsAndPooledBackground", "testMissingLabelsAndEmptyOutputs"]},
-        {"id": "bind-comparison-scope", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["comparison-scope"], "element_ids": ["replay"], "test_element_ids": ["testPerCaseOutputSwapsAndPooledBackground", "testAnnotationAndMissingBoundariesWithholdBothDeltas"]}
+        {"id": "bind-paired-boundaries", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["paired-boundaries"], "element_ids": ["replay", "pair"], "test_element_ids": ["testAnnotationAndMissingBoundariesWithholdBothDeltas", "testInvalidFilterOutputsAndDirectReferences", "testOriginsAndIndependentReplays", "testPairedDirectObservationsRequireDistinctBoundariesAndOrigin"]},
+        {"id": "bind-compatible-replays", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["compatible-replays"], "element_ids": ["replay", "pair", "summary", "publish"], "test_element_ids": ["testAnnotationAndMissingBoundariesWithholdBothDeltas", "testRepeatAndGateCompareIDsEvenWhenCountsMatch", "testFixedContextAndCaseInputs", "testOriginsAndIndependentReplays", "testRepeatRejectsSwappedDuplicateButAcceptsReordering", "testIncompatibleComparisonSummaryWithholdsDetailsAndCounts"]},
+        {"id": "bind-isolated-scale", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["isolated-scale"], "element_ids": ["pair"], "test_element_ids": ["testRepeatAndGateCompareIDsEvenWhenCountsMatch", "testFixedContextAndCaseInputs", "testRecoveryAtPlaneGateOnly", "testMonotonicityIsCheckedAtPlaneGateOnly"]},
+        {"id": "bind-output-deltas", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["output-deltas"], "element_ids": ["replay", "measure", "outputs", "delta", "total", "summary", "publish"], "test_element_ids": ["testPerCaseOutputSwapsAndPooledBackground", "testMissingLabelsAndEmptyOutputs", "testRecoveryAtPlaneGateOnly", "testExchangeAtColorPlateaus", "testExtraDuplicateAndUnmatchedWithoutBackgroundLabels", "testComparisonSummaryPublishesBothAggregatesAndRemovalFractions"]},
+        {"id": "bind-comparison-scope", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["comparison-scope"], "element_ids": ["replay", "summary", "publish"], "test_element_ids": ["testPerCaseOutputSwapsAndPooledBackground", "testAnnotationAndMissingBoundariesWithholdBothDeltas", "testComparisonSummaryPublishesBothAggregatesAndRemovalFractions", "testIncompatibleComparisonSummaryWithholdsDetailsAndCounts"]}
       ]
     },
     "evidence": {

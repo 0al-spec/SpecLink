@@ -1,0 +1,88 @@
+id: SPECLINK-SPEC-0045
+title: M6 · Measure changes across PlaneGate in one run
+kind: spec
+created_at: '2026-12-26T18:28:15Z'
+updated_at: '2026-12-26T18:28:15Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0044
+relates_to:
+- SPECLINK-SPEC-0032
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/proposals/0008-architecture-and-measurements.md
+- specs/nodes/SPECLINK-SPEC-0044.yaml
+acceptance:
+- Verify the pinned M5 address and inputs before attaching observations to a run, case and boundary. Record
+  build, source revision and content digests, device, OS, configuration, tool version, input and annotation
+  digests, split, exclusions, matching procedure and metric version.
+- Distinguish direct observations with operation and invocation references from reconstructions using
+  saved points. Never infer a direct hit from the declaration or a reconstructed change.
+- Preserve the covered end sets before and after PlaneGate for each case. Report lost and gained IDs separately,
+  distinguish duplicate matches from unmatched points and compute loss over initially covered ends using
+  MarkerMap's matching rules.
+- Measure removal only among explicitly labelled background points present before the gate. Report each
+  rate as unavailable with its reason when a required observation or label set is missing or its denominator
+  is zero. Preserve independently available results.
+- Keep captures, identifiers, paths and replay data local. Publish only aggregates or opaque references
+  and digests. Report within-run changes without claims of improvement, policy compliance or admission.
+specification:
+  objective: Let a reviewer see which marked ends disappeared or appeared across PlaneGate in a single
+    MarkerMap case and how the two boundaries were obtained.
+  scope:
+    in:
+    - Local replay of one run with case-local point identities, end matches and optional background labels.
+    - MarkerMap supplies the matching procedure, units and metric definitions.
+    out:
+    - Cross-run comparisons, causal attribution, threshold decisions and evidence admission.
+  bdd_scenarios:
+  - id: SPECLINK-MEASURE-0045-BINDING
+    scenario: Keep the selected address when a parent and child share a declaration
+    steps:
+    - Given a complete run manifest pinned to DepthRegion > PlaneGate
+    - When the operator substitutes PlaneGate > Residual or changes a pinned input without updating its
+      digest
+    - Then the host withholds the measurement even if both elements still point to let residual
+  - id: SPECLINK-MEASURE-0045-DIRECT
+    scenario: Trace a direct observation to the invocation
+    steps:
+    - Given a verified address and a case observed directly before and after PlaneGate
+    - When the host reports the case with its run context, operation and invocation
+    - Then both boundaries remain attributable to that case and invocation
+    - And omitting either reference prevents a direct report
+  - id: SPECLINK-MEASURE-0045-REPLAY
+    scenario: Detect a loss despite unchanged coverage counts
+    steps:
+    - Given saved points cover A, B, C before the gate and B, C, D afterwards in one case
+    - When the host reconstructs coverage without an event
+    - Then the local report preserves both sets and shows A lost, D gained and loss 1/3
+    - And the result remains reconstructed without supplying a missing invocation
+  - id: SPECLINK-MEASURE-0045-MATCHES
+    scenario: Keep duplicate matches and unmatched points separate
+    steps:
+    - Given two points match A and a third matches no end before the gate
+    - When only one point matching A survives and no background labels were supplied
+    - Then the initial set contains A once with one duplicate match and one unmatched point
+    - And the loss is 0/1 while background removal is unavailable
+  - id: SPECLINK-MEASURE-0045-BACKGROUND
+    scenario: Use only labelled background for the removal denominator
+    steps:
+    - Given three unmatched points before the gate with only P and Q labelled as background
+    - When only P survives
+    - Then background removal is 1/2 and end loss is unavailable because no end was covered
+  - id: SPECLINK-MEASURE-0045-GAPS
+    scenario: Distinguish an empty output from a missing observation
+    steps:
+    - Given one covered end and an explicitly empty background set before the gate
+    - When the output is absent in one case and observed empty in another
+    - Then the first case lacks an output observation and the second has loss 1/1
+    - And neither case has a positive background denominator
+  - id: SPECLINK-MEASURE-0045-LOCAL
+    scenario: Share the outcome of a local MarkerMap trial
+    steps:
+    - Given a local run with saved input and observations on both sides of PlaneGate
+    - When a reviewer shares the measured changes and observation origin
+    - Then the summary omits raw captures, local paths and case identities
+    - And admission remains not_evaluated without a comparison or policy verdict

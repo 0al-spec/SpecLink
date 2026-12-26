@@ -1,6 +1,8 @@
 # 0008 · From a Hypercode address to a quantitative criterion · M5–M8
 
-**Proposed for review.** Start with [M5](../drafts/0008/SPECLINK-SPEC-0044.yaml).
+[M5](../../specs/nodes/SPECLINK-SPEC-0044.yaml) is canonical at `outlined`.
+[M6](../drafts/0008/SPECLINK-SPEC-0045.yaml) is a candidate. M7 and M8 remain proposals.
+
 Can a reviewer locate the Swift declaration behind MarkerMap’s PlaneGate using
 only an existing Hypercode address within a pinned map? Later, can the reviewer
 tell whether changing the filter removes background points while preserving
@@ -8,11 +10,11 @@ marked ends? These questions require different evidence.
 
 The local SpecDraft sketch `speclink` at `b7e1a873d81647469827ad2cbe00149e`
 records the naming suggestion (`architecture-name`), proposed sequence
-(`m5-m8-proposal`) and request to start M5 (`m5-start`). The interpretation
-below is open to review. Only M5 has a typed candidate. It proposes a child of
-[Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml) and lives
-outside the historical draft projection. The [roadmap](../roadmap.md) links
-to this proposal. The M1–M4 lifecycle and canonical graph remain unchanged.
+(`m5-m8-proposal`) and request to start M5 (`m5-start`).
+The [adoption record](../reviews/m5-adoption.md) traces the M5 decision and
+the request to start M6. Both address [Product integration](../../specs/nodes/SPECLINK-SPEC-0029.yaml).
+Only M5 enters the canonical [roadmap](../roadmap.md). The historical draft
+projection and M1–M4 lifecycle remain unchanged.
 
 ## M5 · Which declaration does the map identify?
 

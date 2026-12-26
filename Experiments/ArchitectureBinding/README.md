@@ -1,4 +1,4 @@
-# Architecture binding · M5
+# Architecture binding and observations · M5–M6
 
 Follow an existing Hypercode selector to one Swift declaration in a pinned snapshot.
 This host experiment reuses SpecLink’s `Catalog.sha256`, `CheckedJSON` and `RepositoryPath`.
@@ -46,3 +46,43 @@ lines to distinguish repeated names within the pinned tree.
   Failure exits nonzero with a diagnostic on stderr. The binding records a
   snapshot. It carries no execution, measurement or acceptance verdict.
   Admission remains `not_evaluated`.
+
+## Measure two boundaries of one run · M6
+
+Give the host a local producer export as a third argument. Run the synthetic
+[example](Fixtures/observations.json) from the same package directory.
+
+```sh
+swift run --disable-automatic-resolution ArchitectureBinding Fixtures Fixtures/pin.json Fixtures/observations.json
+```
+
+The host verifies the M5 inputs first and requires the export's `binding` to
+match the whole pin, including the selector. The JSON report contains the
+resolved selection, original typed run and one measurement per case. Keep this
+report local. It includes identifiers, file paths and point matches.
+
+- Supply the producer's build, revision, device, OS, configuration, source
+  digest, tool and metric versions, matching method, split, exclusions and
+  ordered boundary names. Each case identifies the input and annotation digests.
+  The host checks digest syntax for these producer declarations. Only M5
+  rehashes local source files. Example case and producer digests are synthetic.
+- A `direct` case needs an operation and a run-unique invocation for its pair
+  of boundaries. The producer declares these references. The host cannot verify
+  that a capture device executed the code. Use a distinct producer digest for
+  an instrumented replay. A `reconstructed` case omits both references.
+- The product assigns point IDs and matches them to marked ends. Within one
+  case a retained point keeps its match. A missing `endID` means unmatched.
+  Each additional match to an already covered end contributes one duplicate.
+  The example goes from A, B, C to B, C, D. Losing A costs 1/3 and D is gained.
+- `backgroundIDs` lists explicitly labelled input points independently of
+  matching. Removal counts labelled IDs absent at exit over all listed IDs.
+  Unlabelled points never supply this denominator. In the example only one
+  of the two labelled points survives, giving removal 1/2.
+- An absent boundary leaves changes unavailable (`missing_boundary`). An
+  observed empty array contains zero points. Omitted labels yield
+  `missing_labels` and an observed empty denominator yields `zero_denominator`.
+  Available rates use exact numerator and denominator counts.
+
+The report describes changes inside one run. Comparing algorithms and judging
+an acceptance threshold require separate evidence. Admission stays
+`not_evaluated`.

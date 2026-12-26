@@ -1,6 +1,6 @@
 # SpecLink product roadmap
 
-Start at [0016](../specs/nodes/SPECLINK-SPEC-0016.yaml), the root of the [canonical graph](../specs/nodes/). Each number abbreviates a SPECLINK-SPEC ID. The [adoption record](reviews/roadmap-adoption.md) traces the 43 nodes to the approved structure at `76acd98`. At adoption, 42 nodes were `outlined` and [0025 · M1](../specs/nodes/SPECLINK-SPEC-0025.yaml) was `specified`.
+Start at [0016](../specs/nodes/SPECLINK-SPEC-0016.yaml), the root of the [canonical graph](../specs/nodes/). Each number abbreviates a SPECLINK-SPEC ID. The [adoption record](reviews/roadmap-adoption.md) traces the original 43 nodes to the approved structure at `76acd98`. At adoption, 42 nodes were `outlined` and [0025 · M1](../specs/nodes/SPECLINK-SPEC-0025.yaml) was `specified`.
 
 **Start with M1.** Follow 0016 → 0036 → 0024 → 0025. Use the [M1 trial](../../Examples/MacroTrial/README.md) to compare the three existing Swift declaration styles against one Route criterion in separate consumer builds. For each build, record the spec revision, passport binding, catalog digest, Swift symbol, test selection and result, operation ID and observed boundary. Use the four acceptance criteria in 0025 to evaluate the trial. The [macro design](../../Design/MacroRoadmap.md) explains the alternatives. The adoption record resolves its request to start M1.
 
@@ -12,7 +12,9 @@ For [0027 · M3](../specs/nodes/SPECLINK-SPEC-0027.yaml), compare the generated 
 
 For [0028 · M4](../specs/nodes/SPECLINK-SPEC-0028.yaml), compare `adapter` and `restored` in the [Route effects pilot](../../Examples/RouteEffects/README.md). Both return `coast`. Only the test witness sees both writes in `restored`. The [M3 and M4 lifecycle record](reviews/m3-m4-lifecycle.md) covers five criteria. Both nodes reached `reviewed` with `gate_state: none`. Admission remains `not_evaluated`.
 
-The pre-canonical [M5–M8 proposal](proposals/0008-architecture-and-measurements.md) starts with a local MarkerMap binding trial. It remains outside the adopted graph.
+Follow 0016 → 0029 → [0044 · M5](../specs/nodes/SPECLINK-SPEC-0044.yaml) to locate PlaneGate in a pinned MarkerMap snapshot. The [M5 adoption record](reviews/m5-adoption.md) brings the graph to 44 nodes. Two elements can share the same Swift declaration. Keep the selected address when attaching measurements.
+
+The [0045 · M6 draft](drafts/0008/SPECLINK-SPEC-0045.yaml) compares the marked ends before and after PlaneGate in one run. A reconstruction from saved points cannot establish a direct hit. See [proposal 0008](proposals/0008-architecture-and-measurements.md) for the later comparison and policy questions. M6–M8 remain outside the canonical graph.
 
 ## Choose a branch
 
@@ -20,7 +22,7 @@ The pre-canonical [M5–M8 proposal](proposals/0008-architecture-and-measurement
 | --- | --- | --- |
 | [0035 · Verify a decision](../specs/nodes/SPECLINK-SPEC-0035.yaml) | [0017 · Foundations](../specs/nodes/SPECLINK-SPEC-0017.yaml) covers the [pilots](reviews/0007-core-mvp/inventory.md). Its sibling [0007 · Core MVP](../specs/nodes/SPECLINK-SPEC-0007.yaml) preserves the [historical review](reviews/0007-core-mvp/review.md). | Follow 0017 → 0005 → 0042. Hold the output constant. Substitute the consumer input, then omit its observation. Expect a contradiction in the first case and a gap in the second. |
 | [0036 · Develop in Swift](../specs/nodes/SPECLINK-SPEC-0036.yaml) | [0043](../specs/nodes/SPECLINK-SPEC-0043.yaml) starts with one local return. [0018 · Elegant Objects](../specs/nodes/SPECLINK-SPEC-0018.yaml) groups fourteen design findings. [0024 · Swift macros](../specs/nodes/SPECLINK-SPEC-0024.yaml) covers [M1–M4](../../Design/MacroRoadmap.md). | For authoring, open 0024 → 0025. For Route, follow 0018 → 0037 → [0019](../specs/nodes/SPECLINK-SPEC-0019.yaml) and compare a missing attempt before and after the first match. |
-| [0029 · Product integration](../specs/nodes/SPECLINK-SPEC-0029.yaml) | [0030](../specs/nodes/SPECLINK-SPEC-0030.yaml) maps criteria. [0039](../specs/nodes/SPECLINK-SPEC-0039.yaml) groups inspection tools. [0040](../specs/nodes/SPECLINK-SPEC-0040.yaml) covers trust and distribution. | Verify a versioned mapping at 0030 before comparing it with a structural signal at 0039 → 0032. Neither grants admission. |
+| [0029 · Product integration](../specs/nodes/SPECLINK-SPEC-0029.yaml) | [0030](../specs/nodes/SPECLINK-SPEC-0030.yaml) maps criteria. [0044](../specs/nodes/SPECLINK-SPEC-0044.yaml) binds a Hypercode address to Swift. [0039](../specs/nodes/SPECLINK-SPEC-0039.yaml) groups inspection tools. [0040](../specs/nodes/SPECLINK-SPEC-0040.yaml) covers trust and distribution. | Verify a versioned mapping at 0030 before comparing it with a structural signal at 0039 → 0032. Neither grants admission. |
 
 In SpecSpace, explore the tree from parent to child. In YAML, the child lists its parent in `refines`. Use `depends_on` to order trials. [0002](../specs/nodes/SPECLINK-SPEC-0002.yaml) needs the catalog from 0001 to identify a reported decision. Route at 0003 needs that decision to compare ordered attempts with the return. A `relates_to` link supplies context only. [0006](../specs/nodes/SPECLINK-SPEC-0006.yaml) can correlate optional diagnostics with 0005 without making telemetry a prerequisite.
 

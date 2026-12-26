@@ -2,7 +2,7 @@ import CatalogModel
 import Foundation
 import Hypercode
 
-struct Pin: Codable {
+struct Pin: Codable, Equatable {
     let path, sha256: String
 
     func read(in root: URL, suffix: String) throws -> String {
@@ -19,7 +19,7 @@ struct Pin: Codable {
     }
 }
 
-struct Binding: Codable {
+struct Binding: Codable, Equatable {
     let selector: String
     let hc, hcs, swift: Pin
 

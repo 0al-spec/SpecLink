@@ -1,0 +1,66 @@
+id: SPECLINK-SPEC-0013
+title: Core 4 — Generate typed bindings for the client’s own targets and tests
+kind: spec
+created_at: '2026-12-21T10:51:44Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0010
+- SPECLINK-SPEC-0012
+relates_to:
+- SPECLINK-SPEC-0001
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0011
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0013.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0013.yaml
+acceptance:
+- Generate deterministic typed sites, role references and selected test obligations from one explicitly
+  chosen local passport criterion, binding, profile and Swift mapping. Fail on ambiguous, missing or stale
+  inputs. An explicit external contract cannot silently fall back to a local criterion.
+- Keep capability declarations scoped to the selected operation. With a read-only port the authorized
+  read compiles and an undeclared write through the generated dependencies fails. Preserve the existing
+  Route fixture under its declared profile.
+- When native SpecGraph BDD is requested, keep scenario fields compatible with bdd_scenarios_v1 and resolve
+  the same capability from an explicitly pinned declaration. Reject missing or conflicting capability
+  sources. Never discard requires silently or relax the native reader.
+- Resolve the actual SwiftPM target membership and source declaration for the client, including a verified
+  test in a module with a different name. A renamed target or changed source binding cannot reuse a stale
+  match.
+- Distinguish a passing, failing, filtered and unbound test by explicit identity. A passing test at one
+  criterion does not grant a verdict to another or promote a runtime observation.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Replace hand-written role wiring and demo-specific module
+  assumptions with explicitly checked projections from the developer's declarations.
+specification:
+  objective: Replace hand-written role wiring and demo-specific module assumptions with explicitly checked
+    projections from the developer's declarations.
+  scope:
+    in:
+    - One local Swift Testing client, an explicit mapping and the existing versioned Route and SpecGraph
+      boundaries.
+    - Separate source, test execution and runtime findings with precise reasons for missing links.
+    out:
+    - Inferring bindings from names, sandboxing arbitrary global APIs, full XCTest support and resolving
+      arbitrary source languages.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-BINDINGS
+    scenario: A client filters a test and leaves another obligation unbound
+    steps:
+    - Given a client module outside RouteTests with one bound test and a second obligation without a test
+    - When a filter excludes the bound test
+    - Then the first obligation has no_result and the second has missing_binding
+    - And running the bound test changes only its own finding
+  - id: SPECLINK-MVP-PORT
+    scenario: The same read capability reaches the compiler and the scenario reader
+    steps:
+    - Given a native BDD scenario and a separately pinned declaration for its roads.read port
+    - When the reader loads the scenario and the generator resolves the binding
+    - Then the scenario is readable and the generated object exposes only the declared read port
+    - And changing the capability declaration without updating its pin fails before generation
+gate_state: none

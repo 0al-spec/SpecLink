@@ -1,0 +1,43 @@
+id: SPECLINK-SPEC-0030
+title: FeaturePassport → criterion
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0001
+- SPECLINK-SPEC-0005
+- SPECLINK-SPEC-0013
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/roadmap.md
+- docs/proposals/0007-core-mvp.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0030.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0030.yaml
+acceptance:
+- Resolve one approved mapping to the correct spec revision, pointer, operation and report.
+- Reject a changed revision or ambiguous mapping. A compound passport criterion cannot silently satisfy
+  two requirements.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Map the passport obligation to the reviewed SpecGraph
+  revision and exact acceptance pointer. Follow the RFC 0245 proposal.
+specification:
+  objective: Map the passport obligation to the reviewed SpecGraph revision and exact acceptance pointer.
+    Follow the RFC 0245 proposal.
+  scope:
+    in:
+    - Versioned mapping with explicit scope, binding and source identity.
+    out:
+    - Inferring one-to-one mappings from scenario titles or matching words.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0030
+    scenario: Resolve a compound criterion
+    steps:
+    - Given a passport covers selection and unchanged input
+    - When only the selection binding is reviewed
+    - Then the second claim stays unresolved
+gate_state: none

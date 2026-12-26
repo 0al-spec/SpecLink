@@ -1,0 +1,62 @@
+id: SPECLINK-SPEC-0042
+title: Classify the report at the last observed boundary
+kind: spec
+created_at: '2026-12-26T03:48:32Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0003
+refines:
+- SPECLINK-SPEC-0005
+inputs:
+- docs/proposals/0003-selection-use.md
+- docs/proposals/0005-decision-use.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0042.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0042.yaml
+acceptance:
+- Identify incomplete evidence separately from inconsistent evidence. Neither case emits a successful
+  report.
+- Retain event identities and digests. Keep the result provider_reported and admission not_evaluated.
+- Report evidence gaps and unsupported source checks explicitly. Retain provider_reported and admission
+  not_evaluated without inferring execution, a later effect or authenticity.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Keep the Route profile's strict success conditions separate
+  from the shared report that explains a gap, a contradiction or an unavailable check.
+specification:
+  objective: Keep the Route profile's strict success conditions separate from the shared report that explains
+    a gap, a contradiction or an unavailable check.
+  scope:
+    in:
+    - For Route, distinguish incomplete traces from conflicting values and retain linked event identities
+      and digests on agreement.
+    - For both Route and Supervisor, identify the checks the verifier could perform and limit conclusions
+      to the requested scope and observed boundary.
+    out:
+    - Computing the winning route, comparing prompt fields, authenticating the producer or granting admission.
+  bdd_scenarios:
+  - id: SPECLINK-REPORT-001
+    scenario: Inspect a successful Route comparison
+    steps:
+    - Given a synthetic Route trace that agrees with the pinned output_agreement request
+    - When a reviewer inspects the successful report
+    - Then the reviewer can trace each attempt, decision and return to its event ID and digest
+    - And the report retains provider_reported and admission not_evaluated
+  - id: SPECLINK-REPORT-002
+    scenario: Distinguish a missing attempt from a conflicting one
+    steps:
+    - Given a complete synthetic Route trace with a pinned invocation order
+    - When the first attempt is removed
+    - Then the verifier reports missing evidence for that attempt and withholds success
+    - When the original trace instead names the wrong component for that attempt
+    - Then the verifier reports an inconsistency and withholds success
+  - id: SPECLINK-REPORT-003
+    scenario: Require a source check outside the available resolver
+    steps:
+    - Given a synthetic Supervisor operation with matching prompt fields and a required Python source
+      check
+    - When the verifier can resolve only Swift anchors
+    - Then the report identifies the unsupported Python check and cannot claim consistency
+gate_state: none

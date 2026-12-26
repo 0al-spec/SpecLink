@@ -1,0 +1,52 @@
+id: SPECLINK-SPEC-0001
+title: Resolve a Swift operation from a pinned SpecGraph scenario and FeaturePassport
+kind: spec
+created_at: '2026-12-19T21:18:20Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to: []
+refines:
+- SPECLINK-SPEC-0017
+inputs:
+- docs/proposals/0001-pinned-catalog.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0001.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0001.yaml
+acceptance:
+- Generate a reproducible typed catalog for a unique element and criterion from the selected workspace,
+  spec bytes, passport and Swift mapping.
+- Reject a changed workspace, scenario, revision or binding and reject missing or ambiguous references
+  before using the projection. Reject duplicate JSON members and noncanonical Swift anchor paths.
+- Reject a journal entry or report for another catalog even if the numeric site matches.
+- Index all authored Swift sources in the selected fixture targets and reject an entry whose macro-emitted
+  declaration coordinates differ from the unique source binding.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Bind one Swift operation to the exact reviewed scenario
+  and passport criterion so a reused site number cannot redirect an observation.
+specification:
+  objective: Bind one Swift operation to the exact reviewed scenario and passport criterion so a reused
+    site number cannot redirect an observation.
+  scope:
+    in:
+    - A reproducible catalog, declared dependency ports and test obligations, Swift source coordinates
+      and the catalog digest on entries and reports.
+    - SPECLINK-SPEC-0041 checks the fixture dependencies, xUnit results and test obligations in full and
+      filtered CI runs.
+    out:
+    - Producer authentication and evidence admission.
+  bdd_scenarios:
+  - id: SPECLINK-CATALOG-001
+    scenario: Build one object from a checked local snapshot
+    steps:
+    - Given a reviewed node with one selected scenario and an exact passport locator
+    - When a developer generates the local catalog and marks the object
+    - Then the compiler sees only the requested dependency ports and typed test obligations
+  - id: SPECLINK-CATALOG-002
+    scenario: Detect an obsolete binding
+    steps:
+    - Given an observed operation and a different catalog using the same site number
+    - When the owner reads the evidence for the selected scenario
+    - Then the reader rejects the mismatch without reporting acceptance
+gate_state: none

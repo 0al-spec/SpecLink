@@ -1,0 +1,54 @@
+id: SPECLINK-SPEC-0043
+title: Observe a Swift return under a local criterion
+kind: spec
+created_at: '2026-12-26T03:48:43Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0005
+- SPECLINK-SPEC-0011
+- SPECLINK-SPEC-0014
+refines:
+- SPECLINK-SPEC-0036
+inputs:
+- docs/proposals/0005-decision-use.md
+- docs/proposals/0007-core-mvp.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0043.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0043.yaml
+acceptance:
+- Demonstrate adoption from a clean Swift package using a local passport criterion and one application
+  dependency, with no sibling checkouts, preparation scripts or required SpecGraph service.
+- When a caller requires an external SpecGraph contract and the local criterion has no such binding, host
+  tools identify the missing link and leave the request unsatisfied. Never infer a reviewed scenario from
+  the local criterion.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a Swift client inspect its first return locally
+  and tell which external links are still missing, as described by SPECLINK-USE-007.
+specification:
+  objective: Let a Swift client inspect its first return locally and tell which external links are still
+    missing, as described by SPECLINK-USE-007.
+  scope:
+    in:
+    - One synthetic function, its return value, a local FeaturePassport criterion and a separate host
+      request for a reviewed scenario.
+    out:
+    - The broader client integration in SPECLINK-SPEC-0011 and the pinned installation, dependency graph
+      and repeat builds in SPECLINK-SPEC-0014.
+  bdd_scenarios:
+  - id: SPECLINK-LOCAL-001
+    scenario: Observe the value returned by a local function
+    steps:
+    - Given a clean Swift client with only the runtime product and a local criterion for doubling an integer
+    - When a local test calls the instrumented function with 4 without a SpecGraph service
+    - Then the test observes the returned value 8 under the local criterion
+  - id: SPECLINK-LOCAL-002
+    scenario: Request a reviewed scenario for a local-only criterion
+    steps:
+    - Given a synthetic doubling criterion with a local observation and no external binding
+    - When the host requests verification against a reviewed SpecGraph scenario
+    - Then the host identifies the missing contract link and leaves that request unsatisfied
+    - And the local observation remains available without an inferred scenario
+gate_state: none

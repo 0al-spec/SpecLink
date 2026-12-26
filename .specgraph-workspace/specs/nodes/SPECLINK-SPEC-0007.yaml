@@ -1,0 +1,51 @@
+id: SPECLINK-SPEC-0007
+title: Follow one decision from a local passport to the observed result in a new Swift project
+kind: spec
+created_at: '2026-12-21T10:50:29Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0035
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0007.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0007.yaml
+acceptance:
+- A reviewer can identify the requested claim, rule decision, actual consumer argument and returned value
+  in a local report, including the first disagreement or missing boundary.
+- A developer can install a pinned runtime, bind an operation and its tests to a local passport criterion,
+  and repeat the check offline after dependency resolution.
+- An independent Swift client can demonstrate agreement, a masked handoff error and a missing observation
+  without editing SpecLink or using a SpecGraph service.
+- The report limits conclusions to the observed boundary. It retains provider_reported and admission not_evaluated
+  even when the operation and its tests agree.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a product owner ask whether an application used
+  the decision that its rule reported, and see exactly which part of that question the evidence answers.
+specification:
+  objective: Let a product owner ask whether an application used the decision that its rule reported,
+    and see exactly which part of that question the evidence answers.
+  scope:
+    in:
+    - One declared decision, one consumer and an observable result or explicitly observed refusal in a
+      single operation.
+    - Local verification and an independent Swift package using a local FeaturePassport criterion.
+    out:
+    - Proving causal necessity, authenticating the producer, granting admission or making a release decision.
+    - Hosted collection, product lenses, a public package name and product-specific business rules.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-BOUNDARY
+    scenario: The final value hides a different argument
+    steps:
+    - Given a reviewer chose observed_use for a local criterion before the run
+    - When a consumer receives a substituted argument and nevertheless returns the expected result
+    - Then the reviewer can see the disagreement at the consumer input and the matching return in the
+      same operation
+    - And the claim stops at that return
+gate_state: none

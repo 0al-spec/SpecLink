@@ -1,0 +1,58 @@
+id: SPECLINK-SPEC-0012
+title: Core 3 — Observe the actual Swift argument and return across suspension
+kind: spec
+created_at: '2026-12-21T10:51:44Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0009
+relates_to:
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0011
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0012.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0012.yaml
+acceptance:
+- Capture a distinct decision event, the actual argument after binding and the actual returned value with
+  typed operation-local references. Derive the last two from the call boundaries even when they differ
+  from the decision.
+- Synchronous and asynchronous calls, including an actor-isolated consumer, preserve the original result,
+  thrown error and cancellation behavior with recording on, off or unable to accept an event.
+- Keep interleaved operations and repeated calls distinguishable through suspension. Never join equal
+  values by time, thread or proximity. A reference belonging to a different operation cannot satisfy the
+  link.
+- A failed stage emits no invented later events. A lost required event stays visible as missing evidence
+  without blocking the call or exposing unapproved arguments.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Observe a decision without changing the behavior a developer
+  is trying to explain.
+specification:
+  objective: Observe a decision without changing the behavior a developer is trying to explain.
+  scope:
+    in:
+    - Typed synchronous and asynchronous call boundaries, explicit operation identity, safe projection
+      and local recording.
+    out:
+    - Automatic propagation across processes, server ingestion and capturing all function exits through
+      a macro.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-SUSPEND
+    scenario: Equal choices cross a suspension point
+    steps:
+    - Given two tasks choose the same value and suspend before calling the same actor
+    - When they resume in reverse order
+    - Then each input and return links only to the originating operation
+    - And both results equal the run with recording disabled
+  - id: SPECLINK-MVP-CANCEL
+    scenario: Cancellation reaches the caller
+    steps:
+    - Given a consumer propagates a cancellation error after receiving its argument
+    - When recording is enabled
+    - Then the caller receives the same error as without recording
+    - And no successful return event is produced
+gate_state: none

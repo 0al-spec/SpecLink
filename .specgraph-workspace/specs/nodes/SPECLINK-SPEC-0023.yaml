@@ -1,0 +1,47 @@
+id: SPECLINK-SPEC-0023
+title: Runtime and API · deferred
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0012
+- SPECLINK-SPEC-0014
+refines:
+- SPECLINK-SPEC-0018
+inputs:
+- docs/roadmap.md
+- docs/reviews/0007-core-mvp/prompt-release.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0023.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0023.yaml
+acceptance:
+- EO-05 — Disabled recording makes zero projections and preserves result, throws, actor isolation and
+  ordering for sync and async calls.
+- EO-06 — Preserve typed stage links through Dispatch serialization. Require another client example before
+  generalizing it.
+- EO-09 — Check construction and decoding of incompatible selection fields while preserving valid public
+  values.
+- EO-14 — Compare argument validation, output, side effects and exit codes, including missing evidence,
+  before extracting CLI commands.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Revisit these four candidates only when a concrete client
+  or maintenance problem justifies the change.
+specification:
+  objective: Revisit these four candidates only when a concrete client or maintenance problem justifies
+    the change.
+  scope:
+    in:
+    - Disabled recording, typed links, public values and command dispatch.
+    out:
+    - A commitment to replace every boundary representation.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0023
+    scenario: Retain a disabled recorder
+    steps:
+    - Given a throwing client with recording disabled
+    - When the operation runs through the adapter
+    - Then no projection executes and the same error reaches the caller
+gate_state: none

@@ -1,4 +1,4 @@
-"""Build a separate, noncanonical SpecGraph product workspace for SpecSpace."""
+"""Preview SpecLink's canonical nodes or the historical drafts in a separate SpecSpace workspace."""
 
 import argparse
 import json
@@ -15,7 +15,7 @@ WORKSPACE = REPO / ".specgraph-workspace"
 CORE = "SPECLINK-SPEC-0007"
 
 
-def read_graph():
+def read_drafts():
     from product_workspace_candidate_check import check_candidate
     from spec_yaml import load_yaml_text
 
@@ -49,6 +49,30 @@ def read_graph():
         spec["objective"] = " ".join([node["title"] + ".", spec.get("objective", "")]).strip()
         node["title"] = label
     return layout["root"], nodes, sources
+
+
+def read_canonical(workspace):
+    from spec_yaml import load_yaml_text
+    from traceability.criterion_inputs import read_regular
+
+    nodes, sources, originals = {}, {}, {}
+    for path in sorted((workspace / "specs/nodes").glob("*.yaml")):
+        if path.resolve(strict=True) != path:
+            raise ValueError(f"Expected a regular canonical source at {path}")
+        raw = read_regular(path)
+        node = load_yaml_text(raw.decode("utf-8"))
+        key = path.stem
+        if node.get("id") != key or node.get("kind") != "spec" or "draft_status" in node:
+            raise ValueError(f"Expected a canonical SpecLink node at {path.name}")
+        nodes[key] = node
+        sources[key] = dict(
+            path=path.relative_to(workspace).as_posix(), spec_id=key, sha256=sha256(raw).hexdigest()
+        )
+        originals[key] = raw
+    roots = [key for key, node in nodes.items() if not node.get("refines")]
+    if len(roots) != 1:
+        raise ValueError("Expected one canonical roadmap root in specs/nodes")
+    return roots[0], nodes, sources, originals
 
 
 def check_graph(root, nodes):
@@ -109,13 +133,17 @@ def annotate_review(nodes, sources, sg):
     return review
 
 
-def build(sg, preview):
+def build(sg, preview, *, draft=False):
     from spec_node_scenarios import encode_sidecar, native_scenario_sidecar
     from spec_yaml import dump_canonical_yaml
 
-    root, nodes, sources = read_graph()
+    if draft:
+        root, nodes, sources = read_drafts()
+    else:
+        root, nodes, sources, originals = read_canonical(WORKSPACE)
     check_graph(root, nodes)
-    review = annotate_review(nodes, sources, sg)
+    if draft:
+        review = annotate_review(nodes, sources, sg)
     directory = preview / "specs/nodes"
     directory.mkdir(parents=True)
     for source in ("specgraph.project.yaml", ".specgraph/root_intent.md", ".specgraph/spec-id-policy.json"):
@@ -125,7 +153,7 @@ def build(sg, preview):
     scenarios = set()
     for key, node in nodes.items():
         path = directory / f"{key}.yaml"
-        raw = dump_canonical_yaml(node).encode("utf-8")
+        raw = dump_canonical_yaml(node).encode("utf-8") if draft else originals[key]
         sidecar = native_scenario_sidecar(raw, source_redacted=False)
         if not sidecar or sidecar["scenario_projection"]["state"] != "present":
             raise ValueError(f"Missing or invalid native scenarios for {key}")
@@ -156,8 +184,7 @@ def build(sg, preview):
     advice = run("product_workspace_next_moves.py", "--workspace-root", str(preview), "--target-spec", root)
     if set(advice["scope"]["selected_spec_ids"]) != set(nodes):
         raise ValueError("SpecGraph did not select the full roadmap")
-    # The viewer otherwise falls back to examples for these panels. Drafts
-    # do not imply historical executions or registered proposal traces.
+    # Prevent the viewer from substituting example activity and traces.
     run("supervisor.py", "--build-spec-activity-feed")
     run("supervisor.py", "--build-proposal-spec-trace-index")
     run(
@@ -168,7 +195,7 @@ def build(sg, preview):
         "--target-spec-ids",
         root,
         "--operator-intent",
-        "Inspect the SpecLink roadmap draft only.",
+        "Inspect the SpecLink roadmap draft only." if draft else "Inspect the SpecLink roadmap.",
     )
     delta = json.loads((preview / "runs/implementation_delta_snapshot.json").read_text())
     if delta["validation_findings"] or set(delta["target"]["resolved_target_spec_ids"]) != set(nodes):
@@ -176,20 +203,24 @@ def build(sg, preview):
     run("supervisor.py", "--build-implementation-work-index")
     summary = dict(
         root=root,
-        canonical=False,
+        canonical=not draft,
         nodes=len(nodes),
         scenarios=len(scenarios),
         criteria=sum(len(n["acceptance"]) for n in nodes.values()),
-        core_review=review["inventory_counts"],
-        admission=review["admission"],
+        admission="not_evaluated",
     )
-    manifest = dict(summary, sources=sources, review=review)
+    if draft:
+        summary["core_review"] = review["inventory_counts"]
+    manifest = dict(summary, sources=sources)
+    if draft:
+        manifest["review"] = review
     (preview / "roadmap.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return summary
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--draft", action="store_true", help="Project the historical drafts and Core review")
     parser.add_argument("specgraph", type=Path, help="Trusted SpecGraph checkout")
     parser.add_argument("destination", type=Path, help="New preview directory outside the project workspace")
     args = parser.parse_args()
@@ -201,7 +232,7 @@ def main():
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as scratch:
         preview = Path(scratch) / "workspace"
-        summary = build(sg, preview)
+        summary = build(sg, preview, draft=args.draft)
         preview.rename(target)
     print(json.dumps(summary, indent=2))
 

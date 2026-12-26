@@ -1,0 +1,63 @@
+id: SPECLINK-SPEC-0015
+title: Core 6 — Reproduce the decision check in a third domain with a frozen SDK
+kind: spec
+created_at: '2026-12-21T10:52:01Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0013
+- SPECLINK-SPEC-0014
+relates_to:
+- SPECLINK-SPEC-0005
+refines:
+- SPECLINK-SPEC-0007
+inputs:
+- docs/proposals/0007-core-mvp.md
+- docs/reviews/0007-core-mvp/inventory.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0015.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0015.yaml
+acceptance:
+- Start with a pinned SDK and host tools and a separately owned Swift package using a local criterion
+  outside Route and Supervisor. Only client code, declarations and a client-supplied comparison may change.
+  Neither the shared verifier nor its built-in profiles may be patched.
+- Capture and verify the same operation shape under three independent requests. A correct handoff is consistent.
+  A wrong argument hidden by a correct result is inconsistent at the input. A missing input alone gives
+  missing_evidence even when the result matches.
+- Run bound and filtered tests. Keep the test findings, observed behavior and admission distinct. Compare
+  the uninstrumented return with the observed return and confirm no server or trace is required.
+- A second operator can replay the retained inputs offline after dependency resolution and obtain the
+  same findings. Record package, tools, passport, plan, artifact and test identities, operation references
+  and the exact observation boundary.
+- Recheck Route and the isolated Supervisor with the same shared verifier. A client-specific branch in
+  core or a manual edit of a generated report fails the trial.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Demonstrate reuse by a developer who can change only
+  their own project and can explain one concrete discrepancy to a product owner.
+specification:
+  objective: Demonstrate reuse by a developer who can change only their own project and can explain one
+    concrete discrepancy to a product owner.
+  scope:
+    in:
+    - A separate Swift client with a different domain, local FeaturePassport, client-owned rules and repeatable
+      controls.
+    out:
+    - Editing an active product, production traffic, a shared server, telemetry export and automatic adoption
+      of the result.
+  bdd_scenarios:
+  - id: SPECLINK-MVP-CLIENT
+    scenario: A dispatch label hides the wrong service passed to its renderer
+    steps:
+    - Given an independent client chose express delivery for a synthetic order
+    - When the renderer is called with standard delivery but prints express on the label
+    - Then the local report identifies the consumer input mismatch and the correct printed service
+    - And it makes no claim about shipment or delivery
+  - id: SPECLINK-MVP-REPLAY
+    scenario: A missing handoff is still visible after replay
+    steps:
+    - Given a retained operation with the right label and no observation of the renderer argument
+    - When another developer repeats the observed_use check with the same pinned inputs
+    - Then both reports identify the missing input
+    - And neither report upgrades the claim to verified use
+gate_state: none

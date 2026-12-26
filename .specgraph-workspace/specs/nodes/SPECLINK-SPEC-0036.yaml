@@ -1,0 +1,40 @@
+id: SPECLINK-SPEC-0036
+title: Develop in Swift
+kind: spec
+created_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0007
+refines:
+- SPECLINK-SPEC-0016
+inputs:
+- docs/roadmap.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0036.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0036.yaml
+acceptance:
+- A typed declaration identifies the implementation and the test identifies its own obligation.
+- An application can distinguish a legitimate absence from insufficient evidence without reimplementing
+  the verifier.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let Swift authors express domain behavior while the
+  library preserves binding and reporting semantics.
+specification:
+  objective: Let Swift authors express domain behavior while the library preserves binding and reporting
+    semantics.
+  scope:
+    in:
+    - Public API behavior, internal responsibility and generated bindings.
+    out:
+    - Imposing one syntax on every implementation or serializer.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0036
+    scenario: Preserve a client decision
+    steps:
+    - Given an application handling an unavailable route
+    - When the implementation is refactored or instrumented
+    - Then its result agrees with the baseline and the verifier retains any gap
+gate_state: none

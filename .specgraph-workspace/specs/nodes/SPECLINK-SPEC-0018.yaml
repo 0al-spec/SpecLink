@@ -1,0 +1,42 @@
+id: SPECLINK-SPEC-0018
+title: Elegant Objects · 14 findings
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0008
+- SPECLINK-SPEC-0011
+refines:
+- SPECLINK-SPEC-0036
+inputs:
+- docs/roadmap.md
+- docs/reviews/0007-core-mvp/prompt-release.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0018.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0018.yaml
+acceptance:
+- Give each EO review item one identifiable criterion and an explicit control before changing the implementation.
+- Compare findings, order, redaction, output bytes and exit codes for the same inputs. Review intentional
+  differences separately.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Move behavior to the object that can distinguish absence,
+  refusal, uncertainty and contradiction. Preserve observable behavior across each change.
+specification:
+  objective: Move behavior to the object that can distinguish absence, refusal, uncertainty and contradiction.
+    Preserve observable behavior across each change.
+  scope:
+    in:
+    - The fourteen review items EO-01 through EO-14 and bounded replay comparisons.
+    out:
+    - A blanket ban on Optional or enum and automatic public API changes.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0018
+    scenario: Review one refactoring
+    steps:
+    - Given a recorded baseline and its negative controls
+    - When the implementation changes
+    - Then a reviewer can compare both runs and identify a changed diagnostic
+gate_state: none

@@ -1,0 +1,44 @@
+id: SPECLINK-SPEC-0034
+title: Swift SDK · release readiness
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0014
+- SPECLINK-SPEC-0015
+relates_to:
+- SPECLINK-SPEC-0033
+refines:
+- SPECLINK-SPEC-0040
+inputs:
+- docs/roadmap.md
+- docs/proposals/0007-core-mvp.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0034.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0034.yaml
+acceptance:
+- A second operator can install a pinned kit and reproduce the retained trial with documented dependencies
+  and platform limits.
+- Record unresolved license, provenance and authorization decisions separately from technical readiness.
+  A successful build alone cannot authorize publication.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Evaluate distribution of the runtime and developer tools
+  to an independent Swift project. SwiftProof and SwiftSpec remain candidate names.
+specification:
+  objective: Evaluate distribution of the runtime and developer tools to an independent Swift project.
+    SwiftProof and SwiftSpec remain candidate names.
+  scope:
+    in:
+    - Versioned package installation, offline replay, supported platforms, licensing and release authorization.
+    out:
+    - Selecting a final brand, pushing a release or assuming all platforms are supported.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0034
+    scenario: Review release readiness
+    steps:
+    - Given a locally working SDK and no release approval
+    - When a reviewer inspects distribution readiness
+    - Then the technical trial remains visible and publication stays undecided
+gate_state: none

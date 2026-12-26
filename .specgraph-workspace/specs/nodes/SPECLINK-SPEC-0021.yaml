@@ -1,0 +1,44 @@
+id: SPECLINK-SPEC-0021
+title: Supervisor · refusal and gaps
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0004
+- SPECLINK-SPEC-0010
+refines:
+- SPECLINK-SPEC-0037
+inputs:
+- docs/roadmap.md
+- docs/reviews/0007-core-mvp/prompt-release.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0021.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0021.yaml
+acceptance:
+- EO-07 — Verify changed state, exit, publication and retained stdout independently. Missing stdout differs
+  from an empty file.
+- EO-08 — A clean stale refusal survives in Supervisor. A competing gap or contradiction retains its own
+  reason and prevents a clean stale verdict.
+- EO-13 — Use a synthetic private marker to check report and strict error output separately. Record any
+  exposure before changing the disclosure contract.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Separate a reported refusal from a verified state change
+  and keep partial diagnostics visible.
+specification:
+  objective: Separate a reported refusal from a verified state change and keep partial diagnostics visible.
+  scope:
+    in:
+    - Prompt publication, terminal state and safe diagnostics.
+    out:
+    - Extending the Supervisor refusal protocol to Route.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0021
+    scenario: A publication lacks its terminal record
+    steps:
+    - Given the emitted prompt names a different task
+    - When the terminal observation disappears
+    - Then retain both the wrong task and the evidence gap
+gate_state: none

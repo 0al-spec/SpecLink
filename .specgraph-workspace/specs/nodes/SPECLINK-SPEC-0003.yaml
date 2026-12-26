@@ -1,0 +1,68 @@
+id: SPECLINK-SPEC-0003
+title: Check whether a reported final route agrees with the decision and ordered attempts
+kind: spec
+created_at: '2026-12-20T10:05:05Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0002
+relates_to: []
+refines:
+- SPECLINK-SPEC-0005
+inputs:
+- docs/proposals/0003-selection-use.md
+- docs/proposals/0002-observed-decision.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0003.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0003.yaml
+acceptance:
+- Match the plan to the final element's declared invokes and evaluates edges. Exclude test elements from
+  runtime roles.
+- Check every attempt, one decision and one final event against the independent plan, operation, delivery,
+  passport binding, source anchors and scenario.
+- Reconstruct the candidate order and require a matched first_available decision and the exact first available
+  reference, component and element in the application result.
+- When all attempts report no_path, require no_match, no_route and a final no_path with no selected identity.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Use the decision import contract in SPECLINK-SPEC-0002
+  to compare the reported Route result with the first available candidate reconstructed from all planned
+  attempts.
+specification:
+  objective: Use the decision import contract in SPECLINK-SPEC-0002 to compare the reported Route result
+    with the first available candidate reconstructed from all planned attempts.
+  scope:
+    in:
+    - One ordered Route plan, declared runtime roles, a reported decision and a final choice or explicit
+      no-path result.
+    - The Route check covers output_agreement only. In SPECLINK-SELECTION-004 it detects the missing final
+      event, which SPECLINK-SPEC-0042 classifies as missing evidence.
+    out:
+    - Checking observed_use, which requires a separate observation of the consumer input linked to the
+      decision and the result, or proving a later effect.
+  bdd_scenarios:
+  - id: SPECLINK-SELECTION-001
+    scenario: Two available candidates after a closed route
+    steps:
+    - Given three planned attempts with the first unavailable
+    - When the rule reports first_available and the application returns the second candidate
+    - Then the verification succeeds even if the observation files arrive out of order
+  - id: SPECLINK-SELECTION-002
+    scenario: A plausible but incorrect final choice
+    steps:
+    - Given the second and third candidates are available
+    - When the application returns the third candidate or a nonexistent candidate
+    - Then the verification rejects the final reference
+  - id: SPECLINK-SELECTION-003
+    scenario: No route exists
+    steps:
+    - Given every planned attempt reported no_path
+    - When the application reports no_path after the rule reports no_match
+    - Then the verification requires all selected identity fields to be absent
+  - id: SPECLINK-SELECTION-004
+    scenario: The application never reports its result
+    steps:
+    - Given a decision and its complete attempt history
+    - When the final event is missing
+    - Then the verifier identifies the missing evidence without claiming use
+gate_state: none

@@ -1,0 +1,40 @@
+id: SPECLINK-SPEC-0032
+title: SIB · structural signals
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T04:07:46Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0001
+refines:
+- SPECLINK-SPEC-0039
+inputs:
+- docs/roadmap.md
+- docs/proposals/0007-core-mvp.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0032.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0032.yaml
+acceptance:
+- Associate SIB findings with the selected source scope and revision. Identify incompatible snapshots.
+- Show an uncollected metric as unavailable rather than zero. No structural result changes the runtime
+  verdict.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Test a structural view independently of runtime capture
+  using the scope proposed in RFC 0244.
+specification:
+  objective: Test a structural view independently of runtime capture using the scope proposed in RFC 0244.
+  scope:
+    in:
+    - A pinned metrics snapshot, source symbols and collection coverage.
+    out:
+    - Treating implementation structure as proof of executed behavior.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0032
+    scenario: Inspect a stale metric
+    steps:
+    - Given a build with a newer source revision
+    - When a reviewer selects metrics from the preceding revision
+    - Then mark the scope mismatch and leave the runtime finding unchanged
+gate_state: none

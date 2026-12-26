@@ -20,11 +20,15 @@ public struct RouteSelector: Sendable {
 
 ## Карта SpecLink в SpecSpace
 
-[Общий roadmap](.specgraph-workspace/docs/roadmap.md) объединяет Core MVP, эксперименты с решениями, Elegant Objects, макросы и продуктовые интеграции. Корень графа — `SPECLINK-SPEC-0016`. [Команда сборки](.specgraph-workspace/docs/roadmap.md#local-preview) создаёт отдельную копию для просмотра и сохраняет исходные черновики. Дроби в заголовках Core отражают результаты исторической проверки.
+[Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
+
+**Первый шаг — M1.** На [карте](.specgraph-workspace/docs/roadmap.md) пройдите по ветви 0016 → 0036 → 0024 → 0025. Для одного критерия Route сравните `@Implements`, `@SpecScope` и `@SpecObject` в отдельных сборках. Проверьте, что останется после фильтрации теста и как обработается чужой каталог с тем же числовым идентификатором. Статус `specified` фиксирует требования. Результаты нужно сверять с конкретным запуском, а допуск свидетельств требует отдельного решения.
+
+[Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).
 
 ## Проверка Core MVP
 
-[Сверка по критериям](.specgraph-workspace/docs/reviews/0007-core-mvp/review.md) связывает 38 требований в девяти черновиках с наблюдениями и ограничениями. Два вопроса остались открытыми. Как трактовать устаревание состояния при выборе маршрута? Сможет ли другой человек повторить проверку той же записи без доступа к проекту? Черновики ожидают отдельного решения о принятии.
+[Сверка по критериям](.specgraph-workspace/docs/reviews/0007-core-mvp/review.md) связывает 38 требований в девяти черновиках на ревизии `1c8a745f` с наблюдениями и ограничениями. Дроби в заголовках Core показывают, сколько критериев удалось проверить на той ревизии. Два вопроса остались открытыми. Как трактовать устаревание состояния при выборе маршрута? Сможет ли другой человек повторить проверку той же записи без доступа к проекту?
 
 Для поиска по адресу нужен полный Git-клон с указанной в отчёте ревизией. Задайте `sg` равным пути к доверенной копии SpecGraph с её Python-окружением.
 
@@ -126,7 +130,7 @@ example=Examples/Route
 
 Для своего прогона возьмите `operationID`, `artifactDigest` и `ruleID` из плана запуска и сведений о сборке независимо от проверяемых событий. После запроса перечислите файлы наблюдений одной операции. Читатель заново строит каталог и требует ровно одно решение для выбранной точки. `matched_untrusted` означает, что данные согласуются с паспортом. Для проверки, что выбран **первый** доступный путь, понадобится ещё порядок кандидатов и результат проверки каждого из них.
 
-[Предложение 0002](.specgraph-workspace/docs/proposals/0002-observed-decision.md) и [сценарии проверки](.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0002.yaml) пока находятся в черновиках.
+[Предложение 0002](.specgraph-workspace/docs/proposals/0002-observed-decision.md) описывает замысел проверки. [Узел 0002](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0002.yaml) задаёт её критерии и сценарии.
 
 ## Какой маршрут использовало приложение
 
@@ -152,7 +156,7 @@ example=Examples/Route
 
 При отказе отчёт в stdout отсутствует, причина выводится в stderr. Команда `--decision` остаётся доступной для чтения отдельного решения. Статус `consistent` означает согласие предъявленных наблюдений вплоть до результата приложения. Для доказательства последующего изменения состояния или подлинности наблюдений нужны отдельные свидетельства.
 
-[Предложение 0003](.specgraph-workspace/docs/proposals/0003-selection-use.md) · [сценарии проверки](.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0003.yaml) · [контракт проверки](SpecLink-API.md#проверка-применения-решения).
+[Предложение 0003](.specgraph-workspace/docs/proposals/0003-selection-use.md) · [сценарии проверки](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0003.yaml) · [контракт проверки](SpecLink-API.md#проверка-применения-решения).
 
 ## Что получил потребитель
 
@@ -205,7 +209,7 @@ example=Examples/Route
 
 ## Как связать решение с результатом в своём проекте
 
-[Пример Lane](Examples/Lane/README.md) использует локальный критерий FeaturePassport. Команды `spec-catalog generate-local` и `verify-local` связывают его с конкретными Swift-ролями и модулем тестов. Скрипт `Tools/run-client-tests.sh` собирает отчёт из нового запуска и сверяет исходники до и после тестов. [Условия Core 4](.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0013.yaml) остаются черновиком для ревью.
+[Пример Lane](Examples/Lane/README.md) использует локальный критерий FeaturePassport. Команды `spec-catalog generate-local` и `verify-local` связывают его с конкретными Swift-ролями и модулем тестов. Скрипт `Tools/run-client-tests.sh` собирает отчёт из нового запуска и сверяет исходники до и после тестов. [Узел Core 4](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0013.yaml) задаёт требования к таким привязкам.
 
 [Предложение 0005](.specgraph-workspace/docs/proposals/0005-decision-use.md) объединяет два примера через FeaturePassport. Оно разделяет два вопроса. Совпадает ли результат с решением? Видели ли мы, какое значение получил потребитель? Для второго ответа нужен отдельный факт на входе в прикладной код.
 
@@ -223,4 +227,4 @@ example=Examples/Route
 
 Отпечаток каталога связывает числовой код с точными байтами снимка. Смена привязки, сценария, ревизии или workspace выявляется при сверке. Это локальная проверка согласованности. Подлинность производителя, наличие кода в опубликованной сборке и достижение бизнес-результата требуют отдельных свидетельств. Проверка локального клиента поддерживает один модуль реализации и один модуль Swift Testing. У исходного примера Route отдельный профиль.
 
-[Предложение](.specgraph-workspace/docs/proposals/0001-pinned-catalog.md) и [черновик SPECLINK-SPEC-0001](.specgraph-workspace/docs/drafts/SPECLINK-SPEC-0001.yaml) открыты для обсуждения. [Проект API](SpecLink-API.md) описывает исполнение, протоколы и дальнейшие эксперименты, включая WASI. См. также [лицензии зависимостей](THIRD-PARTY-NOTICES.md).
+Требования к каталогу собраны в [узле 0001](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0001.yaml), а к проверке тестов Route — в [узле 0041](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0041.yaml). [Исходное предложение](.specgraph-workspace/docs/proposals/0001-pinned-catalog.md) объясняет выбор модели. [Проект API](SpecLink-API.md) описывает исполнение, протоколы и дальнейшие эксперименты, включая WASI. См. также [лицензии зависимостей](THIRD-PARTY-NOTICES.md).

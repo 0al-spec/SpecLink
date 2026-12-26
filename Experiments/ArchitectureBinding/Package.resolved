@@ -1,0 +1,50 @@
+{
+  "originHash" : "3d60f969445821fe3a7fa51fc7b05b93dd2e4fa1960f715322fd9d747a21e6b0",
+  "pins" : [
+    {
+      "identity" : "hypercode",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/0al-spec/Hypercode.git",
+      "state" : {
+        "revision" : "7d23efdc9976226a21e1fc301730940d62097607"
+      }
+    },
+    {
+      "identity" : "specificationcore",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SpecificationCore",
+      "state" : {
+        "revision" : "f3ed68ce29db42de54a4ae905a304b61bdc50ce7",
+        "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "298eca20ac3bff311aea140d21ee221f1cc04460",
+        "version" : "1.8.1"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto",
+      "state" : {
+        "revision" : "95ba0316a9b733e92bb6b071255ff46263bbe7dc",
+        "version" : "3.15.1"
+      }
+    },
+    {
+      "identity" : "swift-syntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-syntax",
+      "state" : {
+        "revision" : "2bc86522d115234d1f588efe2bcb4ce4be8f8b82",
+        "version" : "510.0.3"
+      }
+    }
+  ],
+  "version" : 3
+}

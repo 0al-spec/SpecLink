@@ -1,0 +1,15 @@
+{
+  "selector": "DepthRegion > PlaneGate",
+  "hc": {
+    "path": "map.hc",
+    "sha256": "sha256:7863df5abc5cd7012c70b8efff6fecc50bbfe84cbe56eb7e1d4184cb76af2cb0"
+  },
+  "hcs": {
+    "path": "map.hcs",
+    "sha256": "sha256:1d2e8eaf2e415fdd123584f732e3876991c10a2c80ddc86785b93fd592f470e0"
+  },
+  "swift": {
+    "path": "Gate.swift",
+    "sha256": "sha256:6e6377a0304c1e3e7cd9dec45296c249582f40be4505aae9596889eb2a0bd894"
+  }
+}

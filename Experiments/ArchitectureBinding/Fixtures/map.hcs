@@ -1,0 +1,6 @@
+PlaneGate:
+  source: "Gate.swift"
+  symbol: "let residual"
+Residual:
+  source: "Gate.swift"
+  symbol: "let residual"

@@ -1,0 +1,109 @@
+id: SPECLINK-SPEC-0044
+title: M5 · Bind a Hypercode node to a Swift declaration
+kind: spec
+created_at: '2026-12-26T15:51:34Z'
+updated_at: '2026-12-26T15:55:46Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0025
+- SPECLINK-SPEC-0030
+- SPECLINK-SPEC-0032
+refines:
+- SPECLINK-SPEC-0029
+inputs:
+- docs/proposals/0008-architecture-and-measurements.md
+acceptance:
+- Resolve a unique name and a direct-child selector for the same node in one pinned Hypercode
+  map. Both identify the same element and Swift declaration without a separate stage_id.
+- With two matching names, report ambiguity even if both point to the same code. Resolve a unique
+  qualified selector and an existing explicit ID selector independently. Report an absent node as
+  missing. Reject duplicate explicit IDs as invalid Hypercode (HC3001) before resolving names.
+- Read the selected element's effective source and symbol. Locate one matching Swift declaration in
+  that file, ignoring comments and string literals. Distinguish zero matches from multiple declarations.
+- Change the HC, HCS and Swift bytes separately while keeping the expected SHA-256 digests fixed.
+  Each mismatch invalidates the binding as stale even if the old name and declaration still match.
+- Report the static address, selected element, source declaration location, input digests, resolution
+  context and Hypercode library version on success.
+  No result establishes execution, a measurement, satisfaction of a criterion or evidence admission.
+- Verify a qualified HCS rule overrides both source and symbol. Withhold the link if either effective
+  value is missing or the effective source differs from the pinned file. Never fall back to a weaker
+  rule, another file or a search by node name.
+- Run the local MarkerMap trial with SHA-256 pins over actual input bytes including untracked files.
+  PlaneGate and DepthRegion > PlaneGate must identify one element. PlaneGate > Residual must identify
+  a different element at the same Swift declaration. Keep actual paths and pins private.
+specification:
+  objective: Let a reviewer follow a MarkerMap architecture address to one Swift declaration within
+    a particular snapshot and see why a proposed link cannot be resolved.
+  scope:
+    in:
+    - A host check over the resolved Hypercode tree for one HC and HCS pair and a Swift source file.
+    - Name, direct-child and explicit ID selectors and a local Swift let declaration.
+    out:
+    - Cross-revision identity, reverse lookup from code to a unique node and general Swift name resolution.
+    - Runtime instrumentation, application data collection, policy decisions and canonical promotion.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0044
+    scenario: Follow two addresses to one declaration
+    steps:
+    - Given a pinned synthetic DepthRegion with one PlaneGate whose effective symbol is let residual
+    - When the host resolves PlaneGate and DepthRegion > PlaneGate independently
+    - Then both addresses identify the same element and the same local declaration in the selected file
+  - id: SPECLINK-MAP-0044-SELECTOR
+    scenario: Narrow a repeated name without choosing the first occurrence
+    steps:
+    - Given two parents each have a PlaneGate pointing to the same declaration
+    - And only the child of DepthRegion has the explicit Hypercode ID gate
+    - When the reviewer requests PlaneGate alone
+    - Then the host reports an ambiguous node
+    - And DepthRegion > PlaneGate and "#gate" each select the intended child while Absent selects none
+  - id: SPECLINK-MAP-0044-SOURCE
+    scenario: Count declarations in the selected Swift file
+    steps:
+    - Given a unique element targets let residual and the file mentions it only in a comment and a string
+    - When the host checks this file and a separately pinned variant with two matching local declarations
+    - Then the first check reports a missing declaration and the second reports ambiguity
+    - And neither check yields a binding
+  - id: SPECLINK-MAP-0044-STALE
+    scenario: Keep the address while changing the snapshot
+    steps:
+    - Given a valid binding with pinned HC, HCS and Swift digests
+    - When a reviewer adds whitespace to each input in separate trials without replacing its pin
+    - Then each trial reports stale input and withholds the binding
+  - id: SPECLINK-MAP-0044-STATIC
+    scenario: Inspect a declaration without calling it
+    steps:
+    - Given the host has a matching snapshot and no runtime events
+    - When a reviewer inspects the successful binding
+    - Then the report locates the declaration and identifies the element, address and input digests
+    - And the report includes the resolution context and Hypercode library version
+    - And the reviewer has no execution or quality verdict and admission remains not_evaluated
+  - id: SPECLINK-MAP-0044-DUPLICATE
+    scenario: Reject an invalid map before address resolution
+    steps:
+    - Given two elements declare the same explicit Hypercode ID
+    - When the host validates the map
+    - Then HC3001 prevents a binding even for a unique name
+  - id: SPECLINK-MAP-0044-OVERRIDE
+    scenario: Follow both winning properties of a qualified rule
+    steps:
+    - Given PlaneGate selects Old.swift and let old
+    - And DepthRegion > PlaneGate overrides both values with Gate.swift and let residual
+    - When the host resolves PlaneGate against pinned Gate.swift containing both declarations
+    - Then only let residual in Gate.swift is selected
+  - id: SPECLINK-MAP-0044-INCOMPLETE
+    scenario: Refuse missing properties and a different source file
+    steps:
+    - Given pinned Gate.swift declares let residual
+    - When separately pinned maps omit source, omit symbol or override Gate.swift with Other.swift
+    - Then the host identifies the missing property or source mismatch in each case
+    - And no trial yields a binding through a fallback
+  - id: SPECLINK-MAP-0044-MARKERMAP
+    scenario: Distinguish two real MarkerMap elements sharing a declaration
+    steps:
+    - Given the local MarkerMap HC, HCS and Swift files are pinned from disk including untracked inputs
+    - When the host resolves PlaneGate, DepthRegion > PlaneGate and PlaneGate > Residual
+    - Then the first two identify one element and the third identifies its distinct child
+    - And all three locate the same let residual declaration
+    - And public results omit private paths and actual input digests

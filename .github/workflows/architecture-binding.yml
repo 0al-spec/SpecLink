@@ -1,0 +1,21 @@
+name: Architecture binding
+on:
+  pull_request:
+    paths:
+      - 'Experiments/ArchitectureBinding/**'
+      - 'Sources/CatalogModel/**'
+      - '.github/workflows/architecture-binding.yml'
+permissions:
+  contents: read
+jobs:
+  static-binding:
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify static bindings with the locked dependencies
+        working-directory: Experiments/ArchitectureBinding
+        run: swift test --disable-automatic-resolution

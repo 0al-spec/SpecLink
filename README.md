@@ -22,7 +22,7 @@ public struct RouteSelector: Sendable {
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
 
-**Первый шаг — M1.** На [карте](.specgraph-workspace/docs/roadmap.md) пройдите по ветви 0016 → 0036 → 0024 → 0025. Для одного критерия Route сравните `@Implements`, `@SpecScope` и `@SpecObject` в отдельных сборках. Проверьте, что останется после фильтрации теста и как обработается чужой каталог с тем же числовым идентификатором. Статус `specified` фиксирует требования. Результаты нужно сверять с конкретным запуском, а допуск свидетельств требует отдельного решения.
+**Первый шаг — M1.** На [карте](.specgraph-workspace/docs/roadmap.md) пройдите по ветви 0016 → 0036 → 0024 → 0025. В [примере M1](Examples/MacroTrial/README.md) для одного критерия Route сравните `@Implements`, `@SpecScope` и `@SpecObject` в отдельных сборках. Проверьте, что останется после фильтрации теста и как обработается чужой каталог с тем же числовым идентификатором. Статус `specified` фиксирует требования. Результаты нужно сверять с конкретным запуском, а допуск свидетельств требует отдельного решения.
 
 [Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).
 

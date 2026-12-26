@@ -1,0 +1,48 @@
+id: SPECLINK-SPEC-0041
+title: Check test obligations in the Route fixture
+kind: spec
+created_at: '2026-12-26T03:48:13Z'
+updated_at: '2026-12-26T03:48:13Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to: []
+refines:
+- SPECLINK-SPEC-0001
+inputs:
+- docs/proposals/0001-pinned-catalog.md
+acceptance:
+- Keep missing test bindings and filtered tests visible independently of observation matching and admission.
+- Verify the prepared dependency recipe and installed source trees, reject malformed xUnit documents,
+  and check the fixture's expected full and filtered results in CI.
+specification:
+  objective: Let CI distinguish a filtered test from an unbound obligation even when the same operation
+    matches the passport in both runs.
+  scope:
+    in:
+    - The synthetic Route fixture, prepared dependencies, local xUnit results and expected findings for
+      full and filtered runs.
+    out:
+    - Catalog generation, fixed expectations for arbitrary test filters and evidence admission.
+  bdd_scenarios:
+  - id: SPECLINK-FIXTURE-001
+    scenario: Compare the full run with one selected test
+    steps:
+    - Given a synthetic Route fixture with two bound obligations and an unbound state check
+    - When CI runs the full suite and then only picksFirstAvailable
+    - Then both bound obligations pass in the full run and only picksFirstAvailable passes in the filtered
+      run
+    - And the no-path obligation changes to no_result while the state check remains missing_binding in
+      both runs
+  - id: SPECLINK-FIXTURE-002
+    scenario: Detect an extra test in the filtered run
+    steps:
+    - Given a synthetic filtered run that requires only picksFirstAvailable
+    - When the xUnit document records both bound tests as passing
+    - Then CI rejects the filtered run even if the operation matches the passport
+  - id: SPECLINK-FIXTURE-003
+    scenario: Reject a truncated test document
+    steps:
+    - Given a synthetic Route run with a matching local observation
+    - When the xUnit document ends before the test suite closes
+    - Then the reader rejects the document before using its test outcomes

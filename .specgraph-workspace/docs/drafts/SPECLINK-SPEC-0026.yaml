@@ -1,0 +1,35 @@
+id: SPECLINK-SPEC-0026
+title: M2 · Executable contracts
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T02:31:23Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0025
+relates_to:
+- SPECLINK-SPEC-0019
+refines:
+- SPECLINK-SPEC-0038
+inputs:
+- docs/roadmap.md
+- docs/proposals/0001-pinned-catalog.md
+acceptance:
+- A valid request returns the expected route. Exercise the agreed rejection path for a failed precondition.
+- An ineligible selected route violates the postcondition.
+- An unbound required rule fails preparation before execution.
+specification:
+  objective: Generate a precondition and postcondition from typed SpecificationCore rules. First agree
+    on rejection behavior, thrown errors and permitted state capture.
+  scope:
+    in:
+    - One Route operation and its explicitly mapped rules.
+    out:
+    - Inferring predicates from prose or silently choosing a rejection policy.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0026
+    scenario: Reject an invalid result
+    steps:
+    - Given a valid request and a closed road
+    - When the implementation selects that road
+    - Then the generated postcondition identifies the invalid selection

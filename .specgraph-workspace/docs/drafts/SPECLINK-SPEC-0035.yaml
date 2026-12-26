@@ -1,0 +1,30 @@
+id: SPECLINK-SPEC-0035
+title: Verify a decision
+kind: spec
+created_at: '2026-12-26T02:31:23Z'
+updated_at: '2026-12-26T02:31:23Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to: []
+refines:
+- SPECLINK-SPEC-0016
+inputs:
+- docs/roadmap.md
+acceptance:
+- Follow a claim from the original profiles to the independent Core trial.
+- Distinguish an observed absence, a contradiction and a missing measurement.
+specification:
+  objective: Establish which rule was evaluated, what the consumer received and how far the evidence reaches.
+  scope:
+    in:
+    - Initial pilots and a repeatable developer kit.
+    out:
+    - Inferring causality from matching outputs.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0035
+    scenario: Trace the scope of a claim
+    steps:
+    - Given a correct response and no consumer measurement
+    - When a reviewer inspects the handoff
+    - Then the claim stops at the last independently checked boundary

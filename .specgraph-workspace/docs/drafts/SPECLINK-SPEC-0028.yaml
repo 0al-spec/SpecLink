@@ -1,0 +1,41 @@
+id: SPECLINK-SPEC-0028
+title: M4 · Effects and invariants
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T03:48:24Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0026
+relates_to:
+- SPECLINK-SPEC-0001
+refines:
+- SPECLINK-SPEC-0038
+inputs:
+- docs/roadmap.md
+- docs/proposals/0001-pinned-catalog.md
+acceptance:
+- Compare an absent port, direct global call and write hidden inside an adapter. Report uncovered paths
+  explicitly.
+- Detect an observed forbidden state change even when the route is correct.
+specification:
+  objective: Define the analysis boundary for one forbidden effect and check one state invariant across
+    a call.
+  scope:
+    in:
+    - Port access, global calls, adapter internals and approved state observations.
+    out:
+    - Universal effect safety claims based on dependency injection alone.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0028
+    scenario: Observe an unexpected write
+    steps:
+    - Given an invariant requires the observed road state to remain unchanged
+    - When an adapter changes the observed state while returning the expected route
+    - Then the invariant check reports the forbidden change
+  - id: SPECLINK-MAP-0028-UNCOVERED
+    scenario: An adapter hides a write outside the analysis boundary
+    steps:
+    - Given the analysis covers only calls through a read-only road port
+    - When the adapter writes to an unobserved store and returns the expected route
+    - Then the report marks the adapter internals as uncovered and makes no claim about hidden writes

@@ -2,9 +2,11 @@ id: SPECLINK-SPEC-0006
 title: Correlate optional OpenTelemetry diagnostics with a retained decision operation
 kind: spec
 created_at: '2026-12-21T09:54:00Z'
-updated_at: '2026-12-21T09:54:00Z'
+updated_at: '2026-12-26T03:48:24Z'
 status: idea
 draft_status: pre_canonical
+relates_to:
+- SPECLINK-SPEC-0005
 inputs:
 - docs/proposals/0006-speclink-opentelemetry.md
 - docs/proposals/0005-decision-use.md

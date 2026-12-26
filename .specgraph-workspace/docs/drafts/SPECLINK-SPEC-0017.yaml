@@ -1,0 +1,33 @@
+id: SPECLINK-SPEC-0017
+title: Decision foundations
+kind: spec
+created_at: '2026-12-26T02:27:53Z'
+updated_at: '2026-12-26T02:31:23Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0007
+refines:
+- SPECLINK-SPEC-0035
+inputs:
+- docs/roadmap.md
+- docs/proposals/0007-core-mvp.md
+acceptance:
+- Locate the exact binding, decision, consumer and return or refusal for a selected operation.
+- Identify which comparison remains possible after removing an observation in either domain.
+specification:
+  objective: Follow the original experiments from the catalog through two application domains to the common
+    decision contract.
+  scope:
+    in:
+    - Catalog, rule entry, selection, prompt and observed use.
+    out:
+    - Assuming the pilots cover arbitrary consumers or authorize admission.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0017
+    scenario: Check the handoff
+    steps:
+    - Given a decision and matching final output
+    - When the consumer receives a different argument
+    - Then the report identifies the first conflicting boundary

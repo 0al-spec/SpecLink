@@ -1,0 +1,36 @@
+id: SPECLINK-SPEC-0027
+title: M3 · Generated observations
+kind: spec
+created_at: '2026-12-26T02:28:34Z'
+updated_at: '2026-12-26T02:28:34Z'
+status: idea
+draft_status: pre_canonical
+depends_on:
+- SPECLINK-SPEC-0025
+relates_to:
+- SPECLINK-SPEC-0005
+- SPECLINK-SPEC-0012
+refines:
+- SPECLINK-SPEC-0024
+inputs:
+- docs/roadmap.md
+- docs/proposals/0001-pinned-catalog.md
+acceptance:
+- Both paths identify a coast decision passed as valley even when the return is coast.
+- Removing the input produces a gap in both reports.
+- Disabling recording leaves the result unchanged and performs no projections.
+specification:
+  objective: Generate wiring for an explicit decision and consumer mapping. Compare it with the existing
+    recording API for the same inputs.
+  scope:
+    in:
+    - Decision, actual argument, output and disabled recording.
+    out:
+    - Inferring actual use from a matching output or from entry alone.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0027
+    scenario: A correct return hides a wrong argument
+    steps:
+    - Given coast was selected
+    - When the consumer receives valley and returns coast
+    - Then both adapters locate the first contradiction at consumer input

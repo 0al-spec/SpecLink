@@ -2,9 +2,11 @@ id: SPECLINK-SPEC-0005
 title: Check one decision through its consumer and observable output using FeaturePassport
 kind: spec
 created_at: '2026-12-20T19:10:47Z'
-updated_at: '2026-12-20T19:10:47Z'
+updated_at: '2026-12-26T03:48:22Z'
 status: idea
 draft_status: pre_canonical
+depends_on: []
+relates_to: []
 inputs:
 - docs/proposals/0005-decision-use.md
 - docs/proposals/0003-selection-use.md
@@ -20,11 +22,19 @@ acceptance:
   a missing final event separately from a no-route result.
 - Compare the released task with the original selected node, title, goal and allowed path. Treat missing
   documents, stale refusals and leaked stale output as distinct outcomes.
-- Report evidence gaps and unsupported source checks explicitly. Retain provider_reported and admission
-  not_evaluated without inferring execution, a later effect or authenticity.
-- Demonstrate adoption from a clean Swift package using a local passport criterion and one application
-  dependency, with no sibling checkouts, preparation scripts or required SpecGraph service.
 specification:
+  objective: Check the requested scope for one operation. SPECLINK-SPEC-0003 reconstructs the expected
+    Route choice and SPECLINK-SPEC-0004 checks the Supervisor prompt against the selected task.
+  scope:
+    in:
+    - A caller-pinned plan, linked observations and the profile comparisons required for output_agreement
+      or observed_use.
+    - SPECLINK-SPEC-0042 classifies gaps, conflicts and unsupported checks and limits each report to the
+      observed boundary.
+    out:
+    - Effects beyond the observed boundary and setup of the first Swift client. SPECLINK-USE-007 remains
+      here to illustrate what a local criterion can establish. SPECLINK-SPEC-0043 checks the first local
+      return and the missing external binding.
   bdd_scenarios:
   - id: SPECLINK-USE-001
     scenario: A valid event names the wrong available route

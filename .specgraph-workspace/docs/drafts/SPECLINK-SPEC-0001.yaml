@@ -2,9 +2,11 @@ id: SPECLINK-SPEC-0001
 title: Resolve a Swift operation from a pinned SpecGraph scenario and FeaturePassport
 kind: spec
 created_at: '2026-12-19T21:18:20Z'
-updated_at: '2026-12-19T22:32:02Z'
+updated_at: '2026-12-26T03:48:02Z'
 status: idea
 draft_status: pre_canonical
+depends_on: []
+relates_to: []
 inputs:
 - docs/proposals/0001-pinned-catalog.md
 acceptance:
@@ -15,10 +17,17 @@ acceptance:
 - Reject a journal entry or report for another catalog even if the numeric site matches.
 - Index all authored Swift sources in the selected fixture targets and reject an entry whose macro-emitted
   declaration coordinates differ from the unique source binding.
-- Keep missing test bindings and filtered tests visible independently of observation matching and admission.
-- Verify the prepared dependency recipe and installed source trees, reject malformed xUnit documents,
-  and check the fixture's expected full and filtered results in CI.
 specification:
+  objective: Bind one Swift operation to the exact reviewed scenario and passport criterion so a reused
+    site number cannot redirect an observation.
+  scope:
+    in:
+    - A reproducible catalog, declared dependency ports and test obligations, Swift source coordinates
+      and the catalog digest on entries and reports.
+    - SPECLINK-SPEC-0041 checks the fixture dependencies, xUnit results and test obligations in full and
+      filtered CI runs.
+    out:
+    - Producer authentication and evidence admission.
   bdd_scenarios:
   - id: SPECLINK-CATALOG-001
     scenario: Build one object from a checked local snapshot

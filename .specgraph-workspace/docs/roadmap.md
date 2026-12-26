@@ -4,7 +4,7 @@ Start at [0016](../specs/nodes/SPECLINK-SPEC-0016.yaml), the root of the [canoni
 
 **Start with M1.** Follow 0016 → 0036 → 0024 → 0025. Use the [M1 trial](../../Examples/MacroTrial/README.md) to compare the three existing Swift declaration styles against one Route criterion in separate consumer builds. For each build, record the spec revision, passport binding, catalog digest, Swift symbol, test selection and result, operation ID and observed boundary. Use the four acceptance criteria in 0025 to evaluate the trial. The [macro design](../../Design/MacroRoadmap.md) explains the alternatives. The adoption record resolves its request to start M1.
 
-For [0026 · M2](../specs/nodes/SPECLINK-SPEC-0026.yaml), follow 0024 → 0038 → 0026 and try the [opt-in Host contract](../../README.md#m2-в-host). Compare an unknown road, a valid `noPath` and a rejected result.
+For [0026 · M2](../specs/nodes/SPECLINK-SPEC-0026.yaml), follow 0024 → 0038 → 0026 and try the [opt-in Host contract](../../README.md#m2-в-host). Compare an unknown road, a valid `noPath` and a rejected result. The [pilot approval](reviews/m2-route-contracts.md) records the three checks and their limits.
 
 ## Choose a branch
 

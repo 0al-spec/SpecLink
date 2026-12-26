@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb",
-  "passport_digest": "sha256:9b957128fbe2c320343c3808428dcc4bdc6dcec3460671708abc8c94d2b65353",
-  "plan_digest": "sha256:85810d23d687cdf34cf849a66a1f92bb1154abacdd5c5386dad8de89c76070fc",
+  "passport_digest": "sha256:ffdf9b2cfc60ce5b25db68ca0f16ba82d49e3d3502fa699914280714c0eda1b7",
+  "plan_digest": "sha256:0b003e72700f4ce3ff6f7ff17c350cf33ff08f7e0d85a984f3c857de255e0dab",
   "pointers": [
     {"criterion": "reviewed-target", "pointer": "/acceptance/0"},
     {"criterion": "selected-report", "pointer": "/acceptance/1"},

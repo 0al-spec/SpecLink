@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "profile": "architecture_binding_v1",
-  "passport_digest": "sha256:afa27c2036a3e8d481ba03a0eb26457bbd78a487ba619faf5549987b86bff3e5",
+  "passport_digest": "sha256:b715b7a78ef334814588846821616cbfcbd97f71db111ad920869e8a240b64b4",
   "operation": "M5.bind",
   "report_kind": "static_binding",
   "checks": [

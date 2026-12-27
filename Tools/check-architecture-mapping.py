@@ -15,11 +15,22 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = Path("Experiments/ArchitectureBinding")
 # Independent of the three documents. Recheck the full mapping before changing this pin.
 PINS = {
-    "M5": ("SPECLINK-SPEC-0044", "sha256:ee60a82b77245ff47d92414b840ea5c914d60ac21fb91be95fe7c61ad2be027d"),
-    "M6": ("SPECLINK-SPEC-0045", "sha256:4c68a1f7fab9b8304a0641eb5b1c543b69b270e61bccf7312b4e2b2912ee6015"),
-    "M7": ("SPECLINK-SPEC-0046", "sha256:bce8d1e7e11625352835d5c9eea321d0daa9235f6de859de5ef53264af34bf43"),
-    "M8": ("SPECLINK-SPEC-0047", "sha256:72d55c9cf64119bfe0bc1037d4ec1b53cea480f6f5dd726b9fc38271fb38bb7f"),
+    "M5": (("SPECLINK-SPEC-0044", "SPECLINK-SPEC-0048"), "sha256:1f4873d1095a13bd1a2bf5c010b8090049ee8dffb711e6334c74dad43666ca58"),
+    "M6": (("SPECLINK-SPEC-0045",), "sha256:6d224797a7080181263a2b056c45f96f6b80e263f5221ab231300aefb07c8f0a"),
+    "M7": (("SPECLINK-SPEC-0046",), "sha256:cddf89467d65e28de759515009f5de9a91c4699115548180c954436cb8e31a39"),
+    "M8": (("SPECLINK-SPEC-0047",), "sha256:9b2d7282b0a5a64cdbb69175cac76adb749176b11e617dbae5d07a282a82e7fb"),
 }
+
+# Ordered criterion IDs are the reviewed scope. Numeric addresses are local to each node.
+CLAIMS = {
+    "SPECLINK-SPEC-0044": ("local-declaration", "stale-inputs", "static-report", "private-map"),
+    "SPECLINK-SPEC-0048": ("same-address", "selector-errors", "effective-source"),
+    "SPECLINK-SPEC-0045": ("pinned-run", "observation-origin", "covered-ends", "labelled-removal", "measurement-scope"),
+    "SPECLINK-SPEC-0046": ("paired-boundaries", "compatible-replays", "isolated-scale", "output-deltas", "comparison-scope"),
+    "SPECLINK-SPEC-0047": ("reviewed-target", "selected-report", "pooled-goals", "decision-limits", "policy-scope"),
+}
+
+PRIVATE_TRIALS = {"private-map": "m5-real-selectors-v1", "isolated-scale": "m7-air-replay-125-v1"}
 
 OPERATIONS = {
     "M5": ("M5.bind", "static_binding"),
@@ -46,11 +57,11 @@ def unique(pairs):
     return result
 
 
-def checked_document(path, expected):
+def checked_document(path, expected, version=1):
     data = path.read_bytes()
     require(digest(data) == expected, f"stale {path.name}")
     document = json.loads(data, object_pairs_hook=unique)
-    require(type(document["schema_version"]) is int and document["schema_version"] == 1, "unsupported version")
+    require(type(document["schema_version"]) is int and document["schema_version"] == version, "unsupported version")
     return document
 
 
@@ -79,6 +90,11 @@ def declaration(root, locator, revision):
     require(digest(raw) == locator["spec_sha256"], "specification pin mismatch")
     spec = yaml.safe_load(raw)
     require(spec["id"] == node and spec["status"] == locator["review_state"], "declaration mismatch")
+    require(spec["status"] == "reviewed", "expected a reviewed declaration")
+    if node == "SPECLINK-SPEC-0048":
+        require("SPECLINK-SPEC-0044" in spec["refines"], "wrong refinement parent")
+    if node == "SPECLINK-SPEC-0044":
+        require("SPECLINK-SPEC-0048" in spec["depends_on"], "missing selector dependency")
     return spec["acceptance"]
 
 
@@ -123,8 +139,37 @@ def index(items, key):
     return table
 
 
-def verify(root, directory, node, expected, validator):
-    mapping = checked_document(directory / "mapping.json", expected)
+def obligations(root, passport, mapping, nodes, revision):
+    """Resolve each passport claim at its reviewed address, even after child documents are re-pinned."""
+    contracts = index(passport["spec"]["contract_refs"], "id")
+    require(set(contracts) == set(nodes), "wrong milestone")
+    retained = {}
+    for node, contract in contracts.items():
+        locator = contract["locator"]
+        require(contract["provider"] == "specgraph" and contract["relation"] == "implements"
+                and locator["node_id"] == node, "wrong contract")
+        acceptance = declaration(root, locator, revision)
+        require(len(acceptance) == len(CLAIMS[node]), "changed obligation count")
+        for i, text in enumerate(acceptance):
+            retained[node, f"/acceptance/{i}"] = (CLAIMS[node][i], text)
+
+    pointers = index(mapping["pointers"], "criterion")
+    criteria = index(passport["spec"]["intent"]["acceptance_criteria"], "id")
+    require(all(set(item) == {"node_id", "pointer", "criterion"} for item in pointers.values()),
+            "missing or extra pointer field")
+    addresses = [(item["node_id"], item["pointer"]) for item in pointers.values()]
+    require(len(set(addresses)) == len(addresses), "ambiguous pointer")
+    require(set(pointers) == set(criteria) and set(addresses) == set(retained),
+            "missing or extra acceptance binding")
+    for key, item in pointers.items():
+        expected, text = retained[item["node_id"], item["pointer"]]
+        require(key == expected, "claim address changed")
+        require(criteria[key]["text"] == text, "claim does not match pointer")
+    return pointers, criteria, contracts
+
+
+def verify(root, directory, nodes, expected, validator):
+    mapping = checked_document(directory / "mapping.json", expected, version=2)
     revision = mapping["revision"]
     require(re.fullmatch("[0-9a-f]{40}", revision), "expected a full Git revision")
     path = directory / "passport.json"
@@ -134,20 +179,11 @@ def verify(root, directory, node, expected, validator):
             "wrong profile or passport")
     subprocess.run([validator, "validate", path], check=True, capture_output=True)
     spec = passport["spec"]
-    contract, = spec["contract_refs"]
-    require(contract["provider"] == "specgraph" and contract["relation"] == "implements", "wrong contract")
-    locator = contract["locator"]
-    require(locator["node_id"] == node, "wrong milestone")
-    acceptance = declaration(root, locator, revision)
+    pointers, criteria, contracts = obligations(root, passport, mapping, nodes, revision)
     implementation = spec["implementation"]
     elements = index(implementation["elements"], "id")
     symbols = {key: swift_anchor(root, item, revision) for key, item in elements.items()}
-    criteria = index(spec["intent"]["acceptance_criteria"], "id")
     checks = index(plan["checks"], "binding_id")
-    pointers = index(mapping["pointers"], "criterion")
-    destinations = index(mapping["pointers"], "pointer")
-    require(set(pointers) == set(criteria) and set(destinations) == {f"/acceptance/{i}" for i in range(len(acceptance))},
-            "missing or extra acceptance binding")
     require((plan["operation"], plan["report_kind"]) == OPERATIONS[directory.name.split("-")[0]],
             "wrong milestone operation or report")
     rows = []
@@ -157,11 +193,13 @@ def verify(root, directory, node, expected, validator):
     for key, binding in bindings.items():
         require(len(binding["acceptance_criteria_ids"]) == 1, "compound binding")
         criterion, = binding["acceptance_criteria_ids"]
-        require(criterion not in covered and binding["contract_ref_ids"] == [contract["id"]], "ambiguous binding")
+        require(criterion not in covered and key == "bind-" + criterion, "ambiguous binding")
         covered.add(criterion)
         pointer = pointers[criterion]["pointer"]
+        node = pointers[criterion]["node_id"]
+        require(binding["contract_ref_ids"] == [node], "cross-wired declaration")
+        locator = contracts[node]["locator"]
         claim = criteria[criterion]["text"]
-        require(claim == acceptance[int(pointer.split("/")[-1])], "claim does not match pointer")
         code = binding["element_ids"]
         tests = binding["test_element_ids"]
         require(code and all(elements[item]["role"] != "test" for item in code), "missing implementation")
@@ -172,6 +210,8 @@ def verify(root, directory, node, expected, validator):
         require(type(private) is bool and isinstance(trial, str) and private == bool(trial) and (private or selectors)
                 and len(selectors) == len(set(selectors)),
                 "missing or duplicate checks")
+        require(trial == PRIVATE_TRIALS.get(criterion, ""), "wrong private trial")
+        require(bool(selectors) == (criterion != "private-map"), "wrong trial selector scope")
         rows.append(dict(specID=locator["node_id"], revision=revision, specDigest=locator["spec_sha256"],
                          pointer=pointer, criterion=criterion, binding=key, operation=plan["operation"],
                          reportKind=plan["report_kind"], scope="xctest" if selectors else "private_trial",
@@ -189,8 +229,8 @@ def main():
     parser.add_argument("--validator", required=True, type=Path, help="Prepared FeaturePassport executable")
     args = parser.parse_args()
     rows = []
-    for name, (node, expected) in PINS.items():
-        rows.extend(verify(ROOT, ROOT / PACKAGE / "Proof" / name, node, expected, args.validator))
+    for name, (nodes, expected) in PINS.items():
+        rows.extend(verify(ROOT, ROOT / PACKAGE / "Proof" / name, nodes, expected, args.validator))
     require(len({(row["specID"], row["pointer"]) for row in rows}) == len(rows), "duplicate declaration")
     print(json.dumps(dict(kind="architecture_mapping_v1", trust="provider_reported",
                           admission="not_evaluated", rows=rows), indent=2))

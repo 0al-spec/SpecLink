@@ -1,13 +1,13 @@
 {
-  "schema_version": 1,
-  "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb",
-  "passport_digest": "sha256:ffdf9b2cfc60ce5b25db68ca0f16ba82d49e3d3502fa699914280714c0eda1b7",
-  "plan_digest": "sha256:0b003e72700f4ce3ff6f7ff17c350cf33ff08f7e0d85a984f3c857de255e0dab",
+  "schema_version": 2,
+  "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153",
+  "passport_digest": "sha256:f600428e4747fdc1fb22bd21693111ed88666553f4a15b217fbd51ea3761b6f3",
+  "plan_digest": "sha256:ae99201033ee311451a7a4e119c9726fe12169cf9e870b902d460ab34d27eec0",
   "pointers": [
-    {"criterion": "reviewed-target", "pointer": "/acceptance/0"},
-    {"criterion": "selected-report", "pointer": "/acceptance/1"},
-    {"criterion": "pooled-goals", "pointer": "/acceptance/2"},
-    {"criterion": "decision-limits", "pointer": "/acceptance/3"},
-    {"criterion": "policy-scope", "pointer": "/acceptance/4"}
+    {"criterion": "reviewed-target", "node_id": "SPECLINK-SPEC-0047", "pointer": "/acceptance/0"},
+    {"criterion": "selected-report", "node_id": "SPECLINK-SPEC-0047", "pointer": "/acceptance/1"},
+    {"criterion": "pooled-goals", "node_id": "SPECLINK-SPEC-0047", "pointer": "/acceptance/2"},
+    {"criterion": "decision-limits", "node_id": "SPECLINK-SPEC-0047", "pointer": "/acceptance/3"},
+    {"criterion": "policy-scope", "node_id": "SPECLINK-SPEC-0047", "pointer": "/acceptance/4"}
   ]
 }

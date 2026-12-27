@@ -15,10 +15,10 @@
     },
     "contract_refs": [
       {
-        "id": "architecture",
+        "id": "SPECLINK-SPEC-0047",
         "relation": "implements",
         "provider": "specgraph",
-        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0047", "review_state": "outlined", "node_file": "specs/nodes/SPECLINK-SPEC-0047.yaml", "spec_sha256": "sha256:90d5ba3cd2d98de0f40194698e49e8d7c5d2d233f9ad31de2a295582113adb1c"}
+        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0047", "review_state": "reviewed", "node_file": "specs/nodes/SPECLINK-SPEC-0047.yaml", "spec_sha256": "sha256:dde838ebba0326c1ecf5b85ced302f274d5bee003a2bbcfa84f4abed09502c66"}
       }
     ],
     "implementation": {
@@ -30,163 +30,163 @@
           "id": "outputs",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.init"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.init"}
           ]
         },
         {
           "id": "total",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
           ]
         },
         {
           "id": "delta",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Delta.init"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Delta.init"}
           ]
         },
         {
           "id": "resolve",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Evaluation.swift", "symbol": "EvaluationInputs.resolve"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Evaluation.swift", "symbol": "EvaluationInputs.resolve"}
           ]
         },
         {
           "id": "evaluate",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Evaluation.swift", "symbol": "Evaluation.evaluate"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Evaluation.swift", "symbol": "Evaluation.evaluate"}
           ]
         },
         {
           "id": "covers",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Criterion.swift", "symbol": "RunLink.covers"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Criterion.swift", "symbol": "RunLink.covers"}
           ]
         },
         {
           "id": "holdout",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Criterion.swift", "symbol": "MeasurementTarget.includesOnlyHoldout"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Criterion.swift", "symbol": "MeasurementTarget.includesOnlyHoldout"}
           ]
         },
         {
           "id": "apply",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Evaluation.swift", "symbol": "Evaluation.apply"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Evaluation.swift", "symbol": "Evaluation.apply"}
           ]
         },
         {
           "id": "limit",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Criterion.swift", "symbol": "Policy.Limit.accepts"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Criterion.swift", "symbol": "Policy.Limit.accepts"}
           ]
         },
         {
           "id": "testPinnedExampleAndShareableFields",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testPinnedExampleAndShareableFields"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testPinnedExampleAndShareableFields"}
           ]
         },
         {
           "id": "testIndependentPinsAffectTheReferenceWithoutDisclosure",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testIndependentPinsAffectTheReferenceWithoutDisclosure"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testIndependentPinsAffectTheReferenceWithoutDisclosure"}
           ]
         },
         {
           "id": "testBothLimitsOnInsideOutsideAndNoCompensation",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testBothLimitsOnInsideOutsideAndNoCompensation"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testBothLimitsOnInsideOutsideAndNoCompensation"}
           ]
         },
         {
           "id": "testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels"}
           ]
         },
         {
           "id": "testQuarterAndTwoThirdsLimitsIndependently",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testQuarterAndTwoThirdsLimitsIndependently"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testQuarterAndTwoThirdsLimitsIndependently"}
           ]
         },
         {
           "id": "testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss"}
           ]
         },
         {
           "id": "testReviewAnchorsAndOneCriterion",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testReviewAnchorsAndOneCriterion"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testReviewAnchorsAndOneCriterion"}
           ]
         },
         {
           "id": "testOneOperationCannotIdentifyTwoArmsEvenWithDistinctInvocations",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testOneOperationCannotIdentifyTwoArmsEvenWithDistinctInvocations"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testOneOperationCannotIdentifyTwoArmsEvenWithDistinctInvocations"}
           ]
         },
         {
           "id": "testContextDriftAndDirectObservation",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testContextDriftAndDirectObservation"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testContextDriftAndDirectObservation"}
           ]
         },
         {
           "id": "testHoldoutRequiresCompleteDeclaredIndependentInputsAndAnnotations",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testHoldoutRequiresCompleteDeclaredIndependentInputsAndAnnotations"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testHoldoutRequiresCompleteDeclaredIndependentInputsAndAnnotations"}
           ]
         },
         {
           "id": "testMissingPolicyIncompatibleComparisonOrUnavailableRates",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testMissingPolicyIncompatibleComparisonOrUnavailableRates"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testMissingPolicyIncompatibleComparisonOrUnavailableRates"}
           ]
         },
         {
           "id": "testStaleBindingStopsReplayBeforeEvaluation",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testStaleBindingStopsReplayBeforeEvaluation"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testStaleBindingStopsReplayBeforeEvaluation"}
           ]
         },
         {
           "id": "testSubstitutingOneCaseOperationAtBothBoundariesWithholdsVerdict",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testSubstitutingOneCaseOperationAtBothBoundariesWithholdsVerdict"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/EvaluationTests.swift", "symbol": "EvaluationTests.testSubstitutingOneCaseOperationAtBothBoundariesWithholdsVerdict"}
           ]
         }
       ],
       "bindings": [
-        {"id": "bind-reviewed-target", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["reviewed-target"], "element_ids": ["resolve", "evaluate"], "test_element_ids": ["testPinnedExampleAndShareableFields", "testIndependentPinsAffectTheReferenceWithoutDisclosure", "testReviewAnchorsAndOneCriterion", "testContextDriftAndDirectObservation"]},
-        {"id": "bind-selected-report", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["selected-report"], "element_ids": ["evaluate", "covers", "holdout"], "test_element_ids": ["testPinnedExampleAndShareableFields", "testReviewAnchorsAndOneCriterion", "testOneOperationCannotIdentifyTwoArmsEvenWithDistinctInvocations", "testContextDriftAndDirectObservation", "testHoldoutRequiresCompleteDeclaredIndependentInputsAndAnnotations", "testStaleBindingStopsReplayBeforeEvaluation", "testSubstitutingOneCaseOperationAtBothBoundariesWithholdsVerdict"]},
-        {"id": "bind-pooled-goals", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["pooled-goals"], "element_ids": ["apply", "outputs", "delta", "total"], "test_element_ids": ["testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels", "testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss", "testMissingPolicyIncompatibleComparisonOrUnavailableRates"]},
-        {"id": "bind-decision-limits", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["decision-limits"], "element_ids": ["apply", "limit"], "test_element_ids": ["testBothLimitsOnInsideOutsideAndNoCompensation", "testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels", "testQuarterAndTwoThirdsLimitsIndependently", "testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss", "testMissingPolicyIncompatibleComparisonOrUnavailableRates", "testStaleBindingStopsReplayBeforeEvaluation"]},
-        {"id": "bind-policy-scope", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["policy-scope"], "element_ids": ["evaluate"], "test_element_ids": ["testPinnedExampleAndShareableFields", "testIndependentPinsAffectTheReferenceWithoutDisclosure", "testBothLimitsOnInsideOutsideAndNoCompensation", "testMissingPolicyIncompatibleComparisonOrUnavailableRates"]}
+        {"id": "bind-reviewed-target", "contract_ref_ids": ["SPECLINK-SPEC-0047"], "acceptance_criteria_ids": ["reviewed-target"], "element_ids": ["resolve", "evaluate"], "test_element_ids": ["testPinnedExampleAndShareableFields", "testIndependentPinsAffectTheReferenceWithoutDisclosure", "testReviewAnchorsAndOneCriterion", "testContextDriftAndDirectObservation"]},
+        {"id": "bind-selected-report", "contract_ref_ids": ["SPECLINK-SPEC-0047"], "acceptance_criteria_ids": ["selected-report"], "element_ids": ["evaluate", "covers", "holdout"], "test_element_ids": ["testPinnedExampleAndShareableFields", "testReviewAnchorsAndOneCriterion", "testOneOperationCannotIdentifyTwoArmsEvenWithDistinctInvocations", "testContextDriftAndDirectObservation", "testHoldoutRequiresCompleteDeclaredIndependentInputsAndAnnotations", "testStaleBindingStopsReplayBeforeEvaluation", "testSubstitutingOneCaseOperationAtBothBoundariesWithholdsVerdict"]},
+        {"id": "bind-pooled-goals", "contract_ref_ids": ["SPECLINK-SPEC-0047"], "acceptance_criteria_ids": ["pooled-goals"], "element_ids": ["apply", "outputs", "delta", "total"], "test_element_ids": ["testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels", "testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss", "testMissingPolicyIncompatibleComparisonOrUnavailableRates"]},
+        {"id": "bind-decision-limits", "contract_ref_ids": ["SPECLINK-SPEC-0047"], "acceptance_criteria_ids": ["decision-limits"], "element_ids": ["apply", "limit"], "test_element_ids": ["testBothLimitsOnInsideOutsideAndNoCompensation", "testPoolCasesBeforeDivisionIncludingExplicitEmptyLabels", "testQuarterAndTwoThirdsLimitsIndependently", "testSelectedBoundaryAndImprovedRemovalDespiteExcessLoss", "testMissingPolicyIncompatibleComparisonOrUnavailableRates", "testStaleBindingStopsReplayBeforeEvaluation"]},
+        {"id": "bind-policy-scope", "contract_ref_ids": ["SPECLINK-SPEC-0047"], "acceptance_criteria_ids": ["policy-scope"], "element_ids": ["evaluate"], "test_element_ids": ["testPinnedExampleAndShareableFields", "testIndependentPinsAffectTheReferenceWithoutDisclosure", "testBothLimitsOnInsideOutsideAndNoCompensation", "testMissingPolicyIncompatibleComparisonOrUnavailableRates"]}
       ]
     },
     "evidence": {

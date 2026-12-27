@@ -15,10 +15,10 @@
     },
     "contract_refs": [
       {
-        "id": "architecture",
+        "id": "SPECLINK-SPEC-0045",
         "relation": "implements",
         "provider": "specgraph",
-        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0045", "review_state": "outlined", "node_file": "specs/nodes/SPECLINK-SPEC-0045.yaml", "spec_sha256": "sha256:0c44459ed47399903989798a464a734eaf48c8bd9e16e28d59dab40e9ff2957c"}
+        "locator": {"workspace": "speclink", "node_id": "SPECLINK-SPEC-0045", "review_state": "reviewed", "node_file": "specs/nodes/SPECLINK-SPEC-0045.yaml", "spec_sha256": "sha256:116138bff53af7c31f647598b65350e193b0777c04f2578e3d01fa2513d9ed01"}
       }
     ],
     "implementation": {
@@ -30,128 +30,128 @@
           "id": "run",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "ObservationRun.measure"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "ObservationRun.measure"}
           ]
         },
         {
           "id": "observe",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "Observation.measure"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Observation.swift", "symbol": "Observation.measure"}
           ]
         },
         {
           "id": "bind",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.check"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Binding.swift", "symbol": "Binding.check"}
           ]
         },
         {
           "id": "testReplayPreservesIdentityThroughEqualCounts",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testReplayPreservesIdentityThroughEqualCounts"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testReplayPreservesIdentityThroughEqualCounts"}
           ]
         },
         {
           "id": "testDirectRequiresBothReferences",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testDirectRequiresBothReferences"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testDirectRequiresBothReferences"}
           ]
         },
         {
           "id": "testDuplicateAndUnmatchedDoNotImplyBackground",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testDuplicateAndUnmatchedDoNotImplyBackground"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testDuplicateAndUnmatchedDoNotImplyBackground"}
           ]
         },
         {
           "id": "testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong"}
           ]
         },
         {
           "id": "testMissingAndEmptyBoundaries",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testMissingAndEmptyBoundaries"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testMissingAndEmptyBoundaries"}
           ]
         },
         {
           "id": "testRefuseInconsistentInput",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testRefuseInconsistentInput"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testRefuseInconsistentInput"}
           ]
         },
         {
           "id": "group",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ObservationSummary.init"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ObservationSummary.init"}
           ]
         },
         {
           "id": "counts",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ObservationSummary.Counts.init"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ObservationSummary.Counts.init"}
           ]
         },
         {
           "id": "publish",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ObservationSummary.Group.encode"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/Summary.swift", "symbol": "ObservationSummary.Group.encode"}
           ]
         },
         {
           "id": "testChangedMapStopsMeasurementWithOriginalPin",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testChangedMapStopsMeasurementWithOriginalPin"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift", "symbol": "ObservationTests.testChangedMapStopsMeasurementWithOriginalPin"}
           ]
         },
         {
           "id": "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts"}
           ]
         },
         {
           "id": "testObservationSummaryDistinguishesMissingAndEmpty",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testObservationSummaryDistinguishesMissingAndEmpty"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testObservationSummaryDistinguishesMissingAndEmpty"}
           ]
         },
         {
           "id": "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts",
           "role": "test",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBindingTests", "path": "Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift", "symbol": "SummaryTests.testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"}
           ]
         },
         {
           "id": "total",
           "role": "host",
           "anchors": [
-            {"repository": "speclink", "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
+            {"repository": "speclink", "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153", "language": "swift", "module": "ArchitectureBinding", "path": "Experiments/ArchitectureBinding/Sources/ArchitectureBinding/OutputComparison.swift", "symbol": "OutputComparison.Total.init"}
           ]
         }
       ],
       "bindings": [
-        {"id": "bind-pinned-run", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["pinned-run"], "element_ids": ["bind", "run"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testRefuseInconsistentInput", "testChangedMapStopsMeasurementWithOriginalPin"]},
-        {"id": "bind-observation-origin", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["observation-origin"], "element_ids": ["run", "group"], "test_element_ids": ["testDirectRequiresBothReferences", "testReplayPreservesIdentityThroughEqualCounts", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts"]},
-        {"id": "bind-covered-ends", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["covered-ends"], "element_ids": ["observe", "counts", "publish"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testDuplicateAndUnmatchedDoNotImplyBackground", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts", "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"]},
-        {"id": "bind-labelled-removal", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["labelled-removal"], "element_ids": ["observe", "publish", "total"], "test_element_ids": ["testDuplicateAndUnmatchedDoNotImplyBackground", "testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong", "testMissingAndEmptyBoundaries", "testRefuseInconsistentInput", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts", "testObservationSummaryDistinguishesMissingAndEmpty", "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"]},
-        {"id": "bind-measurement-scope", "contract_ref_ids": ["architecture"], "acceptance_criteria_ids": ["measurement-scope"], "element_ids": ["run", "group", "counts", "publish", "total"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts", "testObservationSummaryDistinguishesMissingAndEmpty", "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"]}
+        {"id": "bind-pinned-run", "contract_ref_ids": ["SPECLINK-SPEC-0045"], "acceptance_criteria_ids": ["pinned-run"], "element_ids": ["bind", "run"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testRefuseInconsistentInput", "testChangedMapStopsMeasurementWithOriginalPin"]},
+        {"id": "bind-observation-origin", "contract_ref_ids": ["SPECLINK-SPEC-0045"], "acceptance_criteria_ids": ["observation-origin"], "element_ids": ["run", "group"], "test_element_ids": ["testDirectRequiresBothReferences", "testReplayPreservesIdentityThroughEqualCounts", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts"]},
+        {"id": "bind-covered-ends", "contract_ref_ids": ["SPECLINK-SPEC-0045"], "acceptance_criteria_ids": ["covered-ends"], "element_ids": ["observe", "counts", "publish"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testDuplicateAndUnmatchedDoNotImplyBackground", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts", "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"]},
+        {"id": "bind-labelled-removal", "contract_ref_ids": ["SPECLINK-SPEC-0045"], "acceptance_criteria_ids": ["labelled-removal"], "element_ids": ["observe", "publish", "total"], "test_element_ids": ["testDuplicateAndUnmatchedDoNotImplyBackground", "testOnlyExplicitLabelsCountEvenWhenMatchingIsWrong", "testMissingAndEmptyBoundaries", "testRefuseInconsistentInput", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts", "testObservationSummaryDistinguishesMissingAndEmpty", "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"]},
+        {"id": "bind-measurement-scope", "contract_ref_ids": ["SPECLINK-SPEC-0045"], "acceptance_criteria_ids": ["measurement-scope"], "element_ids": ["run", "group", "counts", "publish", "total"], "test_element_ids": ["testReplayPreservesIdentityThroughEqualCounts", "testObservationSummarySeparatesOriginsAndPoolsCaseLocalCounts", "testObservationSummaryDistinguishesMissingAndEmpty", "testPartialOriginWithholdsUnobservedChangesAndRetainsCompleteCounts"]}
       ]
     },
     "evidence": {

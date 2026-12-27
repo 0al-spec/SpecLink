@@ -1,15 +1,15 @@
 {
-  "schema_version": 1,
-  "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb",
-  "passport_digest": "sha256:afa27c2036a3e8d481ba03a0eb26457bbd78a487ba619faf5549987b86bff3e5",
-  "plan_digest": "sha256:8352c85a7334ee139d72d50b897ee8e9daa6094e9621eab7a4def1f799c72870",
+  "schema_version": 2,
+  "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153",
+  "passport_digest": "sha256:b715b7a78ef334814588846821616cbfcbd97f71db111ad920869e8a240b64b4",
+  "plan_digest": "sha256:5589aa1ea6a60f5d1340cbb77356730a0f69c7f54480fedc5cf15f98cbd400f9",
   "pointers": [
-    {"criterion": "same-address", "pointer": "/acceptance/0"},
-    {"criterion": "selector-errors", "pointer": "/acceptance/1"},
-    {"criterion": "local-declaration", "pointer": "/acceptance/2"},
-    {"criterion": "stale-inputs", "pointer": "/acceptance/3"},
-    {"criterion": "static-report", "pointer": "/acceptance/4"},
-    {"criterion": "effective-source", "pointer": "/acceptance/5"},
-    {"criterion": "private-map", "pointer": "/acceptance/6"}
+    {"criterion": "same-address", "node_id": "SPECLINK-SPEC-0048", "pointer": "/acceptance/0"},
+    {"criterion": "selector-errors", "node_id": "SPECLINK-SPEC-0048", "pointer": "/acceptance/1"},
+    {"criterion": "local-declaration", "node_id": "SPECLINK-SPEC-0044", "pointer": "/acceptance/0"},
+    {"criterion": "stale-inputs", "node_id": "SPECLINK-SPEC-0044", "pointer": "/acceptance/1"},
+    {"criterion": "static-report", "node_id": "SPECLINK-SPEC-0044", "pointer": "/acceptance/2"},
+    {"criterion": "effective-source", "node_id": "SPECLINK-SPEC-0048", "pointer": "/acceptance/2"},
+    {"criterion": "private-map", "node_id": "SPECLINK-SPEC-0044", "pointer": "/acceptance/3"}
   ]
 }

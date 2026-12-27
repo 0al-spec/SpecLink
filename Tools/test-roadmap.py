@@ -105,8 +105,24 @@ class Roadmap(unittest.TestCase):
         self.assertIn(key, nodes)
         node = nodes[key]
         self.assertEqual(node["refines"], ["SPECLINK-SPEC-0005"])
+        self.assertEqual(len(draft["acceptance"]), 5)
         self.assertEqual(node["acceptance"], draft["acceptance"])
-        self.assertEqual(node["specification"]["bdd_scenarios"], draft["specification"]["bdd_scenarios"])
+        scenarios = draft["specification"]["bdd_scenarios"]
+        self.assertEqual(len(scenarios), 11)
+        self.assertEqual(node["specification"]["bdd_scenarios"], scenarios)
+
+        evidence = node["acceptance_evidence"]
+        self.assertEqual([entry["criterion"] for entry in evidence], node["acceptance"])
+        for index, entry in enumerate(evidence):
+            pointer = f"{key}#/acceptance/{index}"
+            with self.subTest(pointer=pointer):
+                self.assertEqual(set(entry), {"criterion", "evidence"})
+                source = entry["evidence"]
+                self.assertTrue(source.startswith(pointer + " "), source)
+                self.assertEqual(len(re.findall(r"SPECLINK-SPEC-\d+#/acceptance/\d+", source)), 1)
+                self.assertRegex(source, r"https://github\.com/0al-spec/SpecLink/blob/[0-9a-f]{40}/\S+")
+                self.assertRegex(source, r"\bprovider_reported\b")
+                self.assertRegex(source, r"\bnot_evaluated\b")
 
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):

@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0049
 title: M9 · Async Decision Delivery
 kind: spec
 created_at: '2026-12-27T08:40:50Z'
-updated_at: '2026-12-27T13:37:02Z'
-status: outlined
+updated_at: '2026-12-27T17:48:06Z'
+status: reviewed
 depends_on: []
 relates_to:
 - SPECLINK-SPEC-0009
@@ -144,4 +144,68 @@ specification:
     - And the lossy run reports the gap while the disabled run emits no samples and projects nothing
     - And reports expose only approved fields and remain provider_reported with admission not_evaluated
       even when a test passes
+acceptance_evidence:
+- criterion: Before reading events, resolve one caller-pinned FeaturePassport obligation, binding and
+    plan for observed_use through a named receiver effect. Require the intended dispatch, receiver and
+    observation rules per call. Withhold the claim on an ambiguous target or missing required external
+    mapping. Never substitute a send receipt or output_agreement for the requested scope.
+  evidence: SPECLINK-SPEC-0049#/acceptance/0 at 30e5ee80 · TARGET. The [plan controls](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverPlanTests.swift#L85-L145)
+    rejected altered pins, ambiguous obligations, external mappings and output_agreement. Two accepted
+    sends without reads left both jobs missing evidence for the requested panel write. The [public reader](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/PublicDeliveryEvidenceTests.swift#L125-L189)
+    rejected unsupported plans before reading events. The supported scope is local observed_use through
+    a named receiver effect. The [application passport](https://github.com/SoundBlaster/BuildHunter/blob/db5beddeb2fdd39d538e669ab8e946328fb0a1e8/specs/speclink/receiver/passport.json)
+    selected active-report-write and terminal-write. All five source anchors resolved. An older receiver
+    passport failed even after repinning. Findings remain provider_reported with admission not_evaluated.
+- criterion: Before binding, witness the caller's planned intent and runtime call together. Link that
+    call's argument event to the opaque dispatch reference on the actual message within the run and operation.
+    Follow it across tasks to the observed receiver. With equal values, distinguish a wrong binding, a
+    wrong receiver and a repeated application. Accept permitted reordering and reject crossed links.
+  evidence: SPECLINK-SPEC-0049#/acceptance/1 at 30e5ee80 · ORDER, SWAP and TWICE. The [two-job stream](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverStreamTests.swift#L170-L226)
+    kept equal messages distinct in reverse order and after shuffling. Crossed dispatches and wrong receivers
+    produced different findings. Two executions counted as 2 and 0 writes across the jobs. Duplicating
+    an observation left the counts at 1 and 1. [Runtime witnesses](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/PublicDeliveryRuntimeTests.swift#L32-L76)
+    linked each caller to the actual send argument. [Foreign references](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverEvidenceTests.swift#L191-L255)
+    could not repair a broken caller link. The [paired consumer](https://github.com/SoundBlaster/BuildHunter/blob/db5beddeb2fdd39d538e669ab8e946328fb0a1e8/macos/Tests/BuildHunterTests/TerminalReceiverTests.swift#L380-L473)
+    exposed dispatch.binding and entry.receiver at distinct boundaries. In 128 cross-run or prior-build
+    checks no foreign write counted. Findings remain provider_reported with admission not_evaluated.
+- criterion: Distinguish a refused send, an accepted message discarded before read, a read filtered before
+    application, a guard refusal after entry and an observed effect. Check each witnessed outcome against
+    the plan. A final refusal conflicts with required application but can satisfy a permitted refusal
+    branch. Report incompatible witnesses together as inconsistent and missing required observations as
+    gaps.
+  evidence: SPECLINK-SPEC-0049#/acceptance/2 at 30e5ee80 · STOP, REFUSAL, CONFLICT and EFFECT. The [endpoint
+    controls](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverEvidenceTests.swift#L62-L129)
+    distinguished declined, discarded, filtered and refused. A generation 16 refusal satisfied allowOldRefusal
+    at 17 only. Removing it left a gap. Contradictory witnesses remained visible together and a direct
+    refusal stayed unlinked. The [executed effect](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverStreamTests.swift#L209-L226)
+    required its own witness. Removing one write left a missing effect despite the observed entry. The
+    [application controls](https://github.com/SoundBlaster/BuildHunter/blob/db5beddeb2fdd39d538e669ab8e946328fb0a1e8/specs/speclink/receiver/README.md#expected-controls)
+    separated refusal to send, discard and filtering. After an unlinked direct refusal the current dispatch
+    still produced one write. Findings remain provider_reported with admission not_evaluated.
+- criterion: Compare the decision, actual send argument, read and application input separately from the
+    send result and executed effect. Locate the first observed mismatch. Retain independent gaps and contradictions
+    together, with inconsistent taking precedence over missing_evidence. Never bridge a broken link or
+    assign a cause inside a gap.
+  evidence: SPECLINK-SPEC-0049#/acceptance/3 at 30e5ee80 · MASK and GAP. [Both substitutions](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverStreamTests.swift#L229-L246)
+    left the panels incomplete with successful sends. The first mismatch moved from argument to entry.
+    [Losing the return](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverEvidenceTests.swift#L132-L160)
+    preserved the argument conflict, the missing output and one linked write. The verdict remained inconsistent.
+    The [journal controls](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/PublicDeliveryEvidenceTests.swift#L191-L222)
+    kept a lost argument unproven. A later effect cannot recover the decision across a missing link. In
+    the [receiver trial](https://github.com/SoundBlaster/BuildHunter/blob/db5beddeb2fdd39d538e669ab8e946328fb0a1e8/specs/speclink/receiver/README.md#expected-controls),
+    mask retained failed through read, entered with completed and wrote once. The warning left the phase
+    incomplete. The verifier flagged entry.mismatch. Findings remain provider_reported with admission
+    not_evaluated.
+- criterion: Preserve sends, returns and receiver effects with recording enabled, disabled or losing a
+    sample. Disabled recording performs no projections and emits no observations. Limit reports to approved
+    projections and observed boundaries. Keep findings provider_reported with admission not_evaluated
+    independently of test outcomes.
+  evidence: SPECLINK-SPEC-0049#/acceptance/4 at 30e5ee80 · OFF. The [three recording modes](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverStreamTests.swift#L249-L267)
+    produced identical sends, returns and panel state with 6, 6 and 0 projections. Disabled recording
+    emitted no events. A dropped return left one gap with both writes still observed. [Projection controls](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/ReceiverEvidenceTests.swift#L257-L307)
+    withheld unknown codes and receivers. The [public recorder](https://github.com/0al-spec/SpecLink/blob/30e5ee8065783e6fe09bc61050af2997061e7f9e/Tests/SpecLinkTests/PublicDeliveryRuntimeTests.swift#L78-L123)
+    preserved the real return during loss and skipped projections when disabled. In the [consumer trial](https://github.com/SoundBlaster/BuildHunter/blob/db5beddeb2fdd39d538e669ab8e946328fb0a1e8/specs/speclink/receiver/README.md#expected-controls)
+    a lost return preserved one observed write. Recording off left an empty journal and a gap. All 64
+    reports kept the same evidence authority. Findings remain provider_reported with admission not_evaluated.
+maturity: 0.6
 gate_state: none

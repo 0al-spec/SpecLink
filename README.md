@@ -81,7 +81,7 @@ public struct RouteSelector: Sendable {
 ```swift
 // dependencies
 .package(url: "https://github.com/0al-spec/SpecLink.git",
-         revision: "172e014b939be4cc33b0e90d8e147ce049f556af")
+         revision: "2ac386163dc62859774ba32367a91325c3641fd2")
 
 // target dependencies
 .product(name: "SpecLinkRuntime", package: "SpecLink")
@@ -245,7 +245,11 @@ example=Examples/Route
 
 [Запускаемый пример](Design/DecisionUse/README.md#первый-сценарий-подключения) показывает два вызова с одинаковым ответом и разными аргументами. Для него достаточно одной зависимости `SpecLinkRuntime`. Далее в руководстве показано, как подключить проверку по паспорту.
 
-[Пилот M9](Design/DecisionUse/AsyncDelivery.md) прослеживает решение от фоновой задачи через очередь до панели. При подмене значения итоговая фаза остаётся `incomplete`, а число предупреждений меняется.
+### M9 · Дошло ли решение до получателя
+
+В [примере Lane](Developer/README.md#follow-an-asynchronous-decision) очередь принимает номер полосы, и на табло появляется «2». Это происходит даже при потере связи с решением и при отправке на чужое табло. Чтобы различить эти случаи, приложение передаёт вместе с сообщением `DeliveryMessage`, фиксирует чтение и отмечает запись в самой модели.
+
+`ReceiverPlan.review` берёт [паспорт приложения и план](Examples/Lane/Adoption/delivery_fixture.py), проверяет их до чтения журнала и показывает, где оборвалась цепочка. Если наблюдение потеряно, отчёт оставляет пробел. [Описание M9](Design/DecisionUse/AsyncDelivery.md) разбирает также два равных сообщения, которые приходят в обратном порядке.
 
 ## Что проверяется в исходниках
 

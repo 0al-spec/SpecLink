@@ -1,5 +1,5 @@
 {
-  "originHash" : "f9b279504bbdef6402d04c4aeb5f62df0642a953521f6928c91883179927fbb7",
+  "originHash" : "f84a4a1e66ecb6a2f581c461c65f826cc8afc30f0265e2f2dba9f5e48b3cb644",
   "pins" : [
     {
       "identity" : "featurepassport",
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/0al-spec/SpecLink.git",
       "state" : {
-        "revision" : "172e014b939be4cc33b0e90d8e147ce049f556af"
+        "revision" : "2ac386163dc62859774ba32367a91325c3641fd2"
       }
     },
     {

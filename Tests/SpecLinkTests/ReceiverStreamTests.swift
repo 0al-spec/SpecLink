@@ -47,7 +47,7 @@ private final class Call: @unchecked Sendable {
         }, dropped: { _ in })
     }
 
-    func sending(_ message: DeliveryMessage) {
+    func sending(_ message: DeliveryEnvelope) {
         lock.withLock {
             if let argument { events.append(.offer(argument: argument, message: message)) }
         }
@@ -92,7 +92,7 @@ private struct Trial: Sendable {
     func run(_ fault: Fault = .none, mode: Mode = .on) async throws -> Result {
         let run = UUID(), operation = UUID()
         let plan = try ReceiverFixture.plan(jobs, run: run, operation: operation)
-        @Sendable func message(_ letter: Letter) -> DeliveryMessage {
+        @Sendable func message(_ letter: Letter) -> DeliveryEnvelope {
             .init(run: run, operation: operation, dispatch: letter.dispatch,
                   address: letter.address, generation: letter.generation)
         }

@@ -20,7 +20,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.1"),
         .package(url: "https://github.com/jpsim/Yams.git", exact: "6.2.2"),
         .package(url: "https://github.com/0al-spec/SpecLink.git",
-                 revision: "172e014b939be4cc33b0e90d8e147ce049f556af"),
+                 revision: "2ac386163dc62859774ba32367a91325c3641fd2"),
         .package(url: "https://github.com/0al-spec/FeaturePassport.git",
                  revision: "d41deca2cd548d21a8599fd6532dac493697b10e")
     ],

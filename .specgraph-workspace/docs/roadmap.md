@@ -26,7 +26,9 @@ The [M5–M8 review](reviews/m5-m8-lifecycle.md) records [18 Supervisor transiti
 
 **M9 · Async Decision Delivery.** The queue accepted the message. Did the intended receiver apply that decision? Follow 0016 → 0035 → 0017 → [0005](../specs/nodes/SPECLINK-SPEC-0005.yaml) → [0049](../specs/nodes/SPECLINK-SPEC-0049.yaml). Compare the [two substitutions](proposals/0009-async-decision-delivery.md#what-changed-despite-the-same-final-phase) that leave the send result and final phase unchanged. Check the value at send, read and handler entry, then look for the receiver’s linked write.
 
-The [M9 adoption record](reviews/m9-adoption.md) brings the graph to 49 nodes. M9 enters at `outlined`. Its addition as the fourth direct child of 0005 triggers `refinement_fan_out_pressure`. [Proposal 0009](proposals/0009-async-decision-delivery.md#structure-at-adoption) explains why 0049 refines 0005 directly. The warning remains open.
+The [M9 lifecycle record](reviews/m9-lifecycle.md) follows 0049 from [adoption](reviews/m9-adoption.md) to `reviewed` with `gate_state: none`. All five criteria have evidence. In the masked example a successful send and the expected final phase hid a substitution at handler entry. The [BuildHunter trial](reviews/m9-lifecycle.md#reading-the-results) exercised 64 operations. Admission remains `not_evaluated`.
+
+The fourth direct child of 0005 still triggers `refinement_fan_out_pressure`. [Proposal 0009](proposals/0009-async-decision-delivery.md#structure-at-adoption) explains why 0049 refines 0005 directly.
 
 ## Choose a branch
 

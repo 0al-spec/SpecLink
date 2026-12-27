@@ -3,8 +3,9 @@
 A worker chooses `failed`. The queue accepts the message. A panel finishes
 in the expected `incomplete` phase. Did that panel actually handle `failed`?
 
-The [M9 draft](../drafts/0009/SPECLINK-SPEC-0049.yaml) proposes a local check
-for this question. It remains a pre-canonical idea. The local SpecDraft sketch
+[0049](../../specs/nodes/SPECLINK-SPEC-0049.yaml) defines the local check.
+The [adoption record](../reviews/m9-adoption.md) traces it to the
+[original draft](../drafts/0009/SPECLINK-SPEC-0049.yaml). The local SpecDraft sketch
 `speclink` at `c97134d50807468fb6517d703c7d6023` records two motivating trials
 (`bh-async-result`, `bh-async-identity-control`), the proposal (`m9-proposal`)
 and the request to prepare these two documents (`m9-request`). The trials
@@ -20,7 +21,7 @@ and invoke a handler. The sender's return alone says nothing about that task.
 [DecisionDelivery](../../../Sources/SpecEvidence/DecisionTrace.swift) identifies
 the environment, platform and optional release and build. Message delivery needs separate observations.
 
-M9 would refine [0005](../../specs/nodes/SPECLINK-SPEC-0005.yaml) by taking
+M9 refines [0005](../../specs/nodes/SPECLINK-SPEC-0005.yaml) by taking
 `observed_use` through a declared receiver effect. It keeps the existing
 [profiles](0005-decision-use.md) unchanged. [M3](../../specs/nodes/SPECLINK-SPEC-0027.yaml)
 illustrates how a matching return can hide a different input.
@@ -147,7 +148,8 @@ reused in another run.
 
 ## Review controls
 
-Each row maps one zero-based draft criterion to its BDD scenarios. The IDs
+Each row maps one zero-based criterion in [0049](../../specs/nodes/SPECLINK-SPEC-0049.yaml)
+to its BDD scenarios. The IDs
 below share the prefix `SPECLINK-DELIVERY-0049-`.
 
 | Criterion | Scenarios | Question |
@@ -168,3 +170,22 @@ outside its reach.
 
 This proposal leaves Swift API design, product integration, retries and
 exactly-once guarantees open. The one-write rule applies only to the trial.
+
+## Structure at adoption
+
+[0005](../../specs/nodes/SPECLINK-SPEC-0005.yaml) requires a caller to pin
+the scope of `observed_use` and link the consumer input to the decision and
+terminal observation. M9 extends that obligation across a queue. The caller
+must identify the intended receiver before dispatch and the receiver must
+supply a witness for its effect or refusal.
+
+Placing 0049 under [0042](../../specs/nodes/SPECLINK-SPEC-0042.yaml) would
+keep 0005 at three children. But 0042 classifies the evidence available
+for Route and Supervisor reports. It cannot establish which dispatch a
+receiver handled. M9 draws on that reporting rule through `relates_to` and
+refines 0005 directly alongside 0003, 0004 and 0042.
+
+The fourth child triggers Supervisor’s `refinement_fan_out_pressure` on
+0005. This warning remains open alongside the existing
+`broad_hub_missing_cluster` on 0029. Adoption leaves the thresholds and
+historical draft preview unchanged.

@@ -96,6 +96,18 @@ class Roadmap(unittest.TestCase):
         for scenario in scenarios:
             self.assertEqual(identities[scenario["id"]], 1, scenario["id"])
 
+    def test_m9_adoption_preserves_criterion_addresses_and_scenarios(self):
+        key = "SPECLINK-SPEC-0049"
+        archive = WORKSPACE / f"docs/drafts/0009/{key}.yaml"
+        draft = yaml.safe_load(archive.read_bytes())
+        _, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
+        self.assertEqual(draft["id"], key)
+        self.assertIn(key, nodes)
+        node = nodes[key]
+        self.assertEqual(node["refines"], ["SPECLINK-SPEC-0005"])
+        self.assertEqual(node["acceptance"], draft["acceptance"])
+        self.assertEqual(node["specification"]["bdd_scenarios"], draft["specification"]["bdd_scenarios"])
+
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):
             with self.subTest(relation=relation):

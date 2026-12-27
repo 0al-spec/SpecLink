@@ -1,0 +1,105 @@
+id: SPECLINK-SPEC-0048
+title: M5 · Resolve a Hypercode address and winning HCS properties
+kind: spec
+created_at: '2026-12-27T06:46:02Z'
+updated_at: '2026-12-27T06:51:26Z'
+status: reviewed
+maturity: 0.8
+depends_on: []
+relates_to: []
+refines:
+- SPECLINK-SPEC-0044
+inputs:
+- docs/proposals/0008-architecture-and-measurements.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0048.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0048.yaml
+acceptance:
+- Resolve a unique name and a direct-child selector for the same node in one pinned Hypercode map. Both
+  identify the same element and Swift declaration without a separate stage_id.
+- With two matching names, report ambiguity even if both point to the same code. Resolve a unique qualified
+  selector and an existing explicit ID selector independently. Report an absent node as missing. Reject
+  duplicate explicit IDs as invalid Hypercode (HC3001) before resolving names.
+- Verify a qualified HCS rule overrides both source and symbol. Withhold the link if either effective
+  value is missing or the effective source differs from the pinned file. Never fall back to a weaker rule,
+  another file or a search by node name.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a reviewer identify one element in a pinned Hypercode
+  map and determine which source and symbol apply to that element.
+specification:
+  objective: Let a reviewer identify one element in a pinned Hypercode map and determine which source
+    and symbol apply to that element.
+  scope:
+    in:
+    - Select from the resolved HC and HCS tree by unique name, direct-child selector or existing explicit
+      ID.
+    - Check both winning properties against the pinned source and compare declaration identity for equivalent
+      addresses using the same fixture.
+    out:
+    - Inferring identity across snapshots or choosing an element by declaration alone.
+    - Searching Swift source text, verifying snapshot freshness, observing execution or making an admission
+      decision.
+  bdd_scenarios:
+  - id: SPECLINK-MAP-0044
+    scenario: Follow two addresses to one declaration
+    steps:
+    - Given a pinned synthetic DepthRegion with one PlaneGate whose effective symbol is let residual
+    - When the host resolves PlaneGate and DepthRegion > PlaneGate independently
+    - Then both addresses identify the same element and the same local declaration in the selected file
+  - id: SPECLINK-MAP-0044-SELECTOR
+    scenario: Narrow a repeated name without choosing the first occurrence
+    steps:
+    - Given two parents each have a PlaneGate pointing to the same declaration
+    - And only the child of DepthRegion has the explicit Hypercode ID gate
+    - When the reviewer requests PlaneGate alone
+    - Then the host reports an ambiguous node
+    - And DepthRegion > PlaneGate and "#gate" each select the intended child while Absent selects none
+  - id: SPECLINK-MAP-0044-DUPLICATE
+    scenario: Reject an invalid map before address resolution
+    steps:
+    - Given two elements declare the same explicit Hypercode ID
+    - When the host validates the map
+    - Then HC3001 prevents a binding even for a unique name
+  - id: SPECLINK-MAP-0044-OVERRIDE
+    scenario: Follow both winning properties of a qualified rule
+    steps:
+    - Given PlaneGate selects Old.swift and let old
+    - And DepthRegion > PlaneGate overrides both values with Gate.swift and let residual
+    - When the host resolves PlaneGate against pinned Gate.swift containing both declarations
+    - Then only let residual in Gate.swift is selected
+  - id: SPECLINK-MAP-0044-INCOMPLETE
+    scenario: Refuse missing properties and a different source file
+    steps:
+    - Given pinned Gate.swift declares let residual
+    - When separately pinned maps omit source, omit symbol or override Gate.swift with Other.swift
+    - Then the host identifies the missing property or source mismatch in each case
+    - And no trial yields a binding through a fallback
+acceptance_evidence:
+- criterion: Resolve a unique name and a direct-child selector for the same node in one pinned Hypercode
+    map. Both identify the same element and Swift declaration without a separate stage_id.
+  evidence: The split moved this claim to SPECLINK-SPEC-0048#/acceptance/0. The 06b1578 replay recorded
+    observed_pass for [same-address](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M5/mapping.json#L7)
+    under SPECLINK-SPEC-0044#/acceptance/0 at bfcb212 via [BindingTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift#L47).
+    PlaneGate and DepthRegion > PlaneGate selected one element and declaration. A child also shared the
+    declaration, so location alone cannot select the element. The record is provider_reported with admission
+    not_evaluated. The recorded run predates the split.
+- criterion: With two matching names, report ambiguity even if both point to the same code. Resolve a
+    unique qualified selector and an existing explicit ID selector independently. Report an absent node
+    as missing. Reject duplicate explicit IDs as invalid Hypercode (HC3001) before resolving names.
+  evidence: The split moved this claim to SPECLINK-SPEC-0048#/acceptance/1. The 06b1578 replay recorded
+    observed_pass for [selector-errors](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M5/mapping.json#L8)
+    under SPECLINK-SPEC-0044#/acceptance/1 at bfcb212 via [BindingTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift#L96).
+    The bare name became ambiguous. The qualified and ID selectors agreed. An absent name was missing
+    and duplicate IDs stopped resolution with HC3001. The record is provider_reported with admission not_evaluated.
+    The recorded run predates the split.
+- criterion: Verify a qualified HCS rule overrides both source and symbol. Withhold the link if either
+    effective value is missing or the effective source differs from the pinned file. Never fall back to
+    a weaker rule, another file or a search by node name.
+  evidence: The split moved this claim to SPECLINK-SPEC-0048#/acceptance/2. The 06b1578 replay recorded
+    observed_pass for [effective-source](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M5/mapping.json#L12)
+    under SPECLINK-SPEC-0044#/acceptance/5 at bfcb212 via [BindingTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/BindingTests.swift#L108).
+    The qualified HCS rule overrode both source and symbol, selecting Gate.swift and let residual. Missing
+    properties, a foreign file, an absent winner and path escape all stopped binding without fallback.
+    The record is provider_reported with admission not_evaluated. The recorded run predates the split.
+gate_state: none

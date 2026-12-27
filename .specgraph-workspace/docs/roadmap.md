@@ -24,6 +24,10 @@ The [M7 and M8 adoption record](reviews/m7-m8-adoption.md) brought the graph to 
 
 The [M5–M8 review](reviews/m5-m8-lifecycle.md) records [18 Supervisor transitions](reviews/m5-m8-lifecycle.md#lifecycle-transitions) to `reviewed` for 0030 and 0044–0048. The [replay at 9a09264](https://github.com/0al-spec/SpecLink/blob/9a09264e219267f8e4662174483c86c50275bd7c/Experiments/ArchitectureBinding/Proof/REPLAY.md) used the [revised M5 addresses](reviews/m5-m8-lifecycle.md#owner-decision-and-m5-pointer-changes) at `e6f4550`. All 44 XCTest methods passed. Two separate local trials covered the remaining gaps. Admission stays `not_evaluated`.
 
+**Proposed M9 · Async Decision Delivery.** The queue accepted the message. Did the intended receiver apply that decision? Start at 0016 → 0035 → 0017 → [0005](../specs/nodes/SPECLINK-SPEC-0005.yaml), then open [draft 0049](drafts/0009/SPECLINK-SPEC-0049.yaml) and [proposal 0009](proposals/0009-async-decision-delivery.md). Compare two runs with the same send result and final phase. Look at the value entering the receiver and the effect it recorded. M9 awaits adoption. The canonical graph and historical draft preview omit this candidate.
+
+In an isolated preview with M9, Supervisor flags `refinement_fan_out_pressure` on 0005 when its direct children increase from three to four. The draft keeps that parent because 0005 defines what counts as observed use. Its child [0042](../specs/nodes/SPECLINK-SPEC-0042.yaml) focuses on the Route and Supervisor reports. Review the grouping at adoption. The preview does not change the existing signal on 0029.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

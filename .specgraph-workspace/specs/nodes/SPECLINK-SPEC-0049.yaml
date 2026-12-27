@@ -1,0 +1,147 @@
+id: SPECLINK-SPEC-0049
+title: M9 · Async Decision Delivery
+kind: spec
+created_at: '2026-12-27T08:40:50Z'
+updated_at: '2026-12-27T13:37:02Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0009
+- SPECLINK-SPEC-0012
+- SPECLINK-SPEC-0027
+- SPECLINK-SPEC-0028
+- SPECLINK-SPEC-0030
+- SPECLINK-SPEC-0037
+- SPECLINK-SPEC-0042
+refines:
+- SPECLINK-SPEC-0005
+inputs:
+- docs/proposals/0009-async-decision-delivery.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0049.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0049.yaml
+acceptance:
+- Before reading events, resolve one caller-pinned FeaturePassport obligation, binding and plan for observed_use
+  through a named receiver effect. Require the intended dispatch, receiver and observation rules per call.
+  Withhold the claim on an ambiguous target or missing required external mapping. Never substitute a send
+  receipt or output_agreement for the requested scope.
+- Before binding, witness the caller's planned intent and runtime call together. Link that call's argument
+  event to the opaque dispatch reference on the actual message within the run and operation. Follow it
+  across tasks to the observed receiver. With equal values, distinguish a wrong binding, a wrong receiver
+  and a repeated application. Accept permitted reordering and reject crossed links.
+- Distinguish a refused send, an accepted message discarded before read, a read filtered before application,
+  a guard refusal after entry and an observed effect. Check each witnessed outcome against the plan. A
+  final refusal conflicts with required application but can satisfy a permitted refusal branch. Report
+  incompatible witnesses together as inconsistent and missing required observations as gaps.
+- Compare the decision, actual send argument, read and application input separately from the send result
+  and executed effect. Locate the first observed mismatch. Retain independent gaps and contradictions
+  together, with inconsistent taking precedence over missing_evidence. Never bridge a broken link or assign
+  a cause inside a gap.
+- Preserve sends, returns and receiver effects with recording enabled, disabled or losing a sample. Disabled
+  recording performs no projections and emits no observations. Limit reports to approved projections and
+  observed boundaries. Keep findings provider_reported with admission not_evaluated independently of test
+  outcomes.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a reviewer tell which receiver acted on a queued
+  decision, what it received and where the evidence stops when several paths produce the same final phase.
+specification:
+  objective: Let a reviewer tell which receiver acted on a queued decision, what it received and where
+    the evidence stops when several paths produce the same final phase.
+  scope:
+    in:
+    - One local operation with distinct dispatches across a queue and explicit receiver observations.
+    - The application supplies the expected projection, receiver identity, freshness, cardinality and
+      order rules. The verifier checks the links and reports the findings for each dispatch.
+    out:
+    - Choosing the correct domain decision, prescribing a Swift API or requiring product changes.
+    - Transport guarantees, retries, exactly-once delivery, causal proof, producer authentication and
+      admission.
+  bdd_scenarios:
+  - id: SPECLINK-DELIVERY-0049-TARGET
+    scenario: Follow the request to the receiver
+    steps:
+    - Given a passport separates queue acceptance from applying a decision to a panel
+    - When the caller selects application and only an accepted send is observed
+    - Then the application claim remains incomplete
+    - And an ambiguous obligation or a missing required external mapping prevents that check
+  - id: SPECLINK-DELIVERY-0049-ORDER
+    scenario: Keep two equal messages distinct
+    steps:
+    - Given the caller links two planned jobs to distinct runtime calls before binding
+    - And both calls send the same value and generation to different panels
+    - When both sends succeed and the panels apply the messages in permitted reverse order
+    - Then both effects link to the intended calls even after shuffling the observation records
+    - And removing the caller link leaves missing_evidence despite the message key and address
+    - And replacing a link with one from a different run, operation or call invalidates that chain
+  - id: SPECLINK-DELIVERY-0049-SWAP
+    scenario: Detect where two messages crossed
+    steps:
+    - Given two equal messages with different dispatch references and intended panels
+    - When the sender swaps the references before enqueueing
+    - Then the binding conflicts even if both panels follow the sent messages
+    - And swapping only the receiving panels after read instead conflicts at the receiver
+  - id: SPECLINK-DELIVERY-0049-TWICE
+    scenario: Count applications by dispatch
+    steps:
+    - Given the plan expects one application per message and both messages were read
+    - When two distinct executions apply the first message in place of one each
+    - Then the first has a duplicate application and the second lacks a witnessed effect
+    - And replaying one observation twice cannot establish a second execution
+  - id: SPECLINK-DELIVERY-0049-STOP
+    scenario: Distinguish four stopping points
+    steps:
+    - Given a queue returns false on refusal and true on acceptance
+    - When separate trials observe refusal, discard after acceptance, filtering after read and guard rejection
+      after application entry
+    - Then each trial identifies its own stopping point without counting a fallback as delivery
+    - And removing the decisive observation leaves that reason unresolved
+  - id: SPECLINK-DELIVERY-0049-REFUSAL
+    scenario: Check one refusal against two obligations
+    steps:
+    - Given one pinned plan requires one write and another permits a final guard refusal for an old job
+    - When both check the same complete observations of an old job refused by its panel
+    - Then the first reports inconsistent and the second consistent without attributing a write
+    - And removing the refusal leaves missing_evidence for both in the absence of other conflicts
+  - id: SPECLINK-DELIVERY-0049-CONFLICT
+    scenario: Keep mutually exclusive observations
+    steps:
+    - Given a single copy of a message and one possible invocation per dispatch
+    - When one trial records both discard before read and a read of that message
+    - And another records both guard refusal and a write by that invocation
+    - Then each retains both witnesses and reports inconsistent
+    - And neither establishes successful delivery or a unique stopping point
+  - id: SPECLINK-DELIVERY-0049-EFFECT
+    scenario: Separate entry from the write
+    steps:
+    - Given the caller links a planned job to a call that decides failed and sends failed successfully
+    - When a task reads that message and the intended panel receives failed at handler entry
+    - And the panel records one linked write after its guard
+    - Then application is observed and the plan requiring one faithful write is consistent
+    - And removing the write observation leaves a gap despite the same final phase
+    - And a direct guard rejection without a dispatch stays unlinked
+  - id: SPECLINK-DELIVERY-0049-MASK
+    scenario: Find a substitution hidden by the final phase
+    steps:
+    - Given failed adds a warning and completed preserves the count but both leave the phase incomplete
+    - When a failed decision is sent and read as failed but enters the handler as completed
+    - Then the first observed mismatch is at application input and the linked write still counts
+    - And substituting completed before send instead moves the first mismatch to the send argument
+  - id: SPECLINK-DELIVERY-0049-GAP
+    scenario: Retain a conflict alongside missing evidence
+    steps:
+    - Given the decision differs from the linked send argument
+    - When the send return observation is lost
+    - Then the result stays inconsistent and also identifies the missing return
+    - And losing only the argument in an otherwise matching run leaves missing_evidence
+    - And the later write cannot establish which decision reached the panel
+  - id: SPECLINK-DELIVERY-0049-OFF
+    scenario: Observe without changing the operation
+    steps:
+    - Given two sends and two panel writes with recording enabled
+    - When the recorder drops one required sample and in another run is disabled
+    - Then the sends, return values and panel writes remain the same in all three runs
+    - And the lossy run reports the gap while the disabled run emits no samples and projects nothing
+    - And reports expose only approved fields and remain provider_reported with admission not_evaluated
+      even when a test passes
+gate_state: none

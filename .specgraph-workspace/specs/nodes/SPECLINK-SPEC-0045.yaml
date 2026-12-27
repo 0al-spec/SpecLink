@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0045
 title: M6 · Measure changes across PlaneGate in one run
 kind: spec
 created_at: '2026-12-26T18:28:15Z'
-updated_at: '2026-12-26T19:55:36Z'
-status: outlined
+updated_at: '2026-12-27T06:52:43Z'
+status: reviewed
 depends_on:
 - SPECLINK-SPEC-0044
 relates_to:
@@ -92,4 +92,45 @@ specification:
     - When a reviewer shares the measured changes and observation origin
     - Then the summary omits raw captures, local paths and case identities
     - And admission remains not_evaluated without a comparison or policy verdict
+acceptance_evidence:
+- criterion: Verify the pinned M5 address and inputs before attaching observations to a run, case and
+    boundary. Record build, source revision and content digests, device, OS, configuration, tool version,
+    input and annotation digests, split, exclusions, matching procedure and metric version.
+  evidence: The 06b1578 replay recorded observed_pass for [pinned-run](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M6/mapping.json#L7)
+    under SPECLINK-SPEC-0045#/acceptance/0 at bfcb212 via [ObservationTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift#L50).
+    The child selector and stale HC were rejected. The saved run included build, matching and sample metadata.
+    The producer supplies the declared case digests. The record is provider_reported with admission not_evaluated.
+- criterion: Distinguish direct observations with operation and invocation references from reconstructions
+    using saved points. Never infer a direct hit from the declaration or a reconstructed change.
+  evidence: The 06b1578 replay recorded observed_pass for [observation-origin](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M6/mapping.json#L8)
+    under SPECLINK-SPEC-0045#/acceptance/1 at bfcb212 via [ObservationTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift#L67).
+    Direct records required operation and invocation. Reconstructions rejected either reference. The host
+    checks declarations and cannot prove device execution. The record is provider_reported with admission
+    not_evaluated.
+- criterion: Preserve the covered end sets before and after PlaneGate for each case. Report lost and gained
+    IDs separately, distinguish duplicate matches from unmatched points and compute loss over initially
+    covered ends using MarkerMap's matching rules.
+  evidence: The 06b1578 replay recorded observed_pass for [covered-ends](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M6/mapping.json#L9)
+    under SPECLINK-SPEC-0045#/acceptance/2 at bfcb212 via [ObservationTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift#L32).
+    A, B, C became B, C, D. Losing A cost 1/3 and D was gained. A separate fixture retained coverage with
+    one duplicate and one unmatched point. The record is provider_reported with admission not_evaluated.
+- criterion: Measure removal only among explicitly labelled background points present before the gate.
+    Report each rate as unavailable with its reason when a required observation or label set is missing
+    or its denominator is zero. Preserve independently available results.
+  evidence: The 06b1578 replay recorded observed_pass for [labelled-removal](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M6/mapping.json#L10)
+    under SPECLINK-SPEC-0045#/acceptance/3 at bfcb212 via [ObservationTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ObservationTests.swift#L121).
+    Removal was 1/2 using explicit labels. An empty exit lost 1/1. A missing exit left loss unavailable.
+    Missing labels and zero denominators remained distinct. The record is provider_reported with admission
+    not_evaluated.
+- criterion: Keep captures, identifiers, paths and replay data local. Publish only aggregates or opaque
+    references and digests. Report within-run changes without claims of improvement, policy compliance
+    or admission.
+  evidence: The 06b1578 replay recorded observed_pass for [measurement-scope](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M6/mapping.json#L11)
+    under SPECLINK-SPEC-0045#/acceptance/4 at bfcb212 via [SummaryTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift#L49).
+    The labelled synthetic XCTest fixture separated direct and reconstructed aggregates and reported 3/4
+    background removal for the reconstructed group. In the separate local replay, direct observations
+    lacked background labels. Its summary retained loss counts and origin without identifiers or paths
+    and reported missing_labels for background removal. The record is provider_reported with admission
+    not_evaluated.
+maturity: 0.6
 gate_state: none

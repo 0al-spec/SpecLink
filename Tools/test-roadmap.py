@@ -54,6 +54,48 @@ class Roadmap(unittest.TestCase):
         for criterion in originals:
             self.assertEqual(occurrences[criterion], 1, criterion)
 
+    def test_m5_split_preserves_archived_claims_and_scenarios(self):
+        parent, child = "SPECLINK-SPEC-0044", "SPECLINK-SPEC-0048"
+        archive = WORKSPACE / f"docs/drafts/0008/{parent}.yaml"
+        original = yaml.safe_load(archive.read_bytes())
+        self.assertEqual(original["id"], parent)
+        criteria = original["acceptance"]
+        scenarios = original["specification"]["bdd_scenarios"]
+        self.assertEqual(len(criteria), 7)
+        self.assertEqual(len(scenarios), 9)
+
+        root, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
+        CHECK(root, nodes)
+        self.assertIn(child, nodes[parent]["depends_on"])
+        self.assertEqual(nodes[child]["refines"], [parent])
+
+        # Source positions are relative to the archived M5, not the renumbered nodes.
+        for key, claims, examples in (
+            (parent, (2, 3, 4, 6), (2, 3, 4, 8)),
+            (child, (0, 1, 5), (0, 1, 5, 6, 7)),
+        ):
+            with self.subTest(node=key):
+                node = nodes[key]
+                self.assertEqual(node["acceptance"], [criteria[i] for i in claims])
+                native = node["specification"]["bdd_scenarios"]
+                self.assertEqual(native, [scenarios[i] for i in examples])
+                evidence = node["acceptance_evidence"]
+                self.assertEqual([entry["criterion"] for entry in evidence], node["acceptance"])
+                for index, entry in enumerate(evidence):
+                    pointer = f"{key}#/acceptance/{index}"
+                    self.assertIsInstance(entry["evidence"], str, pointer)
+                    self.assertTrue(entry["evidence"].strip(), pointer)
+
+        pair = (nodes[parent], nodes[child])
+        claims = Counter(c for node in pair for c in node["acceptance"])
+        identities = Counter(
+            case["id"] for node in pair for case in node["specification"]["bdd_scenarios"]
+        )
+        for criterion in criteria:
+            self.assertEqual(claims[criterion], 1, criterion)
+        for scenario in scenarios:
+            self.assertEqual(identities[scenario["id"]], 1, scenario["id"])
+
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):
             with self.subTest(relation=relation):

@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0046
 title: M7 · Compare a PlaneGate threshold change at two boundaries
 kind: spec
 created_at: '2026-12-26T19:55:53Z'
-updated_at: '2026-12-26T21:56:33Z'
-status: outlined
+updated_at: '2026-12-27T06:53:11Z'
+status: reviewed
 depends_on:
 - SPECLINK-SPEC-0045
 relates_to:
@@ -117,4 +117,51 @@ specification:
     - When the variant retains one of two labelled points and the baseline retains neither
     - Then report removal of 1/2 versus 2/2 and share only aggregate results
     - And the host leaves admission not_evaluated and issues no pass or fail decision
+acceptance_evidence:
+- criterion: Verify the pinned M5 address and both M6 observations per case in three distinct runs of
+    one instrumented build. Pair the same input before PlaneGate with the immediate PlaneGate output and
+    separately with the final ColorPlateaus output. Require each output to be a subset of the preceding
+    point set with unchanged end assignments. Require distinct boundary names and consistent observation
+    origin within and across runs. Pair direct observations by operation and invocation within a run.
+    Reject reuse of the pair across runs.
+  evidence: The 06b1578 replay recorded observed_pass for [paired-boundaries](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M7/mapping.json#L7)
+    under SPECLINK-SPEC-0046#/acceptance/0 at bfcb212 via [ComparisonTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift#L268).
+    The direct pair was accepted. Reusing a pair, repeating a boundary, mixing origins or inserting a
+    foreign point suppressed comparison. Identity checks do not certify capture. The record is provider_reported
+    with admission not_evaluated.
+- criterion: Match cases, point identities and end assignments, labels, M6 context, initialization, samples
+    and fitted plane across runs. Require relief mode. Repeat the baseline at scale 1 and require identical
+    per-case output point sets at each boundary. Ignore ordering. Reject malformed inputs. For incompatible
+    measurements, identify mismatches and withhold all comparison results.
+  evidence: The 06b1578 replay recorded observed_pass for [compatible-replays](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M7/mapping.json#L8)
+    under SPECLINK-SPEC-0046#/acceptance/1 at bfcb212 via [ComparisonTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift#L136).
+    Reordering was harmless. A same-count swap, fit drift and context changes blocked both outputs. The
+    local repeat matched and annotation drift also withheld deltas. The record is provider_reported with
+    admission not_evaluated.
+- criterion: Change only the scale of the final asymmetric residual limits from 1 to a different finite
+    positive value. Exercise 1.25 in the local MarkerMap pilot. Keep the shared tolerance T and fitting
+    unchanged. For scale above 1 the immediate output must include all baseline gate points. For scale
+    below 1 it must be a subset. Allow downstream losses in either direction.
+  evidence: The 06b1578 replay recorded observed_pass for [isolated-scale](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M7/mapping.json#L9)
+    under SPECLINK-SPEC-0046#/acceptance/2 at bfcb212 via [ComparisonTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift#L148).
+    Both impossible gate changes were rejected. The linked local replay preserved all baseline gate points
+    at scale 1.25. This is a local replay, with no device or product verdict. The record is provider_reported
+    with admission not_evaluated.
+- criterion: Compare variant against baseline by case at each boundary. Identify recovered and newly lost
+    ends using the same initial coverage. Report changes in total points, duplicate matches and unmatched
+    points separately. Preserve M6 background removal numerators, denominators and unavailability reasons.
+  evidence: The 06b1578 replay recorded observed_pass for [output-deltas](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M7/mapping.json#L10)
+    under SPECLINK-SPEC-0046#/acceptance/3 at bfcb212 via [ComparisonTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/ComparisonTests.swift#L80).
+    B was recovered only at PlaneGate. Another fixture exchanged A for B at equal count. Two extra points
+    gave one duplicate and one unmatched point with no removal rate. Labelled removal changed from 2/2
+    to 1/2 separately. The record is provider_reported with admission not_evaluated.
+- criterion: Share only aggregate observations or opaque references. Keep case identities, captures, point
+    sets, paths, mismatch details and actual pins local. Neither digests nor distinct run IDs prove execution.
+    Leave improvement, policy compliance and evidence admission undecided.
+  evidence: The 06b1578 replay recorded observed_pass for [comparison-scope](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M7/mapping.json#L11)
+    under SPECLINK-SPEC-0046#/acceptance/4 at bfcb212 via [SummaryTests control](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Tests/ArchitectureBindingTests/SummaryTests.swift#L166).
+    The summary separated additional points, duplicates and unmatched counts at each output. The incompatible
+    export omitted counts and diagnostics. These changes imply no improvement. The record is provider_reported
+    with admission not_evaluated.
+maturity: 0.6
 gate_state: none

@@ -2,8 +2,8 @@ id: SPECLINK-SPEC-0030
 title: FeaturePassport → criterion
 kind: spec
 created_at: '2026-12-26T02:28:34Z'
-updated_at: '2026-12-26T04:07:46Z'
-status: outlined
+updated_at: '2026-12-27T06:48:59Z'
+status: reviewed
 depends_on: []
 relates_to:
 - SPECLINK-SPEC-0001
@@ -22,6 +22,21 @@ acceptance:
 - Resolve one approved mapping to the correct spec revision, pointer, operation and report.
 - Reject a changed revision or ambiguous mapping. A compound passport criterion cannot silently satisfy
   two requirements.
+acceptance_evidence:
+- criterion: Resolve one approved mapping to the correct spec revision, pointer, operation and report.
+  evidence: The [M8 mapping](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/M8/mapping.json#L8)
+    bound selected-report to SPECLINK-SPEC-0047#/acceptance/1 at bfcb212 for M8.evaluate and criterion_evaluation.
+    Following the [replay procedure](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Experiments/ArchitectureBinding/Proof/REPLAY.md),
+    the 06b1578 replay recorded one observed_pass row covering seven selectors, including testPinnedExampleAndShareableFields.
+    The full run passed all 44 selectors. The filtered control was refused. The 0030 claim covers only
+    this mapping. The owner approved the mechanism. Product acceptance remains outside scope. The record
+    is provider_reported with admission not_evaluated.
+- criterion: Reject a changed revision or ambiguous mapping. A compound passport criterion cannot silently
+    satisfy two requirements.
+  evidence: The [mapping controls](https://github.com/0al-spec/SpecLink/blob/f9985f049fa05afd71e746c37082681e4d03d8ad/Tools/test-architecture-mapping.py#L49)
+    rejected a missing revision, swapped and duplicate pointers, combined claims and a missing binding.
+    Sharing a test did not allow one claim to satisfy two requirements. These are isolated mapping checks
+    outside the XCTest count. The record is provider_reported with admission not_evaluated.
 prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
   code. Preserve the following product objective. Map the passport obligation to the reviewed SpecGraph
   revision and exact acceptance pointer. Follow the RFC 0245 proposal.
@@ -40,4 +55,5 @@ specification:
     - Given a passport covers selection and unchanged input
     - When only the selection binding is reviewed
     - Then the second claim stays unresolved
+maturity: 0.6
 gate_state: none

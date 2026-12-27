@@ -1,13 +1,13 @@
 {
-  "schema_version": 1,
-  "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb",
-  "passport_digest": "sha256:636f83dd7af8c7cfb36e5f3b08ed276468ced612beacdce87faa547319fad557",
-  "plan_digest": "sha256:b6d8ed8134e4da8cb310413be680457dcaf4fbee8b1ddfc02c8fc0fa8352bdd5",
+  "schema_version": 2,
+  "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153",
+  "passport_digest": "sha256:e53830108ee0e6a259f042e9e2ead7b699ca2b06c9842127c1c09416f62e7f34",
+  "plan_digest": "sha256:d6fe80e28bb305b15d02d5897bf5164b40f44b64f23f546957ceaf36996c9017",
   "pointers": [
-    {"criterion": "paired-boundaries", "pointer": "/acceptance/0"},
-    {"criterion": "compatible-replays", "pointer": "/acceptance/1"},
-    {"criterion": "isolated-scale", "pointer": "/acceptance/2"},
-    {"criterion": "output-deltas", "pointer": "/acceptance/3"},
-    {"criterion": "comparison-scope", "pointer": "/acceptance/4"}
+    {"criterion": "paired-boundaries", "node_id": "SPECLINK-SPEC-0046", "pointer": "/acceptance/0"},
+    {"criterion": "compatible-replays", "node_id": "SPECLINK-SPEC-0046", "pointer": "/acceptance/1"},
+    {"criterion": "isolated-scale", "node_id": "SPECLINK-SPEC-0046", "pointer": "/acceptance/2"},
+    {"criterion": "output-deltas", "node_id": "SPECLINK-SPEC-0046", "pointer": "/acceptance/3"},
+    {"criterion": "comparison-scope", "node_id": "SPECLINK-SPEC-0046", "pointer": "/acceptance/4"}
   ]
 }

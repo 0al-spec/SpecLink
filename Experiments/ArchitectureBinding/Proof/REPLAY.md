@@ -40,8 +40,10 @@ local trials. The runner asks SwiftPM for the binary directory with
 loads that code from `ArchitectureBindingTests.so` and records the separate
 launcher as `testRunnerDigest`. Both digests must remain stable across the run.
 
-Read `gaps` alongside `observations`. M5 acceptance 6 and M7 acceptance 2
-require private trials. A public check can support the public portion of a
+Read `gaps` alongside `observations`. M5 on 0044 `/acceptance/3`
+and M7 on 0046 `/acceptance/2` require private trials. The three selector
+claims on 0048 share the M5 passport. Match every row by its pinned node
+ID and pointer together. A public check can support the public portion of a
 mixed criterion while the private portion remains open. The runner records
 `provider_reported` observations with admission `not_evaluated`. Product
 outcomes and independent review remain separate.

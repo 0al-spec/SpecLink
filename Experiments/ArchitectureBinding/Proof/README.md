@@ -1,10 +1,11 @@
 # ArchitectureBinding · criterion bindings
 
-This is a draft [0030](../../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0030.yaml)
-exercise on public fixtures. Each passport criterion has one explicit
-`/acceptance/N` address, one binding and a limited claim equal to that
-acceptance item. Human reviewers assess the meaning of the link and the
-adequacy of each check. A local resolution supplies no approval or admission.
+This local profile exercises [0030](../../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0030.yaml)
+on public fixtures. Four FeaturePassport v1 documents bind 22 individual claims
+to five reviewed declarations. Each address contains a full Git revision, a
+node ID, its exact file digest and one `/acceptance/N` pointer. Human reviewers
+assess meaning and authority. The checker resolves the declared structure.
+The `reviewed` state belongs to the graph node. Admission stays `not_evaluated`.
 
 ## Inspect the entire plan
 
@@ -28,14 +29,35 @@ object only after resolving the whole set. The [negative controls](../../../Tool
 accept an optional `--scratch DIR` for isolated copies and leave source files
 untouched. They swap accepted pointers, combine claims, remove a binding,
 change Git and input bytes, substitute another valid passport and alter
-operation and report independently.
+operation and report independently. They also exchange parent and child
+pointers together with their claim text and binding references, invalidate
+each graph edge, substitute a private trial ID and move selectors between
+private-only and mixed checks. The 0030 controls pair selection with stale
+inputs. Another pair shares one selector and loses its second binding.
 
 ## Follow a row
 
+The package uses v2 [pointer lists](M5/mapping.json) with a mandatory
+`node_id` on every entry. The checker combines it with the pointer before
+matching any claim. The M5 passport references both
+[0044](../../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0044.yaml)
+and [0048](../../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0048.yaml).
+0044 depends on 0048 and 0048 refines 0044. Each binding selects exactly
+one of these contracts. The checker also compares the stable criterion ID
+against the independently retained order in `CLAIMS` and the claim against
+the full acceptance text.
+
+For example, `same-address` resolves to 0048 `/acceptance/0` and
+`local-declaration` resolves to 0044 `/acceptance/0`. Changing an ID's address
+invalidates the join even if both texts and every child digest are updated.
+M6, M7 and M8 each reference one node. All four milestones keep the v1
+FeaturePassport and measurement plan formats. The driver receives the same
+`architecture_mapping_v1` fields for all rows.
+
 For example, [M5 mapping](M5/mapping.json) pins the full Git revision, the
 [passport](M5/passport.json) bytes and the [plan](M5/plan.json) bytes. The
-checker independently selects the expected milestone, node, mapping digest,
-stable operation and report kind. The passport locator fixes the workspace,
+checker independently selects the expected milestone, node set, mapping digest,
+stable operation and report kind. Each passport locator fixes the workspace,
 node path, lifecycle state and exact node digest. Read a pointer against
 those retained Git bytes. Each declaration and Swift source must still match
 its working file byte for byte. A whitespace-only edit also invalidates it.
@@ -55,19 +77,20 @@ Always inspect every returned row, including repeated selectors. The host
 must reconcile the union of selectors with discovery and outcomes. Check
 `privateTrialRequired` independently of the selector list. M5 needs a separate
 private trial with no public selector. M7 combines synthetic selectors and
-a separate private comparison. Use the corresponding `privateTrialID` to
-identify each gap. Only the synthetic fixtures belong in this repository.
+a separate private comparison. The checker independently fixes `privateTrialID` for
+`private-map` on 0044 `/acceptance/3` and `isolated-scale` on 0046
+`/acceptance/2`. Only the synthetic fixtures belong in this repository.
 The mapping reports `provider_reported` and `admission: not_evaluated`.
 
 ## Refresh after a reviewed change
 
 1. Retain a commit containing the changed node and Swift sources. Review
    acceptance, lifecycle status, claims, exact selectors and production
-   symbols against that commit. Update the affected criteria and pointers
-   explicitly, including any newly split obligation.
+   symbols against that commit. Review the affected criterion IDs, node addresses,
+   contract references and stable positions in `CLAIMS` together.
 2. Set the mapping's `revision` and each Swift anchor's `revision` to that
-   full commit. Update `locator.review_state` and `locator.spec_sha256` on
-   the exact committed node file. Review each distinct operation and report.
+   full commit. Set each locator’s `review_state` and `spec_sha256` from
+   its exact committed node bytes. Review each distinct operation and report.
 3. Use `shasum -a 256 FILE` on each final file and prepend `sha256:` to its
    lowercase hex. Update `passport_digest` in the plan and mapping, then
    `plan_digest` in the mapping. Set the checked mapping digest in `PINS`

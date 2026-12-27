@@ -1,13 +1,13 @@
 {
-  "schema_version": 1,
-  "revision": "bfcb21253948c80d921bc3ad1d8f713c8eefa8eb",
-  "passport_digest": "sha256:c969f62bfc601976740f2b5165d8fcd7765d6f7d7f9bf414873e66d49ce35a11",
-  "plan_digest": "sha256:704930dd3ebde9a57bf02b5fe4faacbc1e868786cf3fa510f4f9cbd8d1c6e0d1",
+  "schema_version": 2,
+  "revision": "e6f4550247af7e3ca8f62f4610b63defc7d3c153",
+  "passport_digest": "sha256:7ae6692147f780aa31e4c5235830e149b5d282a4640cda3e228d8f664bceab25",
+  "plan_digest": "sha256:15b1bc843db2be8457b459b13974c7ca07ba9c60f08b6831fdac8f7cfe198c14",
   "pointers": [
-    {"criterion": "pinned-run", "pointer": "/acceptance/0"},
-    {"criterion": "observation-origin", "pointer": "/acceptance/1"},
-    {"criterion": "covered-ends", "pointer": "/acceptance/2"},
-    {"criterion": "labelled-removal", "pointer": "/acceptance/3"},
-    {"criterion": "measurement-scope", "pointer": "/acceptance/4"}
+    {"criterion": "pinned-run", "node_id": "SPECLINK-SPEC-0045", "pointer": "/acceptance/0"},
+    {"criterion": "observation-origin", "node_id": "SPECLINK-SPEC-0045", "pointer": "/acceptance/1"},
+    {"criterion": "covered-ends", "node_id": "SPECLINK-SPEC-0045", "pointer": "/acceptance/2"},
+    {"criterion": "labelled-removal", "node_id": "SPECLINK-SPEC-0045", "pointer": "/acceptance/3"},
+    {"criterion": "measurement-scope", "node_id": "SPECLINK-SPEC-0045", "pointer": "/acceptance/4"}
   ]
 }

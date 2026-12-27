@@ -103,6 +103,24 @@ only writes linked to the requested job.
 describe the profile and its trust boundary. The result is local and
 `provider_reported`. Admission remains `not_evaluated`.
 
+### Use the installed reader
+
+The `spec-index` executable in Developer can review the same files directly.
+Set `EXPECTED_PLAN_SHA256` to the digest retained when the plan was approved.
+Use the executable built in [Install](#install).
+
+```sh
+"$bin/spec-index" --report-delivery passport.json plan.json \
+    "${EXPECTED_PLAN_SHA256:?supply the pinned sha256 digest}" journal.json
+```
+
+A valid review writes one JSON report to stdout. Exit code 0 means
+`consistent`, 1 with a report means `inconsistent`, and 2 means
+`missing_evidence`. An invalid request or unreadable input exits with 1,
+an empty stdout and a generic diagnostic on stderr. Check for a report
+before interpreting the outcome. The adoption trial checks the installed
+command's output byte for byte against the independent Swift reader.
+
 ## Read Supervisor evidence
 
 The `terminal` and `stdout` closures of `UseVerifier.supervisor` now return

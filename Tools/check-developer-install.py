@@ -152,13 +152,18 @@ def record_delivery(app, binary, work, run):
     return cases
 
 
-def check_delivery_reader(executable, cases, env):
+def check_delivery_reader(executable, index, cases, env):
     passport, plan, digest, complete = cases["complete"]
     folder = passport.parent
 
     def review(*args):
         return subprocess.run([*SANDBOX, executable, *args], cwd=folder, env=env, capture_output=True)
 
+    def installed(*args):
+        return subprocess.run([*SANDBOX, index, "--report-delivery", *args],
+                              cwd=folder, env=env, capture_output=True)
+
+    exit_codes = {"consistent": 0, "inconsistent": 1, "missing_evidence": 2}
     results = {}
     for label, expected, writes, boundary, reason in [
         ("complete", "consistent", 1, None, None),
@@ -177,6 +182,9 @@ def check_delivery_reader(executable, cases, env):
                 and report["source"]["binding"] == "kiosk-display" and report["source"]["planDigest"] == inputs[2]
                 and report["run"] == read(inputs[1])["run"] and job["applications"] == writes
                 and job["findings"] == findings, f"Wrong {label} receiver result")
+        cli = installed(*inputs)
+        require(cli.returncode == exit_codes[expected] and not cli.stderr and cli.stdout == output.stdout,
+                f"Installed delivery report or exit code differs for {label}")
         (inputs[1].parent / "report.json").write_bytes(output.stdout)
         results[label] = expected
 
@@ -187,16 +195,24 @@ def check_delivery_reader(executable, cases, env):
             and foreign["findings"] == [{"boundary": "caller", "reason": "missing"}],
             "A different run supplied the missing caller")
     missing = folder / "missing"
+    malformed = folder / "malformed.json"
+    malformed.write_bytes(b'{"payload":"private-sentinel",')
     wrong = digest[:-1] + ("1" if digest[-1] == "0" else "0")
     for inputs, expected_error in [
         ([], b"Usage: DeliveryReader PASSPORT PLAN PLAN_SHA256 JOURNAL\n"),
         ([passport, plan, digest, missing], b"Cannot read delivery input.\n"),
         ([passport, plan, wrong, missing], b"Invalid delivery evidence.\n"),
         ([passport, plan, digest, plan], b"Invalid delivery evidence.\n"),
+        ([passport, plan, digest, malformed], b"Invalid delivery evidence.\n"),
+        ([passport, plan, digest], b"Usage: DeliveryReader PASSPORT PLAN PLAN_SHA256 JOURNAL\n"),
+        ([passport, plan, digest, complete, "unexpected"], b"Usage: DeliveryReader PASSPORT PLAN PLAN_SHA256 JOURNAL\n"),
     ]:
         failed = review(*inputs)
         require(failed.returncode != 0 and not failed.stdout and failed.stderr == expected_error,
                 "Unexpected delivery verdict")
+        cli = installed(*inputs)
+        require(cli.returncode == 1 and not cli.stdout and cli.stderr == b"spec-index: rejected request or journal\n",
+                "Installed receiver command emitted a report or leaked input details")
     return results
 
 
@@ -253,10 +269,11 @@ def trial(work, swift):
 
     combined_files = record_delivery(app, binary(app), work / "combined-delivery", run)
     reader = binary(app) / "DeliveryReader"
-    delivery = check_delivery_reader(reader, runtime_files, env)
-    require(check_delivery_reader(reader, combined_files, env) == delivery, "Delivery changed after tool adoption")
-    prompt = check_prompt_reader(binary(app) / "PromptReader", work, env)
     tools = binary(kit)
+    index = tools / "spec-index"
+    delivery = check_delivery_reader(reader, index, runtime_files, env)
+    require(check_delivery_reader(reader, index, combined_files, env) == delivery, "Delivery changed after tool adoption")
+    prompt = check_prompt_reader(binary(app) / "PromptReader", work, env)
 
     def verify_catalog():
         run(*SANDBOX, tools / "spec-catalog", "verify-local", "passport.json", "plan.json",

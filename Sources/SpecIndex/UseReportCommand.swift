@@ -3,7 +3,7 @@ import Foundation
 import SpecEvidence
 
 enum UseReportCommand: String {
-    case route = "--report-use", prompt = "--report-prompt"
+    case route = "--report-use", prompt = "--report-prompt", delivery = "--report-delivery"
 
     func run(_ arguments: [String], encoder: JSONEncoder) throws {
         func read(_ index: Int) throws -> Data {
@@ -14,6 +14,18 @@ enum UseReportCommand: String {
         }
         let report: UseReport
         switch self {
+        case .delivery:
+            guard arguments.count == 6 else {
+                throw Catalog.Problem("Expected passport, receiver plan, pinned digest and journal")
+            }
+            let delivery = try ReceiverPlan.review(passport: read(2), plan: read(3), digest: arguments[4],
+                                                   journal: { try read(5) })
+            var output = try delivery.json()
+            output.append(0x0A)
+            FileHandle.standardOutput.write(output)
+            if delivery.status == .missingEvidence { exit(2) }
+            if delivery.status != .consistent { exit(1) }
+            return
         case .route:
             guard arguments.count >= 7 else {
                 throw Catalog.Problem("Expected workspace, passport, mapping, request and plan")

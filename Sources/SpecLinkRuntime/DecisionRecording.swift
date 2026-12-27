@@ -110,14 +110,37 @@ extension DecisionFlow {
         _ recording: DecisionRecording<Decision, Input, Output>?,
         decide: () throws -> Decision, bind: (Decision) throws -> Input, consume: (Input) throws -> Output
     ) rethrows -> Output {
-        let call = recording.map { DecisionCall(recording: $0) }
-        let decision = try decide()
-        let choice = call?.choose(decision)
-        let input = try bind(decision)
-        let argument = choice.flatMap { call?.receive(input, after: $0) }
-        let output = try consume(input)
-        if let argument { call?.returned(output, after: argument) }
-        return output
+        guard let recording else { return try consume(bind(decide())) }
+        let call = DecisionCall(recording: recording)
+        return try linked(decide: decide, bind: bind, consume: consume,
+                          onDecision: call.choose, onInput: call.receive, onReturn: call.returned)
+    }
+
+    /// A synchronous client can observe projected values on the caller's
+    /// isolation domain without retaining the input or requiring it to be Sendable.
+    static func recording<Decision, Input>(
+        operationID: UUID,
+        decide: () throws -> Decision, bind: (Decision) throws -> Input, consume: (Input) throws -> Bool,
+        decision: (Decision) -> UInt32, input: (Input) -> UInt32,
+        caller: (DecisionReference<DecisionPoint.Choice>) -> Void,
+        offering: (Input, DecisionReference<DecisionPoint.Argument>) -> Void,
+        sample: (DecisionSample) -> Void
+    ) rethrows -> Bool {
+        let callID = UUID()
+        return try linked(decide: decide, bind: bind, consume: consume, onDecision: { value in
+            let choice = DecisionReference<DecisionPoint.Choice>(operationID: operationID, callID: callID)
+            caller(choice)
+            sample(.init(point: DecisionPoint(.decision(choice)), code: decision(value)))
+            return choice
+        }, onInput: { actual, choice in
+            let argument = DecisionReference<DecisionPoint.Argument>(operationID: operationID, callID: callID)
+            sample(.init(point: DecisionPoint(.input(argument, after: choice)), code: input(actual)))
+            offering(actual, argument)
+            return argument
+        }, onReturn: { accepted, argument in
+            let result = DecisionReference<DecisionPoint.Result>(operationID: operationID, callID: callID)
+            sample(.init(point: DecisionPoint(.output(result, after: argument)), code: accepted ? 1 : 0))
+        })
     }
 
     /// Stay on the caller's isolation domain. No detached tasks, cancellation

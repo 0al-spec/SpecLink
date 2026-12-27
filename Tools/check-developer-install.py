@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import uuid
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,10 +34,11 @@ def select_manifest(app, selection):
 
 
 def stage_client(app):
-    for module in ("LaneKit", "Visit"):
+    for module in ("LaneKit", "Visit", "DeliveryTrial"):
         (app / "Sources" / module).mkdir(parents=True)
     shutil.copyfile(LANE / "Sources/LaneKit/Policy.swift", app / "Sources/LaneKit/Policy.swift")
-    shutil.copyfile(FIXTURE / "Visit.swift", app / "Sources/Visit/Visit.swift")
+    for name in ("Visit", "DeliveryTrial"):
+        shutil.copyfile(FIXTURE / f"{name}.swift", app / "Sources" / name / f"{name}.swift")
     select_manifest(app, "Runtime")
 
 
@@ -44,9 +46,10 @@ def add_tools(app):
     # Keep the application sources. Install only the optional package and its authored inputs.
     select_manifest(app, "Developer")
     shutil.copyfile(LANE / "Sources/LaneKit/Lane.swift", app / "Sources/LaneKit/Lane.swift")
-    reader = app / "Sources/PromptReader"
-    reader.mkdir()
-    shutil.copyfile(FIXTURE / "PromptReader.swift", reader / "PromptReader.swift")
+    for name in ("PromptReader", "DeliveryReader"):
+        reader = app / "Sources" / name
+        reader.mkdir()
+        shutil.copyfile(FIXTURE / f"{name}.swift", reader / f"{name}.swift")
     shutil.copytree(LANE / "Tests", app / "Tests")
     for name in ("Catalog", "mapping", "passport", "plan"):
         shutil.copyfile(LANE / f"{name}.json", app / f"{name}.json")
@@ -130,6 +133,89 @@ def check_prompt_reader(executable, work, env):
     return results
 
 
+def record_delivery(app, binary, work, run):
+    """Give each ticket a fresh intent and pin all plans before the first send."""
+    prepare = runpy.run_path(str(FIXTURE / "delivery_fixture.py"))["prepare"]
+    producer = binary / "DeliveryTrial"
+    source = app / "Sources/DeliveryTrial/DeliveryTrial.swift"
+    work.mkdir()
+    modes = {"complete": "carry", "lost": "lose", "misrouted": "carry", "overflow": "overflow"}
+    trials = {name: prepare(work / name, source, producer) for name in modes}
+    require(len({intent[0] for _, intent in trials.values()}) == len(trials), "Reused delivery run")
+    cases = {}
+    for label, (files, intent) in trials.items():
+        actual = str(uuid.uuid4()).upper() if label == "misrouted" else intent[-1]
+        journal = work / label / "journal.json"
+        result = run(*SANDBOX, producer, modes[label], journal, *intent, actual)
+        require(result == b"accepted=true displayed=[2]\n", f"Unexpected {label} application")
+        cases[label] = (*files, journal)
+    return cases
+
+
+def check_delivery_reader(executable, index, cases, env):
+    passport, plan, digest, complete = cases["complete"]
+    folder = passport.parent
+
+    def review(*args):
+        return subprocess.run([*SANDBOX, executable, *args], cwd=folder, env=env, capture_output=True)
+
+    def installed(*args):
+        return subprocess.run([*SANDBOX, index, "--report-delivery", *args],
+                              cwd=folder, env=env, capture_output=True)
+
+    exit_codes = {"consistent": 0, "inconsistent": 1, "missing_evidence": 2}
+    results = {}
+    for label, expected, writes, boundary, reason in [
+        ("complete", "consistent", 1, None, None),
+        ("lost", "missing_evidence", 0, "entry", "missing"),
+        ("misrouted", "inconsistent", 1, "entry", "receiver"),
+        ("overflow", "missing_evidence", 0, "effect", "missing"),
+    ]:
+        inputs = cases[label]
+        output = review(*inputs)
+        require(output.returncode == 0 and not output.stderr and output.stdout.endswith(b"\n"),
+                f"DeliveryReader failed for {label}")
+        report = json.loads(output.stdout)
+        job, = report["jobs"]
+        findings = [] if reason is None else [{"boundary": boundary, "reason": reason}]
+        require(report["status"] == job["status"] == expected and report["admission"] == "not_evaluated"
+                and report["source"]["binding"] == "kiosk-display" and report["source"]["planDigest"] == inputs[2]
+                and report["run"] == read(inputs[1])["run"] and job["applications"] == writes
+                and job["findings"] == findings, f"Wrong {label} receiver result")
+        cli = installed(*inputs)
+        require(cli.returncode == exit_codes[expected] and not cli.stderr and cli.stdout == output.stdout,
+                f"Installed delivery report or exit code differs for {label}")
+        (inputs[1].parent / "report.json").write_bytes(output.stdout)
+        results[label] = expected
+
+    substituted = review(*cases["lost"][:3], complete)
+    require(substituted.returncode == 0 and not substituted.stderr, "Cross-run replay failed")
+    foreign, = json.loads(substituted.stdout)["jobs"]
+    require(foreign["status"] == "missing_evidence" and foreign["applications"] == 0
+            and foreign["findings"] == [{"boundary": "caller", "reason": "missing"}],
+            "A different run supplied the missing caller")
+    missing = folder / "missing"
+    malformed = folder / "malformed.json"
+    malformed.write_bytes(b'{"payload":"private-sentinel",')
+    wrong = digest[:-1] + ("1" if digest[-1] == "0" else "0")
+    for inputs, expected_error in [
+        ([], b"Usage: DeliveryReader PASSPORT PLAN PLAN_SHA256 JOURNAL\n"),
+        ([passport, plan, digest, missing], b"Cannot read delivery input.\n"),
+        ([passport, plan, wrong, missing], b"Invalid delivery evidence.\n"),
+        ([passport, plan, digest, plan], b"Invalid delivery evidence.\n"),
+        ([passport, plan, digest, malformed], b"Invalid delivery evidence.\n"),
+        ([passport, plan, digest], b"Usage: DeliveryReader PASSPORT PLAN PLAN_SHA256 JOURNAL\n"),
+        ([passport, plan, digest, complete, "unexpected"], b"Usage: DeliveryReader PASSPORT PLAN PLAN_SHA256 JOURNAL\n"),
+    ]:
+        failed = review(*inputs)
+        require(failed.returncode != 0 and not failed.stdout and failed.stderr == expected_error,
+                "Unexpected delivery verdict")
+        cli = installed(*inputs)
+        require(cli.returncode == 1 and not cli.stdout and cli.stderr == b"spec-index: rejected request or journal\n",
+                "Installed receiver command emitted a report or leaked input details")
+    return results
+
+
 def trial(work, swift):
     app = work / "Lane"
     stage_client(app)
@@ -168,6 +254,7 @@ def trial(work, swift):
     require(initial == b"lane=priority linked=3\n" and before == (app / "Package.resolved").read_bytes(),
             "Unexpected initial observation or lock change")
 
+    runtime_files = record_delivery(app, binary(app), work / "runtime-delivery", run)
     kit = add_tools(app)
     locks = {p: (p / "Package.resolved").read_bytes() for p in (kit, app)}
     chosen = read(app / "Package.resolved")["pins"]
@@ -180,8 +267,13 @@ def trial(work, swift):
     after = run(*SANDBOX, binary(app) / "Visit")
     require(after == initial, "Adding the binding changed the observed operation")
 
-    prompt = check_prompt_reader(binary(app) / "PromptReader", work, env)
+    combined_files = record_delivery(app, binary(app), work / "combined-delivery", run)
+    reader = binary(app) / "DeliveryReader"
     tools = binary(kit)
+    index = tools / "spec-index"
+    delivery = check_delivery_reader(reader, index, runtime_files, env)
+    require(check_delivery_reader(reader, index, combined_files, env) == delivery, "Delivery changed after tool adoption")
+    prompt = check_prompt_reader(binary(app) / "PromptReader", work, env)
 
     def verify_catalog():
         run(*SANDBOX, tools / "spec-catalog", "verify-local", "passport.json", "plan.json",
@@ -209,7 +301,8 @@ def trial(work, swift):
         (folder / "report.json").write_bytes(report)
     require(all((p / "Package.resolved").read_bytes() == data for p, data in locks.items()), "Lock changed")
     return {"runtime": pin["state"]["revision"], "before": initial.decode().strip(), "after": after.decode().strip(),
-            "prompt_reader": prompt, "application_network_denied": bool(SANDBOX), "git_disabled_after_resolution": True,
+            "delivery_reader": delivery, "prompt_reader": prompt,
+            "application_network_denied": bool(SANDBOX), "git_disabled_after_resolution": True,
             "admission": "not_evaluated"}
 
 

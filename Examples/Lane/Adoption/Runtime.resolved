@@ -1,12 +1,12 @@
 {
-  "originHash" : "b224ab9580ee869efc416eb1e005a4c4b37f120610e4bdd8125a096ccac3239f",
+  "originHash" : "ba3c3b20f447b4974cc10be8dab3acc603096204d9a0eb7440aa7e32ab849dfa",
   "pins" : [
     {
       "identity" : "speclink",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/0al-spec/SpecLink.git",
       "state" : {
-        "revision" : "172e014b939be4cc33b0e90d8e147ce049f556af"
+        "revision" : "2ac386163dc62859774ba32367a91325c3641fd2"
       }
     }
   ],

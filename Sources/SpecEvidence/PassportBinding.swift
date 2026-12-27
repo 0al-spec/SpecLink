@@ -108,6 +108,7 @@ struct PassportDocument: Decodable {
     struct Probe: Decodable {
         let id, event: String
         let required: Bool?
+        let required_when: String?
         let element_ids, required_runtime_fields, attributes: [String]?
     }
     struct Element: Decodable {

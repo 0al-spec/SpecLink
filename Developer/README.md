@@ -23,7 +23,7 @@ The app and the tool package both select the same remote Git identity.
 ```swift
 dependencies: [
     .package(url: "https://github.com/0al-spec/SpecLink.git",
-             revision: "172e014b939be4cc33b0e90d8e147ce049f556af"),
+             revision: "2ac386163dc62859774ba32367a91325c3641fd2"),
     .package(name: "Tools", path: "Toolchain/Developer")
 ]
 ```
@@ -50,6 +50,76 @@ These commands expect a local FeaturePassport, a use plan, a Swift mapping
 and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
 describes generating the initial catalog. Keep compiler outputs and
 recordings separate from the source bundle.
+
+## Follow an asynchronous decision
+
+Keep the [producer](../Examples/Lane/Adoption/DeliveryTrial.swift) on
+`SpecLinkRuntime` alone. A separate [reader](../Examples/Lane/Adoption/DeliveryReader.swift)
+needs only `SpecEvidence`. The application owns its FeaturePassport, its projections
+and a private queue for observations.
+
+1. Select one criterion and one local binding. Map the five roles in
+   [the plan](../Examples/Lane/Adoption/delivery_fixture.py) to the application's
+   own element and probe IDs. Assign a fresh run ID for each execution. Pin
+   the exact plan bytes as `sha256:<lowercase hex>` independently of the journal.
+2. Bind a `DeliveryMessage` to the actual payload in `DeliveryRecording.send`.
+   Carry it across the queue. Record a read before filtering and carry that
+   `DeliveryRead` through any deferred work. Enter the handler using the
+   receiver's own identity. Record the executed branch with `write()` or
+   `refuse()`. A successful send only confirms queue acceptance.
+3. Encode `DeliveryJournal(events: events)` with `JSONEncoder`. Hand these
+   bytes directly to the reader. The reader resolves the passport, binding,
+   five required probes and pinned plan before calling the journal closure.
+
+```swift
+import Foundation
+import SpecEvidence
+
+let report = try ReceiverPlan.review(
+    passport: passportBytes, plan: planBytes, digest: expectedPlanDigest,
+    journal: { try Data(contentsOf: journalURL) }
+)
+let output = try report.json()
+```
+
+For an in-memory producer, pass a `DeliveryJournal` through the
+`observations:` closure. Use the byte overload for retained files so
+duplicate and unexpected keys can be checked before the original representation
+is lost. A malformed request throws and produces no verdict. For a valid
+request inspect `report.status`, each job's `findings`, and `report.unlinked`.
+
+The adoption trial sends the same lane number in four independent executions.
+Each send succeeds and the display writes lane 2 once. The report counts
+only writes linked to the requested job.
+
+| Observation | Status | Linked writes | First finding |
+| --- | --- | ---: | --- |
+| Token reaches the assigned display | `consistent` | 1 | None |
+| Deferred work loses its read reference | `missing_evidence` | 0 | Missing entry |
+| A different display writes the lane | `inconsistent` | 1 | Wrong receiver |
+| The observer drops the final write record | `missing_evidence` | 0 | Missing effect |
+
+[Receiver rules and limits](../Design/DecisionUse/AsyncDelivery.md#application-owned-passports)
+describe the profile and its trust boundary. The result is local and
+`provider_reported`. Admission remains `not_evaluated`.
+
+### Use the installed reader
+
+The `spec-index` executable in Developer can review the same files directly.
+Set `EXPECTED_PLAN_SHA256` to the digest retained when the plan was approved.
+Use the executable built in [Install](#install).
+
+```sh
+"$bin/spec-index" --report-delivery passport.json plan.json \
+    "${EXPECTED_PLAN_SHA256:?supply the pinned sha256 digest}" journal.json
+```
+
+A valid review writes one JSON report to stdout. Exit code 0 means
+`consistent`, 1 with a report means `inconsistent`, and 2 means
+`missing_evidence`. An invalid request or unreadable input exits with 1,
+an empty stdout and a generic diagnostic on stderr. Check for a report
+before interpreting the outcome. The adoption trial checks the installed
+command's output byte for byte against the independent Swift reader.
 
 ## Read Supervisor evidence
 
@@ -150,7 +220,9 @@ the local catalog, a typed consumer and the bound test. Its second manifest
 keeps the same direct Git dependency. The driver exercises the CLI and
 checks the runtime checkout and lock files. It also builds `PromptReader`
 as a separate executable with a single product dependency and tests the
-four stdout cases above using a synthetic capture. It stores the resolved graphs
+four stdout cases above using a synthetic capture. The same app runs the
+four delivery cases before and after adoption. The reader also checks a
+journal against a different run. The driver stores the resolved graphs
 and both test attempts in the destination. Only a successful trial writes
 the top-level `report.json`.
 

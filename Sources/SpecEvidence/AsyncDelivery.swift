@@ -2,7 +2,7 @@ import Foundation
 import SpecLink
 
 /// Local, single-copy profile. Jobs may finish in either order.
-enum DeliveryPolicy: Codable, Equatable, Sendable {
+public enum DeliveryPolicy: Codable, Equatable, Sendable {
     case oneWrite
     case allowOldRefusal(current: Int)
 
@@ -12,126 +12,121 @@ enum DeliveryPolicy: Codable, Equatable, Sendable {
     }
 }
 
-struct DeliveryJob: Codable, Equatable, Sendable {
-    let id, dispatch, receiver: UUID
-    let generation: Int
-    let policy: DeliveryPolicy
+public struct DeliveryJob: Codable, Equatable, Sendable {
+    public let id, dispatch, receiver: UUID
+    public let generation: Int
+    public let policy: DeliveryPolicy
+
+    /// Describe one pinned assignment. The host validates the whole set before review.
+    public init(id: UUID, dispatch: UUID, receiver: UUID, generation: Int, policy: DeliveryPolicy) {
+        self.id = id
+        self.dispatch = dispatch
+        self.receiver = receiver
+        self.generation = generation
+        self.policy = policy
+    }
 }
 
-/// The application carries this identity on the message. The plan's address,
-/// the address here and the receiver's own identity are independent witnesses.
-struct DeliveryMessage: Equatable, Sendable {
-    let run, operation, dispatch, address: UUID
-    let generation: Int
-}
-
-private extension DeliveryMessage {
+private extension DeliveryEnvelope {
     func sharesDispatch(with other: Self) -> Bool {
         run == other.run && operation == other.operation && dispatch == other.dispatch
     }
 }
 
-struct DeliveryID: Hashable, Sendable {
-    let run, operation, id: UUID
-}
-
-enum DeliveryEvent: Equatable, Sendable {
-    case caller(run: UUID, job: UUID, choice: DecisionReference<DecisionPoint.Choice>)
-    case sample(run: UUID, DecisionSample)
-    case offer(argument: DecisionReference<DecisionPoint.Argument>, message: DeliveryMessage)
-    case discard(DeliveryMessage)
-    case read(DeliveryMessage, id: DeliveryID, code: UInt32)
-    case filter(read: DeliveryID)
-    case entry(read: DeliveryID, invocation: DeliveryID, receiver: UUID, code: UInt32)
-    case refusal(invocation: DeliveryID)
-    case write(invocation: DeliveryID)
-}
-
-struct DeliveryFinding: Equatable, Sendable {
-    enum Boundary: Int, Sendable {
+public struct DeliveryFinding: Encodable, Equatable, Sendable {
+    public enum Boundary: String, Encodable, CaseIterable, Sendable {
         case plan, caller, decision, argument, dispatch, output, read, entry, effect
+
+        fileprivate var order: Int { Self.allCases.prefix { $0 != self }.count }
     }
 
-    enum Reason: Comparable, Sendable {
+    public enum Reason: Comparable, Encodable, Sendable {
         case missing, brokenLink, binding, receiver, duplicate, conflict, prohibited, invalidProjection
         case mismatch(expected: UInt32, observed: UInt32)
     }
 
-    let boundary: Boundary
-    let reason: Reason
+    public let boundary: Boundary
+    public let reason: Reason
 }
 
-enum DeliveryStop: Hashable, Sendable {
+public enum DeliveryStop: String, Encodable, Sendable {
     case declined, discarded, filtered, refused, written
 }
 
 /// Only approved codes and receiver identities may leave the local journal.
 /// Read and invocation IDs are scoped by the report's run and operation.
-enum DeliveryFact<Value: Hashable & Sendable>: Hashable, Sendable {
+public enum DeliveryFact<Value: Hashable & Sendable>: Hashable, Sendable {
     case absent, withheld, observed(Value)
 }
 
-struct DeliveryTrace: Equatable, Sendable {
-    struct Read: Hashable, Sendable {
-        let id: UUID
-        let code: DeliveryFact<UInt32>
+public struct DeliveryTrace: Encodable, Equatable, Sendable {
+    public struct Read: Encodable, Hashable, Sendable {
+        public let id: UUID
+        public let code: DeliveryFact<UInt32>
     }
 
-    struct Entry: Hashable, Sendable {
-        let read, invocation: UUID
-        let receiver: DeliveryFact<UUID>
-        let code: DeliveryFact<UInt32>
-        let effects: Set<DeliveryStop>
+    public struct Entry: Encodable, Hashable, Sendable {
+        public let read, invocation: UUID
+        public let receiver: DeliveryFact<UUID>
+        public let code: DeliveryFact<UInt32>
+        public let effects: Set<DeliveryStop>
     }
 
-    var decision: DeliveryFact<UInt32> = .absent
-    var argument: DeliveryFact<UInt32> = .absent
-    var dispatch: DeliveryFact<UUID> = .absent
-    var address: DeliveryFact<UUID> = .absent
-    var accepted: DeliveryFact<Bool> = .absent
-    var reads = Set<Read>()
-    var entries = Set<Entry>()
+    public fileprivate(set) var decision: DeliveryFact<UInt32> = .absent
+    public fileprivate(set) var argument: DeliveryFact<UInt32> = .absent
+    public fileprivate(set) var dispatch: DeliveryFact<UUID> = .absent
+    public fileprivate(set) var address: DeliveryFact<UUID> = .absent
+    public fileprivate(set) var accepted: DeliveryFact<Bool> = .absent
+    public fileprivate(set) var reads = Set<Read>()
+    public fileprivate(set) var entries = Set<Entry>()
 }
 
-struct DeliveryResult: Equatable, Sendable {
-    let trace: DeliveryTrace
-    let job: UUID
-    let applications: Int
-    let lastLinked: DeliveryFinding.Boundary
-    let witnesses: Set<DeliveryStop>
-    let findings: [DeliveryFinding]
+public struct DeliveryResult: Encodable, Equatable, Sendable {
+    public let trace: DeliveryTrace
+    public let job: UUID
+    public let applications: Int
+    public let lastLinked: DeliveryFinding.Boundary
+    public let witnesses: Set<DeliveryStop>
+    public let findings: [DeliveryFinding]
 
-    enum Endpoint: Equatable {
+    public enum Endpoint: Encodable, Equatable, Sendable {
         case unknown, conflicting, observed(DeliveryStop)
     }
 
-    var endpoint: Endpoint {
+    public var endpoint: Endpoint {
         if witnesses.count > 1 || findings.contains(where: { $0.reason == .conflict }) { return .conflicting }
         guard let witness = witnesses.first else { return .unknown }
         return .observed(witness)
     }
 
-    var status: UseReport.Status {
+    public var status: UseReport.Status {
         findings.reduce(.consistent) {
             $0.including($1.reason == .missing ? .missingEvidence : .inconsistent)
         }
     }
 }
 
-struct DeliveryReport: Equatable, Sendable {
-    let mode = "provider_reported"
-    let admission = "not_evaluated"
-    let source: ReceiverPlan.Target
-    let run, operation: UUID
-    let jobs: [DeliveryResult]
-    let unlinked: Int
+public struct DeliveryReport: Encodable, Equatable, Sendable {
+    public let schemaVersion = 1
+    public let mode = "provider_reported"
+    public let admission = "not_evaluated"
+    public let source: ReceiverPlan.Target
+    public let run, operation: UUID
+    public let jobs: [DeliveryResult]
+    public let unlinked: Int
 
-    var status: UseReport.Status {
+    public var status: UseReport.Status {
         jobs.reduce(.consistent) { $0.including($1.status) }
     }
 }
 
 extension DeliveryPlan {
+    /// Review one scoped journal in the request's job order.
+    public func review(journal: DeliveryJournal) throws -> DeliveryReport {
+        try journal.validateReferences()
+        return review(events: journal.events)
+    }
+
     func review(events: [DeliveryEvent]) -> DeliveryReport {
         // This profile has one copy per dispatch. Invocation IDs distinguish
         // executions. A second copy of the same witness changes nothing.
@@ -169,7 +164,7 @@ private struct DeliveryCheck {
         if writes.count > 1 { record(.effect, .duplicate) }
         let ordered = findings.sorted {
             if $0.boundary == $1.boundary { return $0.reason < $1.reason }
-            return $0.boundary.rawValue < $1.boundary.rawValue
+            return $0.boundary.order < $1.boundary.order
         }
         return DeliveryResult(trace: trace, job: job.id, applications: writes.count, lastLinked: last,
                               witnesses: witnesses, findings: ordered)
@@ -212,7 +207,7 @@ private struct DeliveryCheck {
 
     /// A copied reference in another run contradicts the scope even when
     /// the local sample is absent. Do not pair by equal values or call order.
-    private mutating func sample<T>(_ boundary: Boundary, _ match: (DecisionSample) -> T?) -> T? {
+    private mutating func sample<T>(_ boundary: Boundary, _ match: (DeliverySample) -> T?) -> T? {
         let local = plan.run
         if events.contains(where: { event in
             if case .sample(let run, let sample) = event { return run != local && match(sample) != nil }
@@ -224,7 +219,7 @@ private struct DeliveryCheck {
         }
     }
 
-    private mutating func caller() -> DecisionReference<DecisionPoint.Choice>? {
+    private mutating func caller() -> DeliveryReference<DecisionPoint.Choice>? {
         let id = job.id
         let run = plan.run, operation = plan.operation
         guard let choice = unique(.caller, { event in
@@ -252,7 +247,7 @@ private struct DeliveryCheck {
         return choice
     }
 
-    private mutating func send() -> (DeliveryMessage, UInt32?)? {
+    private mutating func send() -> (DeliveryEnvelope, UInt32?)? {
         guard let choice = caller() else { return nil }
         let observed: UInt32? = sample(.decision) { sample in
             if case .decision(choice) = sample.point.link {
@@ -290,7 +285,7 @@ private struct DeliveryCheck {
         return (message, input)
     }
 
-    private mutating func offered(_ argument: DecisionReference<DecisionPoint.Argument>) -> DeliveryMessage? {
+    private mutating func offered(_ argument: DeliveryReference<DecisionPoint.Argument>) -> DeliveryEnvelope? {
         let run = plan.run, operation = plan.operation
         guard let message = unique(.dispatch, { event in
             if case .offer(argument, let message) = event { return message }
@@ -327,7 +322,7 @@ private struct DeliveryCheck {
         return message
     }
 
-    private mutating func receive(_ offer: (DeliveryMessage, UInt32?)) {
+    private mutating func receive(_ offer: (DeliveryEnvelope, UInt32?)) {
         let (message, input) = offer
         if events.contains(where: { event in
             switch event {

@@ -12,6 +12,19 @@ public enum DecisionFlow {
         onInput: (Input, Reference) -> Reference,
         onReturn: (Output, Reference) -> Void
     ) rethrows -> Output {
+        try linked(decide: decide, bind: bind, consume: consume,
+                   onDecision: onDecision, onInput: onInput, onReturn: onReturn)
+    }
+
+    // The runtime uses distinct stage types while run accepts a common reference.
+    static func linked<Decision, Input, Output, Choice, Argument>(
+        decide: () throws -> Decision,
+        bind: (Decision) throws -> Input,
+        consume: (Input) throws -> Output,
+        onDecision: (Decision) -> Choice,
+        onInput: (Input, Choice) -> Argument,
+        onReturn: (Output, Argument) -> Void
+    ) rethrows -> Output {
         let decision = try decide()
         let decisionEvent = onDecision(decision)
         let input = try bind(decision)

@@ -8,7 +8,7 @@ private final class Capture: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [DecisionSample] = []
 
-    func send(_ message: DeliveryMessage, job: UUID, decision: UInt32, input: UInt32,
+    func send(_ message: DeliveryEnvelope, job: UUID, decision: UInt32, input: UInt32,
               accepted: Bool) throws -> [DeliveryEvent] {
         let recorder = DecisionRecording<UInt32, UInt32, Bool>(
             operationID: message.operation, decision: { $0 }, input: { $0 },
@@ -36,7 +36,7 @@ private final class Capture: @unchecked Sendable {
 
 private struct Episode {
     let run = UUID(), operation = UUID(), job = UUID(), dispatch = UUID(), receiver = UUID()
-    var message: DeliveryMessage {
+    var message: DeliveryEnvelope {
         .init(run: run, operation: operation, dispatch: dispatch, address: receiver, generation: 16)
     }
     let readID = UUID(), invocationID = UUID()
@@ -165,7 +165,7 @@ private func deliveryPilotRejectsAmbiguousDispatches() throws {
     let plan = try trial.plan()
     let sent = try trial.sent()
     let events = sent + [trial.received, trial.entered, trial.write]
-    let changed = DeliveryMessage(run: trial.run, operation: trial.operation, dispatch: trial.dispatch,
+    let changed = DeliveryEnvelope(run: trial.run, operation: trial.operation, dispatch: trial.dispatch,
                                   address: UUID(), generation: 18)
     let other = try Capture().send(changed, job: UUID(), decision: 1, input: 1, accepted: true)
     let collision = plan.review(events: events + other)
@@ -216,7 +216,7 @@ private func deliveryPilotRejectsForeignReferences() throws {
     #expect(misplaced.jobs[0].applications == 0)
     let localEvents = sent + [trial.received, trial.entered, trial.write]
     for (run, operation) in [(foreignRun, trial.operation), (trial.run, UUID())] {
-        let foreign = DeliveryMessage(run: run, operation: operation, dispatch: trial.dispatch,
+        let foreign = DeliveryEnvelope(run: run, operation: operation, dispatch: trial.dispatch,
                                       address: trial.receiver, generation: 16)
         let otherRead = DeliveryID(run: run, operation: operation, id: trial.readID)
         let otherCall = DeliveryID(run: run, operation: operation, id: trial.invocationID)

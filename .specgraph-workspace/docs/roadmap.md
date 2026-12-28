@@ -30,6 +30,8 @@ The [M9 lifecycle record](reviews/m9-lifecycle.md) follows 0049 from [adoption](
 
 The fourth direct child of 0005 still triggers `refinement_fan_out_pressure`. [Proposal 0009](proposals/0009-async-decision-delivery.md#structure-at-adoption) explains why 0049 refines 0005 directly.
 
+**Proposed M10 · Generated dependencies and DecisionFlow.** [Executable Intent — From Intent to Outcome](proposals/0010-executable-intent.md) follows an obligation from its source to a user outcome. The [0050 candidate](drafts/0010/SPECLINK-SPEC-0050.yaml) starts with one synchronous Swift operation. Can only the binding object supply a template reader to a helper? Compare two valid choices, a wrong choice passed faithfully, a masked argument change and a wrong return. This draft stays outside the canonical graph and the historical preview.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

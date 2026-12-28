@@ -1,0 +1,172 @@
+id: SPECLINK-SPEC-0050
+title: M10 · Generate scoped dependencies and DecisionFlow
+kind: spec
+created_at: '2026-12-28T18:57:27Z'
+updated_at: '2026-12-28T19:04:40Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0005
+- SPECLINK-SPEC-0012
+- SPECLINK-SPEC-0027
+- SPECLINK-SPEC-0028
+- SPECLINK-SPEC-0030
+- SPECLINK-SPEC-0049
+refines:
+- SPECLINK-SPEC-0013
+inputs:
+- docs/proposals/0010-executable-intent.md
+acceptance:
+- Generate a typed synchronous choose, bind and consume operation with its DecisionFlow recording in a
+  separate SwiftPM client. Resolve one pinned local criterion, binding, site, plan, profile and Swift
+  mapping against the catalog and declarations. Reject stale, ambiguous, missing or incompatible wiring
+  before use. Require no manual composition of the observed call in application logic.
+- Generate a narrow read dependency for the binding object alone. Exercise two providers and let the same
+  helper read through the binding object’s port. Reject that access through other roles, a missing provider
+  and undeclared writes through the generated surface. On a witnessed read refusal preserve the failure
+  and protected state without invoking the consumer. No consumer input or return is required on that branch.
+- Check the choice against an independent domain rule separately from its transfer. Under trusted projections
+  link the decision, actual argument before masking and actual return within one run, operation and call.
+  Verify express to express to EXPRESS and standard to standard to STANDARD. Distinguish a wrong choice
+  passed faithfully, a masked input change and a changed return alone. Reject a faulty projection before
+  use or detect it with an independent witness.
+- Compare required observations against a caller expectation fixed before execution. Retain gaps for a
+  lost input or an entirely unobserved expected call despite the expected return. Do not infer bypass
+  from silence. Distinguish a bound test with no result from runtime gaps and keep test outcomes independent
+  of observation findings.
+- Preserve calls, effects and results with recording enabled, losing a sample or disabled. Disabled recording
+  performs no projections and emits no samples. Limit reports to approved projections and scoped links
+  with provider_reported findings and admission not_evaluated. Repeat from fixed inputs and compare the
+  full authoring and verification work with the explicit path, including remaining manual steps.
+specification:
+  objective: Let a Swift author supply domain behavior once and see whether the renderer received the
+    chosen service even when a template hides a substitution.
+  scope:
+    in:
+    - One local SwiftPM client with a pure choice, a separate binding object that reads through one declared
+      port and a renderer returning a mark.
+    - Reviewed stage declarations, projection rules, provider selection, independent caller expectations
+      and an explicit control for the same behavior.
+    out:
+    - Prescribing macro syntax, inferring domain semantics from field names or mandating a new mapping
+      language.
+    - Proving purity, transitive effect control, observation authenticity, physical printing, asynchronous
+      delivery, rollout or admission.
+  bdd_scenarios:
+  - id: SPECLINK-GENERATION-0050-BUILD
+    scenario: Generate the observed operation from the selected declarations
+    steps:
+    - Given a separate SwiftPM client with a pinned local binding and typed choice, binding and rendering
+      behavior
+    - When the client generates and builds the operation twice from the same inputs
+    - Then both builds select the same site, ports, projections and test obligation
+    - And application logic neither assembles DecisionFlow nor emits its samples manually
+  - id: SPECLINK-GENERATION-0050-WIRING
+    scenario: Refuse a broken composition
+    steps:
+    - Given a valid operation with one owner for its read dependency
+    - When separate controls change a pinned input, leave two possible bindings, omit the owner or connect
+      incompatible stages
+    - Then each configuration fails validation or compilation before serving a call
+    - And a requested external mapping cannot silently fall back to the local check
+  - id: SPECLINK-GENERATION-0050-PORT
+    scenario: Keep the read capability on the binding object
+    steps:
+    - Given a binding object that reads a template and a chooser that only needs priority
+    - When two providers supply different template values to the same binding logic in separate runs
+    - Then the binding reads from the selected provider and follows the corresponding template rule
+    - And a helper reads through the binding object’s port but the same helper call with the chooser or
+      renderer dependencies fails validation or compilation
+    - And a missing provider, a read through the chooser or renderer dependencies and a write through
+      the read port cannot compile or pass validation
+  - id: SPECLINK-GENERATION-0050-REFUSAL
+    scenario: Stop at the refused read
+    steps:
+    - Given a provider that refuses a read and a rule protecting the previous label on refusal
+    - When binding fails after the choice
+    - Then the caller sees the declared failure and an independent witness sees zero consumer calls and
+      an unchanged label
+    - And the witnessed refusal needs no consumer input or return and produces no missing input finding
+      or fabricated later event
+    - And without a refusal witness the missing input alone cannot establish a refusal
+  - id: SPECLINK-GENERATION-0050-MATCH
+    scenario: Follow the argument through the generated call
+    steps:
+    - Given a priority parcel with an independent rule requiring express and a reviewed profile mapping
+      express to EXPRESS
+    - When the chooser selects express and the actual job carries express to the renderer
+    - Then the choice satisfies the rule and the linked decision, argument and returned EXPRESS establish
+      a consistent transfer
+    - And equal values from another call cannot replace the required links
+  - id: SPECLINK-GENERATION-0050-STANDARD
+    scenario: Exercise the other valid branch
+    steps:
+    - Given an ordinary parcel with an independent rule requiring standard and a profile mapping standard
+      to STANDARD
+    - When the chooser selects standard and the renderer receives standard and returns STANDARD
+    - Then the choice satisfies the rule and the linked transfer is consistent
+  - id: SPECLINK-GENERATION-0050-CHOICE
+    scenario: Carry a wrong choice faithfully
+    steps:
+    - Given a priority parcel for which the independent rule requires express
+    - When the chooser selects standard and the renderer receives standard and returns STANDARD
+    - Then the choice violates the rule while the observed transfer of standard remains consistent
+  - id: SPECLINK-GENERATION-0050-MASK
+    scenario: Detect a changed argument behind the expected word
+    steps:
+    - Given a choice of express and a renderer that can override its input
+    - When the binding passes standard and the override still produces EXPRESS
+    - Then the first observed mismatch is at consumer_input and the finding is inconsistent
+    - And a test checking only the word can still pass
+  - id: SPECLINK-GENERATION-0050-OUTPUT
+    scenario: Change only the returned mark
+    steps:
+    - Given a priority parcel with a correct choice of express and a profile mapping express to EXPRESS
+    - When the renderer receives express but returns STANDARD
+    - Then the linked input agrees with the decision and the first observed mismatch is at output
+    - And the finding is inconsistent despite the correct choice and handoff
+  - id: SPECLINK-GENERATION-0050-PROJECTION
+    scenario: Challenge a type-correct projection
+    steps:
+    - Given a job carrying standard with an express override and an independent witness of the actual
+      service
+    - When a proposed input projection reads the override instead of the service field
+    - Then validation or comparison with the witness rejects the projection
+    - And the matching word cannot qualify that projection for the handoff check
+  - id: SPECLINK-GENERATION-0050-GAP
+    scenario: Lose the middle observation
+    steps:
+    - Given a correct priority operation with a required input observation
+    - When the recorder loses only the argument sample
+    - Then the remaining decision and return cannot establish handoff and the finding is missing_evidence
+      at consumer_input
+  - id: SPECLINK-GENERATION-0050-BYPASS
+    scenario: Compare an empty journal with an independent caller expectation
+    steps:
+    - Given the driver requires one observed operation before launching the case
+    - When the driver witnesses a direct call returning EXPRESS outside the generated path
+    - Then the expected call lacks evidence despite the correct word
+    - And an empty journal alone cannot distinguish bypass, recording loss and no invocation
+  - id: SPECLINK-GENERATION-0050-FILTER
+    scenario: Exclude a bound test
+    steps:
+    - Given a bound test and an independent successful observation for the same criterion
+    - When a filter excludes the bound test
+    - Then the test has no_result even though the observation is consistent
+  - id: SPECLINK-GENERATION-0050-OFF
+    scenario: Keep observation separate from behavior
+    steps:
+    - Given the same inputs and provider for explicit and generated paths
+    - When the recorder accepts samples, loses the input or is disabled in separate runs
+    - Then the domain calls, state changes and results match the explicit baseline
+    - And disabled recording performs zero projections and emits zero samples
+    - And only approved projections and scoped links enter reports with admission not_evaluated
+  - id: SPECLINK-GENERATION-0050-REPEAT
+    scenario: Account for the work on a fresh run
+    steps:
+    - Given the explicit path and a generated alternative using fixed declarations and the same controls
+    - When a second run repeats generation, build, test selection and verification
+    - Then findings agree for each case without reusing events from the first run
+    - And the comparison lists repeated facts, human decisions and maintenance, agent judgments and repeated
+      operations across code, configuration, tests and scripts

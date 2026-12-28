@@ -51,6 +51,17 @@ and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
 describes generating the initial catalog. Keep compiler outputs and
 recordings separate from the source bundle.
 
+## Generate an adapter from Swift declarations
+
+Run `"$bin/spec-index" --emit-flow --help` for the invocation. The indexer follows
+the selected catalog roles into the SwiftPM target. The decision function supplies
+the request and decision types. The consumer supplies its argument type. The output
+function supplies its return type. Open the header of `Flow.generated.swift` to find
+each source symbol, then follow the three private function references through the
+call. The author still chooses the input member, read port, provider and expectations.
+[BoundDispatch](../Examples/BoundDispatch/README.md) shows the complete client and
+a type-correct projection that hides a changed argument.
+
 ## Follow an asynchronous decision
 
 Keep the [producer](../Examples/Lane/Adoption/DeliveryTrial.swift) on

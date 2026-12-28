@@ -244,6 +244,10 @@ if __name__ == "__main__":
     parser.add_argument("--scratch-path", type=Path)
     parser.add_argument("--cache-path", type=Path)
     args = parser.parse_args()
+    label = ROOT / CLIENT / "Sources/ParcelKit/Label.swift"
+    if "typealias FlowDecision" not in label.read_text():
+        parser.error("This historical comparison requires the client from #55. See Experiments/FlowAliases/README.md "
+                     "for the pinned archive, or run python3 -B Tools/check-flow.py with a fresh directory.")
     work = args.work.resolve()
     for name in FIXTURES:
         if work.is_relative_to((ROOT / "Examples" / name).resolve()):

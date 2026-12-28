@@ -89,6 +89,10 @@ public struct RouteSelector: Sendable {
 
 Используйте `import SpecLinkRuntime`. Это проверенная ревизия разработки. Для подключения макросов, тестов, генератора и `SpecEvidence` к своему клиенту используйте [Developer](Developer/README.md). Он получает FeaturePassport по закреплённой Git-ревизии. В [Host](Host/Package.swift) дополнительно собраны демонстрационный Route и тесты репозитория.
 
+## Откуда генератор берёт типы
+
+В [BoundDispatch](Examples/BoundDispatch/README.md) клиент объявляет заказ `ParcelOrder` и три функции на Swift. Команда `spec-index --emit-flow --help` показывает пример запуска. Индексатор читает аргумент и результат выбора, аргумент получателя и результат печати. Шапка `Flow.generated.swift` указывает файл и функцию для каждой позиции. Поле входа и порт чтения выбирает автор в mapping.
+
 ## Запуск инструментов разработки
 
 Нужны Swift 6.4, Git, curl, tar, shasum и POSIX shell. Первое выполнение требует сети для получения зависимостей. Из корня клона выполните

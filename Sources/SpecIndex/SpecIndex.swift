@@ -11,7 +11,7 @@ final class Index: SyntaxVisitor {
     let file: String
     let locations: SourceLocationConverter
     var links: [Link] = []
-    var topLevelFunctions: [String] = []
+    var topLevelFunctions: [(name: String, declaration: FunctionDeclSyntax)] = []
     var problems: [String] = []
 
     init(catalog: Catalog, file: String, tree: SourceFileSyntax) {
@@ -106,7 +106,7 @@ final class Index: SyntaxVisitor {
 
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
         if node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true {
-            topLevelFunctions.append(identifierName(node.name))
+            topLevelFunctions.append((identifierName(node.name), node))
         }
         let location = locations.location(for: node.funcKeyword.positionAfterSkippingLeadingTrivia)
         let line = location.line
@@ -259,7 +259,7 @@ struct SpecIndex {
             arguments.removeSubrange(1...2)
         }
         guard packageFiles == nil ? arguments.count >= 3 : arguments.count == 2 else {
-            throw Catalog.Problem("Usage: spec-index [--root repository] [--xunit results.xml [--entries hits.jsonl]] [--package-description file.json] Catalog.json [file.swift ...]")
+            throw Catalog.Problem("Usage: spec-index --emit-flow --help, or spec-index [--root repository] [--xunit results.xml [--entries hits.jsonl]] [--package-description file.json] Catalog.json [file.swift ...]")
         }
         let catalog = try Catalog.read(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
         guard catalog.client == nil else { throw Catalog.Problem("Use --client-snapshot or --client-report") }

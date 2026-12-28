@@ -38,11 +38,6 @@ private struct Catalog: Decodable {
     let passport: Identity
 }
 
-private struct Order: Decodable {
-    let priority: Bool
-    let pieces: Int
-}
-
 private struct Request: Decodable {
     let operationID: UUID
     let artifactDigest, revision: String
@@ -73,8 +68,8 @@ enum Run {
             drops.withLock { $0 += 1 }
         })
 
-        let order = try JSONDecoder().decode(Order.self, from: Data(contentsOf: root.appendingPathComponent("order.json")))
-        let input = FlowRequest(priority: order.priority, pieces: order.pieces)
+        let order = try Data(contentsOf: root.appendingPathComponent("order.json"))
+        let input = try JSONDecoder().decode(ParcelOrder.self, from: order)
         let result: Result
         do {
             if mode == .direct {

@@ -2,24 +2,78 @@ import CatalogModel
 import Foundation
 import SpecEvidence
 import SwiftParser
+import SwiftSyntax
 
 enum ClientCommand: String {
+    case flow = "--emit-flow"
     case capture = "--client-snapshot"
     case report = "--client-report"
 
     func run(_ arguments: [String], encoder: JSONEncoder) throws {
-        guard arguments.count == (self == .capture ? 5 : 7) else {
-            throw Catalog.Problem("Expected ROOT PACKAGE_DESCRIPTION CATALOG [SNAPSHOT XUNIT]")
+        let usage = "spec-index --emit-flow ROOT PACKAGE_DESCRIPTION CATALOG MAPPING OUTPUT"
+        if self == .flow && arguments.dropFirst(2) == ["--help"] {
+            print("""
+            \(usage)
+            Resolve the catalog's decision, consumer and output functions in the selected SwiftPM target.
+            Read the request and decision from decision argument 1 and result, input from consumer argument 1,
+            and output from the output result. The mapping selects the input member and binding port.
+            Check the named catalog and mapping against ROOT/passport.json and ROOT/plan.json.
+
+            From a prepared BoundDispatch client directory:
+              swift package describe --type json > package.json
+              spec-index --emit-flow . package.json Catalog.json mapping.json Sources/ParcelKit/Flow.generated.swift
+            Refresh the package description before regenerating. Compile with SwiftPM to check the wiring.
+            """)
+            return
+        }
+        let count = switch self { case .capture: 5; case .report, .flow: 7 }
+        guard arguments.count == count else {
+            throw Catalog.Problem(self == .flow ? "Usage: \(usage)"
+                : "Expected ROOT PACKAGE_DESCRIPTION CATALOG [SNAPSHOT XUNIT]")
         }
         func read(_ index: Int) throws -> Data { try Data(contentsOf: URL(fileURLWithPath: arguments[index])) }
         let root = URL(fileURLWithPath: arguments[2]).standardizedFileURL.resolvingSymlinksInPath()
         let catalog = try Catalog.read(read(4))
-        let snapshot = try ClientSnapshot(root: root, description: read(3), catalog: catalog)
-        let bytes = try encoder.encode(snapshot) + Data([10])
+        guard let client = catalog.client else { throw Catalog.Problem("Expected a client catalog") }
+        func declared(_ path: String) throws -> Data {
+            guard try RepositoryPath.relative(path, to: root) == path else {
+                throw Catalog.Problem("Aliased client declaration")
+            }
+            return try Data(contentsOf: root.appendingPathComponent(path))
+        }
+        let description = try read(3)
+        let mapping: Data
+        let roles: [Catalog.ClientBinding.Role]
         switch self {
-        case .capture:
+        case .flow:
+            mapping = try read(5)
+            roles = client.roles
+        case .capture, .report:
+            mapping = try declared("mapping.json")
+            roles = [client.consumer, client.output]
+        }
+        guard Catalog.sha256(mapping) == client.mappingDigest else { throw Catalog.Problem("Flow mapping digest mismatch") }
+        let projection = try CatalogProjection.local(passport: declared("passport.json"),
+            plan: declared("plan.json"), mapping: mapping)
+        guard Catalog.sha256(projection) == catalog.digest else { throw Catalog.Problem("Stale local binding") }
+        let input = try ClientSources(root: root, description: description, catalog: catalog, roles: roles)
+        if self == .flow {
+            let adapter = try catalog.decisionAdapter(mapping: mapping, source: input.flowTypes(catalog))
+            try writeFlow(adapter, to: URL(fileURLWithPath: arguments[6]))
+            return
+        }
+
+        // A snapshot always uses the exact catalog being built, even if another file was passed.
+        var sources = input.sources
+        sources["Package.swift"] = Catalog.sha256(try declared("Package.swift"))
+        sources["Catalog.json"] = Catalog.sha256(try declared("Catalog.json"))
+        guard sources["Catalog.json"] == catalog.digest else { throw Catalog.Problem("Different build catalog") }
+        let snapshot = ClientSnapshot(catalogDigest: catalog.digest, packageDigest: Catalog.sha256(description),
+                                      sources: sources, links: input.links)
+        let bytes = try encoder.encode(snapshot) + Data([10])
+        if self == .capture {
             FileHandle.standardOutput.write(bytes)
-        case .report:
+        } else {
             guard try read(5) == bytes else { throw Catalog.Problem("Client source or binding changed during testing") }
             let report = try ClientTestReport(catalog: catalog, links: snapshot.links,
                                               sourceDigest: Catalog.sha256(bytes), xunit: read(6))
@@ -30,30 +84,24 @@ enum ClientCommand: String {
 
 /// A local before/after check. The launcher supplies the fresh SwiftPM
 /// description and xUnit file for this attempt.
-private struct ClientSnapshot: Encodable {
+struct ClientSnapshot: Encodable {
     let schemaVersion = 1
     let catalogDigest, packageDigest: String
     let sources: [String: String]
     let links: [Link]
+}
 
-    init(root: URL, description: Data, catalog: Catalog) throws {
-        guard let client = catalog.client else { throw Catalog.Problem("Expected a client catalog") }
+struct ClientSources {
+    let links: [Link]
+    let sources: [String: String]
+    private(set) var functions: [String: [FunctionDeclSyntax]] = [:]
+    private(set) var conditionalFunctions: [String: String] = [:]
+
+    init(root: URL, description: Data, catalog: Catalog, roles: [Catalog.ClientBinding.Role]) throws {
         let members = try PackageSources.client(description, catalog: catalog, repository: root)
-        func declared(_ path: String) throws -> Data {
-            let file = try RepositoryPath.relative(path, to: root)
-            guard file == path else { throw Catalog.Problem("Aliased client declaration") }
-            return try Data(contentsOf: root.appendingPathComponent(file))
-        }
-        let projection = try CatalogProjection.local(passport: declared("passport.json"),
-            plan: declared("plan.json"), mapping: declared("mapping.json"))
-        guard Catalog.sha256(projection) == catalog.digest else { throw Catalog.Problem("Stale local binding") }
         var sources: [String: String] = [:]
         var links: [Link] = []
         var declarations: [String: [String]] = [:]
-        for path in ["Package.swift", "Catalog.json"] {
-            sources[path] = Catalog.sha256(try declared(path))
-        }
-        guard sources["Catalog.json"] == catalog.digest else { throw Catalog.Problem("Different build catalog") }
         for member in members {
             let bytes = try Data(contentsOf: root.appendingPathComponent(member.path))
             sources[member.path] = Catalog.sha256(bytes)
@@ -68,21 +116,27 @@ private struct ClientSnapshot: Encodable {
             }
             links += index.links
             if !member.isTest {
-                for name in index.topLevelFunctions { declarations[name, default: []].append(member.path) }
+                for name in conditionalNames(in: tree.statements) {
+                    conditionalFunctions[name] = member.path
+                }
+                for (name, declaration) in index.topLevelFunctions {
+                    declarations[name, default: []].append(member.path)
+                    if roles.contains(where: { $0.anchor.symbol == name }) {
+                        functions[name, default: []].append(declaration)
+                    }
+                }
             }
         }
         try validateSourceLinks(links, catalog: catalog)
         guard links.filter({ $0.kind == "scope" || $0.kind == "implements" }).count == 1 else {
             throw Catalog.Problem("Expected one linked decision site")
         }
-        for role in [client.consumer, client.output] {
+        for role in roles {
             guard declarations[role.anchor.symbol] == [role.anchor.path] else {
-                throw Catalog.Problem("Missing or ambiguous declaration for \(role.element)")
+                throw Catalog.Problem("Missing or ambiguous declaration for \(role.element) at \(role.anchor.path):\(role.anchor.symbol)")
             }
         }
         self.links = links
         self.sources = sources
-        catalogDigest = catalog.digest
-        packageDigest = Catalog.sha256(description)
     }
 }

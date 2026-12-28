@@ -7,6 +7,7 @@ extension CatalogProjection {
     public static func local(passport: Data, plan: Data, mapping: Data) throws -> Data {
         let names = try CheckedJSON.decode(Catalog.Mapping.self, from: mapping)
         try ClientMapping.checkScope(mapping)
+        try Catalog.validateFlowBinding(mapping)
         let selection = try CheckedJSON.decode(ClientMapping.self, from: mapping).client
         let config = try selection.resolve(names: names, passport: passport, plan: plan)
         let selected = config.plan
@@ -32,7 +33,7 @@ private struct ClientMapping: Decodable {
                           "outputLink", "decision", "consumer", "output", "requires"])
         guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               Set(raw.keys) == allowed, let selection = raw["client"] as? [String: Any],
-              Set(selection.keys) == fields else {
+              [fields, fields.union(["bind"])].contains(Set(selection.keys)) else {
             throw Catalog.Problem("Expected only local mapping fields")
         }
     }

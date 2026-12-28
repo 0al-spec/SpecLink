@@ -1,0 +1,8 @@
+{
+  "inputMember": "service",
+  "port": {
+    "capability": "template.read",
+    "name": "templates",
+    "interface": "TemplateReading"
+  }
+}

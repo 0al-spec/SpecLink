@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 
@@ -46,6 +47,9 @@ def check(work, cache, scratch):
     run(*swift, "--product", "RouteObservation")
     executable = binary / "RouteObservation"
     run(executable, app, "sha256:" + hashlib.sha256(executable.read_bytes()).hexdigest())
+
+    trial = runpy.run_path(str(ROOT / "Examples/BoundDispatch/trial.py"))
+    trial["check"](work, swift, binary)
 
 
 if __name__ == "__main__":

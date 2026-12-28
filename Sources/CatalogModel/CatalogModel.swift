@@ -262,13 +262,17 @@ public struct Catalog: Equatable, Sendable {
     private func dependencies(for site: Site) -> String {
         // read(_:) has already validated that every requirement resolves to a unique port.
         let fields = site.requires.map { key in ports.first { $0.capability == key }! }
+        return Self.dependencies(fields, source: site.sourceType, type: site.dependencyType)
+    }
+
+    static func dependencies(_ fields: [Port], source: String, type: String) -> String {
         let parameters = fields.map { "`\($0.name)`: any `\($0.interface)`" }.joined(separator: ", ")
-        var lines = ["    public protocol \(site.sourceType) {"]
+        var lines = ["    public protocol \(source) {"]
         for port in fields {
             lines.append("        var `\(port.name)`: any `\(port.interface)` { get }")
         }
         lines.append("    }")
-        lines.append("    public struct \(site.dependencyType): Sendable {")
+        lines.append("    public struct \(type): Sendable {")
         for port in fields {
             lines.append("        public let `\(port.name)`: any `\(port.interface)`")
         }
@@ -277,7 +281,7 @@ public struct Catalog: Equatable, Sendable {
             lines.append("            self.`\(port.name)` = `\(port.name)`")
         }
         lines.append("        }")
-        lines.append("        public init(from source: some \(site.sourceType)) {")
+        lines.append("        public init(from source: some \(source)) {")
         for port in fields {
             lines.append("            self.`\(port.name)` = source.`\(port.name)`")
         }

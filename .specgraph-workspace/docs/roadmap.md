@@ -30,7 +30,9 @@ The [M9 lifecycle record](reviews/m9-lifecycle.md) follows 0049 from [adoption](
 
 The fourth direct child of 0005 still triggers `refinement_fan_out_pressure`. [Proposal 0009](proposals/0009-async-decision-delivery.md#structure-at-adoption) explains why 0049 refines 0005 directly.
 
-**Proposed M10 · Generated dependencies and DecisionFlow.** [Executable Intent — From Intent to Outcome](proposals/0010-executable-intent.md) follows an obligation from its source to a user outcome. The [0050 candidate](drafts/0010/SPECLINK-SPEC-0050.yaml) starts with one synchronous Swift operation. Can only the binding object supply a template reader to a helper? Compare two valid choices, a wrong choice passed faithfully, a masked argument change and a wrong return. This draft stays outside the canonical graph and the historical preview.
+**M10 · Generated dependencies and DecisionFlow.** Follow 0016 → 0035 → 0007 → 0011 → [0013](../specs/nodes/SPECLINK-SPEC-0013.yaml) → [0050](../specs/nodes/SPECLINK-SPEC-0050.yaml). Can only the binding object supply a template reader to a helper? Compare two valid choices, a wrong choice passed faithfully, a masked argument change and a wrong return.
+
+The [M10 adoption record](reviews/m10-adoption.md) confirms [Executable Intent — From Intent to Outcome](proposals/0010-executable-intent.md) as the architectural direction for SpecLink. The first synchronous operation enters the graph at `outlined` with `gate_state: none`. All five criteria and fifteen scenarios retain their [draft](drafts/0010/SPECLINK-SPEC-0050.yaml) order. Implementation evidence and admission remain separate decisions.
 
 ## Choose a branch
 

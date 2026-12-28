@@ -1,6 +1,7 @@
 # 0010 · Executable Intent — From Intent to Outcome
 
-**Proposed architecture for review.** The [M10 candidate](../drafts/0010/SPECLINK-SPEC-0050.yaml)
+**Accepted architectural direction for SpecLink.** The [adoption record](../reviews/m10-adoption.md)
+preserves the original proposal and draft. [M10](../../specs/nodes/SPECLINK-SPEC-0050.yaml)
 covers one synchronous Swift operation. The wider design describes how
 projects could work together. Each project retains its own contracts,
 adoption process and authority over releases and evidence.

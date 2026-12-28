@@ -124,6 +124,21 @@ class Roadmap(unittest.TestCase):
                 self.assertRegex(source, r"\bprovider_reported\b")
                 self.assertRegex(source, r"\bnot_evaluated\b")
 
+    def test_m10_adoption_preserves_criterion_addresses_and_scenarios(self):
+        key = "SPECLINK-SPEC-0050"
+        archive = WORKSPACE / f"docs/drafts/0010/{key}.yaml"
+        draft = yaml.safe_load(archive.read_bytes())
+        _, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
+        self.assertEqual(draft["id"], key)
+        self.assertIn(key, nodes)
+        node = nodes[key]
+        self.assertEqual(node["refines"], ["SPECLINK-SPEC-0013"])
+        self.assertEqual(len(draft["acceptance"]), 5)
+        self.assertEqual(node["acceptance"], draft["acceptance"])
+        scenarios = draft["specification"]["bdd_scenarios"]
+        self.assertEqual(len(scenarios), 15)
+        self.assertEqual(node["specification"]["bdd_scenarios"], scenarios)
+
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):
             with self.subTest(relation=relation):

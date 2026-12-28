@@ -1,0 +1,56 @@
+--- a/Sources/ParcelKit/Label.swift
++++ b/Sources/ParcelKit/Label.swift
+@@ -21,2 +20,0 @@
+-// spec-index --emit-flow reads ParcelOrder and Service from this declaration.
+-// binding.json separately chooses the job member to record and the binding's read port.
+@@ -42 +40 @@
+-extension DispatchSpecFlow.Binding {
++extension Binding {
+@@ -44 +42 @@
+-        let template = try loadTemplate(chosen, using: deps.templates)
++        let template = try loadTemplate(chosen, using: templates)
+--- a/Sources/ParcelKit/Run.swift
++++ b/Sources/ParcelKit/Run.swift
+@@ -53,2 +53,10 @@
+-        let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: root
+-            .deletingLastPathComponent().appendingPathComponent("Catalog.json")))
++        let base = root.deletingLastPathComponent()
++        let catalogData = try Data(contentsOf: base.appendingPathComponent("Catalog.json"))
++        let links: Roles.Links
++        do {
++            links = try dispatch.roles.checkedLinks(catalog: catalogData, root: base)
++        } catch let drift as Roles.Drift {
++            FileHandle.standardError.write(Data("\(drift)\n".utf8))
++            exit(2)
++        }
++        let catalog = try JSONDecoder().decode(Catalog.self, from: catalogData)
+@@ -59 +67 @@
+-        let flow = try DispatchSpecFlow(.init(templates: reader))
++        let binding = Binding(templates: reader)
+@@ -62 +70 @@
+-        let recording = DispatchSpecFlow.Recording.recording(operationID: request.operationID, offer: { sample in
++        let recording = Recording.recording(operationID: request.operationID, offer: { sample in
+@@ -76 +83,0 @@
+-                let binding = DispatchSpecFlow.Binding(deps: .init(templates: reader))
+@@ -79 +86 @@
+-                result = .printed(try flow.observe(input, recording: mode == .off ? .disabled : recording))
++                result = .printed(try dispatch.observe(input, using: binding, recording: mode == .off ? .disabled : recording))
+@@ -110 +117 @@
+-            try write(sample, flow: flow, request: request, identity: catalog.passport, root: root)
++            try write(sample, links: links, request: request, identity: catalog.passport, root: root)
+@@ -125 +132 @@
+-private func write(_ sample: DecisionSample, flow: DispatchSpecFlow, request: Request,
++private func write(_ sample: DecisionSample, links: Roles.Links, request: Request,
+@@ -127 +134 @@
+-    let row = flow.fields(for: sample)
++    let row = dispatch.roles.fields(for: sample, links: links)
+--- a/Tests/ParcelChecks/LabelTests.swift
++++ b/Tests/ParcelChecks/LabelTests.swift
+@@ -11,2 +11 @@
+-    let flow = try DispatchSpecFlow(.init(templates: TestTemplates()))
+-    #expect(try flow.observe(.init(priority: true, pieces: 1)) == .express)
++    #expect(try dispatch.observe(.init(priority: true, pieces: 1), using: Binding(templates: TestTemplates())) == .express)
+@@ -17,2 +16 @@
+-    let flow = try DispatchSpecFlow(.init(templates: TestTemplates()))
+-    #expect(try flow.observe(.init(priority: false, pieces: 1)) == .standard)
++    #expect(try dispatch.observe(.init(priority: false, pieces: 1), using: Binding(templates: TestTemplates())) == .standard)

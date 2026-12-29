@@ -93,6 +93,8 @@ public struct RouteSelector: Sendable {
 
 ## Запуск инструментов разработки
 
+[Как опубликовать стопку PR и проверить её перед слиянием](Design/StackCI.md)
+
 Нужны Swift 6.4, Git, curl, tar, shasum и POSIX shell. Первое выполнение требует сети для получения зависимостей. Из корня клона выполните
 
 ```sh

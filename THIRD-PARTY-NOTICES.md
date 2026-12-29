@@ -1,6 +1,6 @@
 # Third-party notices
 
-SpecLink uses the following source snapshots in the example. SpecLink locally pins SwiftSyntax 604.0.0 in the SpecificationCore manifest and uses ContinuousClock for tracing on WASI. The original copyright and license notices follow.
+SpecLink uses the following source snapshots in the example. The original copyright and license notices follow.
 
 ## SpecificationCore
 

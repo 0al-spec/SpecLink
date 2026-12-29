@@ -7,7 +7,6 @@ tmp="$(mktemp -d "${TMPDIR:-/tmp}/speclink-preparation.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/Tools" "$tmp/Dependencies"
 cp Tools/prepare.sh "$tmp/Tools/prepare.sh"
-cp -R Patches "$tmp/Patches"
 cp -R Dependencies/SpecificationCore "$tmp/Dependencies/SpecificationCore"
 cp -R Dependencies/FeaturePassport "$tmp/Dependencies/FeaturePassport"
 cp Dependencies/.speclink-604 "$tmp/Dependencies/.speclink-604"
@@ -25,8 +24,19 @@ file=FeaturePassport/Sources/FeaturePassport/PassportValidator.swift
 printf '\n' >> "$tmp/Dependencies/$file"
 assert_rejected source
 cp "Dependencies/$file" "$tmp/Dependencies/$file"
-printf '\n' >> "$tmp/Patches/SpecificationCore-WASI.patch"
+sh "$tmp/Tools/prepare.sh" --verify
+file=SpecificationCore/Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift
+printf '\n' >> "$tmp/Dependencies/$file"
+assert_rejected core_source
+cp "Dependencies/$file" "$tmp/Dependencies/$file"
+sh "$tmp/Tools/prepare.sh" --verify
+printf '\n' >> "$tmp/Dependencies/SpecificationCore/Package.swift"
+assert_rejected core_manifest
+cp Dependencies/SpecificationCore/Package.swift "$tmp/Dependencies/SpecificationCore/Package.swift"
+sh "$tmp/Tools/prepare.sh" --verify
+printf '\n' >> "$tmp/Tools/prepare.sh"
 assert_rejected recipe
-cp Patches/SpecificationCore-WASI.patch "$tmp/Patches/SpecificationCore-WASI.patch"
+cp Tools/prepare.sh "$tmp/Tools/prepare.sh"
+sh "$tmp/Tools/prepare.sh" --verify
 : > "$tmp/Dependencies/.speclink-604"
 assert_rejected legacy_marker

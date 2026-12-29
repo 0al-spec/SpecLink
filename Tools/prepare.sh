@@ -25,7 +25,7 @@ if [ "$mode" = prepare ]; then
     lock="$base/.prepare.lock"
 fi
 
-# The stamp records the pin/patch recipe and every file in both installed
+# The stamp records the preparation recipe and every file in both installed
 # source trees. A missing, modified or legacy stamp cannot authorize a build.
 stamp() {
     tree="$1"
@@ -38,7 +38,7 @@ stamp() {
     (
         cd "$base" || exit 1
         printf 'speclink-prepared-v1\n'
-        shasum -a 256 Tools/prepare.sh Patches/SpecificationCore-604.patch Patches/SpecificationCore-WASI.patch || exit 1
+        shasum -a 256 Tools/prepare.sh || exit 1
         printf 'installed source files\n'
         cat "$stage/tree.sorted"
     ) > "$output"
@@ -75,21 +75,12 @@ fetch_snapshot() {
     printf '%s  %s\n' "$expected" "$stage/source.tar.gz" | shasum -a 256 -c -
     tar -xzf "$stage/source.tar.gz" --strip-components=1 -C "$target"
 }
-fetch_snapshot SoundBlaster/SpecificationCore f2d4e528c1ee3f0d56d7c25fe1442d87c0d2dd27 4b413630224d0455f7b18e96f3bdae3eae5cf983dfa07fa273fb74f533d0839b
+fetch_snapshot SoundBlaster/SpecificationCore 81531437411bc68b5e31288fc584f0d0f27f1e9f 132caf896e38f44ca0946de1777bf7b1895fbb39b3bac2ad1c7833013ff9eab1
 fetch_snapshot 0al-spec/FeaturePassport d41deca2cd548d21a8599fd6532dac493697b10e b25efeea28e8f47f254dc3a64057c7d16795b5fd94290676c2cef62aa634d628
-(
-    # Resolve patch paths relative to the extracted package, even inside a Git checkout.
-    export GIT_CEILING_DIRECTORIES="$stage/Dependencies"
-    cd "$stage/Dependencies/SpecificationCore"
-    git apply --no-index "$base/Patches/SpecificationCore-604.patch"
-    git apply --no-index "$base/Patches/SpecificationCore-WASI.patch"
-    grep -Fq 'exact: "604.0.0"' Package.swift
-    grep -Fq 'func specificationTraceUptime()' Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift
-)
 stamp "$stage/Dependencies" "$stage/expected"
 if [ "$existing" = true ]; then
     # A legacy marker can be upgraded only after comparison with the freshly
-    # verified archives and patched sources. Keep divergent trees intact.
+    # verified archives. Keep divergent trees intact.
     if ! stamp "$base/Dependencies" "$stage/existing" || ! cmp -s "$stage/existing" "$stage/expected"; then
         echo "Existing dependency sources differ from the pinned snapshots. Keeping them unchanged." >&2
         exit 1
@@ -113,4 +104,4 @@ if [ -e "$base/Dependencies" ] || [ -L "$base/Dependencies" ]; then
     exit 1
 fi
 mv "$stage/Dependencies" "$base/Dependencies"
-echo "Prepared SpecificationCore and FeaturePassport for SwiftSyntax 604.0.0."
+echo "Prepared SpecificationCore 2.3.0 and FeaturePassport for SwiftSyntax 604.0.0."

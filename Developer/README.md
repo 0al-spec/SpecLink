@@ -4,7 +4,7 @@ Use this package when an application already has a working rule and now
 needs typed passport references, test bindings or a verification host.
 For recording a call alone, keep the [runtime](../Package.swift) as the only
 dependency. [Host](../Host/Package.swift) also contains repository tests and
-the Route example with its own patched SpecificationCore. The developer
+the Route example with its pinned SpecificationCore dependency. The developer
 package uses the same tool sources and has no dependency on that example.
 
 ## Install

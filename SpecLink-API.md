@@ -147,17 +147,21 @@ flowchart TD
 
 ### Единая версия инструментов
 
-В демонстрации зафиксированы исходники [SpecificationCore](https://github.com/SoundBlaster/SpecificationCore/tree/ccf317060d6b244a8bda52946c8b0eebf94cdec2) и [FeaturePassport](https://github.com/0al-spec/FeaturePassport/tree/d41deca2cd548d21a8599fd6532dac493697b10e). Команда `Tools/prepare.sh` получает эти снимки, сверяет контрольные суммы и применяет локальные патчи. Патчи применяются только к локальным копиям зависимостей. Служебный файл фиксирует рецепт и полные деревья файлов. `Tools/prepare.sh --verify` проверяет их перед сборками без сетевых запросов.
+В демонстрации зафиксированы исходники [SpecificationCore 2.2.0](https://github.com/SoundBlaster/SpecificationCore/tree/f2d4e528c1ee3f0d56d7c25fe1442d87c0d2dd27) и [FeaturePassport](https://github.com/0al-spec/FeaturePassport/tree/d41deca2cd548d21a8599fd6532dac493697b10e). Команда `Tools/prepare.sh` получает эти снимки, сверяет контрольные суммы и применяет локальные патчи. Патчи применяются только к локальным копиям зависимостей. Служебный файл фиксирует рецепт и полные деревья файлов. `Tools/prepare.sh --verify` проверяет их перед сборками без сетевых запросов.
+
+Если после обновления `Tools/prepare.sh` обнаружит расхождение с установленными файлами, он сохранит текущие зависимости и завершится с ошибкой. Переместите весь каталог `Dependencies` вместе со служебным файлом в отдельный резервный каталог за пределами рабочей копии. Затем повторите `sh Tools/prepare.sh` и проверьте результат командой `sh Tools/prepare.sh --verify`.
 
 | Зависимость | Общий выбор | Что изменено |
 |---|---|---|
 | Swift | 6.4 | Хост для локальной генерации и запуска тестов |
 | SwiftSyntax | 604.0.0 | Версия FeaturePassport закреплена также в SpecificationCore и SpecLink |
-| swift-macro-testing | 0.7.0 | Поддерживает диапазон SwiftSyntax, включающий 604 |
-| swift-snapshot-testing | 1.19.7 | Обновлён тестовый граф SpecificationCore |
 | swift-crypto | 4.5.1 | Одна версия для проверки точных байтов паспорта и для FeaturePassport |
 
-Патч `SpecificationCore-604.patch` меняет манифест, файл разрешённых версий и две сигнатуры `MemberMacro`. Патч `SpecificationCore-WASI.patch` выбирает монотонные часы для веб-цели. FeaturePassport подключается библиотекой к `SpecEvidence`. При сборке `route-demo` в браузер уходят правила и регистрация входа. Анализ, схема паспорта и проверка выполняются на стороне инструментов. Отдельный вызов исполняемого файла FeaturePassport не требуется.
+При сборке примера корневой пакет SwiftPM — [Host](Host/Package.swift). Версии его зависимостей фиксирует [Host/Package.resolved](Host/Package.resolved). SwiftPM подключает SpecificationCore по локальному пути и читает его манифест. Вложенный `SpecificationCore/Package.resolved` относится к самостоятельной сборке библиотеки. Тестовые зависимости SpecificationCore в граф Host не входят.
+
+[Патч для SwiftSyntax](Patches/SpecificationCore-604.patch) закрепляет в локальном манифесте SpecificationCore ту же версию 604.0.0, которую требуют Host и FeaturePassport. [Патч для WASI](Patches/SpecificationCore-WASI.patch) использует `ContinuousClock` при включённой трассировке на WASI. На остальных платформах сохраняется `DispatchTime`.
+
+FeaturePassport подключается библиотекой к `SpecEvidence`. При сборке `route-demo` в браузер уходят правила и регистрация входа. Анализ, схема паспорта и проверка выполняются на стороне инструментов. Отдельный вызов исполняемого файла FeaturePassport не требуется.
 
 Для следующего релиза я бы оставил один проверяемый набор версий. Координация простая — обновлять манифесты и lock-файлы в одном изменении, затем собирать пример, обе конфигурации трассировки и Wasm. Различие значений `swift-tools-version` у манифестов допускается. Этот заголовок задаёт минимальную версию инструмента, с которой можно прочесть манифест.
 

@@ -75,7 +75,7 @@ fetch_snapshot() {
     printf '%s  %s\n' "$expected" "$stage/source.tar.gz" | shasum -a 256 -c -
     tar -xzf "$stage/source.tar.gz" --strip-components=1 -C "$target"
 }
-fetch_snapshot SoundBlaster/SpecificationCore ccf317060d6b244a8bda52946c8b0eebf94cdec2 4261a6e6c3dd6c9bb3936887cffbb30be997cebb4dc6765b9a98ebaa97a73e01
+fetch_snapshot SoundBlaster/SpecificationCore f2d4e528c1ee3f0d56d7c25fe1442d87c0d2dd27 4b413630224d0455f7b18e96f3bdae3eae5cf983dfa07fa273fb74f533d0839b
 fetch_snapshot 0al-spec/FeaturePassport d41deca2cd548d21a8599fd6532dac493697b10e b25efeea28e8f47f254dc3a64057c7d16795b5fd94290676c2cef62aa634d628
 (
     # Resolve patch paths relative to the extracted package, even inside a Git checkout.

@@ -33,8 +33,14 @@ python3 -B Experiments/SymbolBindings/export.py \
 ```
 
 The command prints the receipt digest on success. Repeat for the other build.
-Omit all `--case` flags for static bindings alone. The unit tests use a synthetic
-client and need only the Python standard library.
+Omit all `--case` flags for static bindings alone. For each linked, assessed
+value, the provider report must explicitly display the same code. For unassessed
+values after a gap or refusal, a present field with `null` means the value was
+withheld. An absent field means the event was missing. A trusted operator
+may supply exact public codes from the profile, e.g. `--display-code output=EXPRESS`
+and `--display-code decision=express`. This grants no verdict.
+
+The unit tests use a synthetic client and need only the Python standard library.
 
 ```sh
 python3 -B -m unittest discover -s Experiments/SymbolBindings -v
@@ -47,22 +53,22 @@ This prototype reads the staged `observed_use` client layout exercised by
 [#59](https://github.com/0al-spec/SpecLink/pull/59). The standalone exporter
 does not add those trials to the package or require their branches to merge.
 
-- `passport.json</bt>, `plan.json</bt>, `mapping.json</bt>, `Catalog.json</bt> and `source-lock.json</bt>
-  must agree with `operations/inputs/</bt> and the staged catalog.
-  The plan assigns `decision</bt>, `consumer</bt> and `output</bt>. The passport supplies
+- `passport.json`, `plan.json`, `mapping.json`, `Catalog.json` and `source-lock.json`
+  must agree with `operations/inputs/` and the staged catalog.
+  The plan assigns `decision`, `consumer` and `output`. The passport supplies
   element identifiers, roles and anchors. An element with passport role
-  `policy</bt> can occupy the `decision</bt> slot.
-- `binding.json</bt> and the mapping can name an additional owner. It must agree
-  with the catalog, the passport, `operations/bound/snapshot.json</bt> and the
-  graph's `memberOf</bt> edge. A method can exist before it acquires this binding.
-- The lock, snapshot, `package.json</bt> target and Swift Symbol Graph must locate
+  `policy` can occupy the `decision` slot.
+- `binding.json` and the mapping can name an additional owner. It must agree
+  with the catalog, the passport, `operations/bound/snapshot.json` and the
+  graph's `memberOf` edge. A method can exist before it acquires this binding.
+- The lock, snapshot, `package.json` target and Swift Symbol Graph must locate
   the same source declaration. The profile accepts one repository, one criterion
   per receipt, local catalogs v4/v7, unary Swift functions and an optional owner
   method. Ambiguous names, duplicate IDs, foreign source locations and changed
   inputs fail the export. Graph locations are zero-based. Receipt locations
   are one-based at the symbol name.
-- Each selected `operations/<case>/</bt> supplies a request, event files and a
-  `use.json</bt> report or a refusal with effects. Requests must name the binary
+- Each selected `operations/<case>/` supplies a request, event files and a
+  `use.json` report or a refusal with effects. Requests must name the binary
   digest, fixture revision, plan, criterion and binding. Events must agree on
   the operation and invocation, probe, element, sequence and parent links.
   Owner entries also require a matching snapshot site and unique operation
@@ -70,7 +76,7 @@ does not add those trials to the package or require their branches to merge.
 
 ### What a reviewer can claim
 
-`speclink.symbol_bindings.v1</bt> records the operator's Git revision and build
+`speclink.symbol_bindings.v1` records the operator's Git revision and build
 labels, fixture revision, graph and binary digests, passport and criterion,
 input pins, role assignments and the selected observations. Each operation
 carries a digest of the evidence files read for it. Keep the receipt private.
@@ -80,9 +86,9 @@ It contains source locations, criterion text and short observed values.
 |---|---|
 | Bound symbol | The declaration matches the recorded role and source anchor. |
 | Owner entry | The owner journal records a hit for that operation. |
-| Received / changed | The input equals / differs from the actual decision on a complete chain. |
+| Received / changed | The linked input equals / differs from the actual decision, even when the output is missing. |
 | Output | The value reported by the consumer. The provider profile judges its meaning. |
-| Gap / refusal | No delivery claim. A later value can remain visible without a verdict. |
+| Missing input / refusal | No delivery claim. An allowed value can remain visible without a verdict. |
 
 The first two codes are also checked against the request. A wrong decision can
 reach its consumer unchanged. The output can match expectations after an input
@@ -91,6 +97,6 @@ substitution. Neither observation cancels the other.
 **Boundary.** The operator supplies Git identity. The fixture revision identifies
 prepared inputs. Files and evidence can be checked for consistency without
 proving who built the binary or which Git tree produced it. All observations
-remain `provider_reported</bt> with admission `not_evaluated</bt>. Production use would
+remain `provider_reported` with admission `not_evaluated`. Production use would
 require a trusted build producer, independently distributed pins, and a policy
 for authorizing evidence. This proposal changes no canonical gate or runtime.

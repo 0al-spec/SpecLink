@@ -63,7 +63,9 @@ class ExportTests(unittest.TestCase):
             anchor = dict(repository="Example", revision=self.rev, language="swift", module="Client",
                           path=self.path, symbol=name)
             elements.append(dict(id=name, role=("policy", "actuator", "sensor")[i], anchors=[anchor]))
-            probes.append(dict(id=name, element_ids=[name], attributes=[field]))
+            fields = ["trace_sequence", field] + (["fromDecision" if i == 1 else "fromConsumer"] if i else [])
+            probes.append(dict(id=name, element_ids=[name], attributes=fields,
+                               required=True, event="fp.feature.code_path.executed"))
             self.plan[slot] = dict(element_id=name, probe_id=name)
             self.mapping["client"][slot] = dict(element=name, field=field)
             self.cat["client"][slot] = dict(element=name, field=field, probe=name, anchor=anchor)
@@ -173,6 +175,7 @@ class ExportTests(unittest.TestCase):
                        operationID="00000000-0000-0007-bbbb-000000000002", delivery={"environment": "local"}, binding="gate",
                        criterion="closed", usePlanDigest=self.cat["client"]["planDigest"])
         context = dict(request, passport=self.cat["passport"], scope="observed_use", profile="gate",
+                       sources=[dict(element=name, language="swift", resolution="not_requested") for name in self.names],
                        planDigest=request["usePlanDigest"], requestDigest=self.write(root + "request.json", request))
         report = dict(schemaVersion=1, mode="provider_reported", admission="not_evaluated", context=context,
                       events=[], matches=[], findings=[], status="missing_evidence" if gap else "consistent")
@@ -185,7 +188,7 @@ class ExportTests(unittest.TestCase):
             attrs[field] = value
             if i > 1:
                 attrs["fromDecision" if i == 2 else "fromConsumer"] = "other" if wrong_parent else str(i - 1)
-            raw = dict(artifact_kind="feature_observation", schema_version=1,
+            raw = dict(artifact_kind="feature_observation", schema_version=1, event_name="fp.feature.code_path.executed",
                        implementation_element_id=name, delivery=dict(environment="local", git_sha=self.rev,
                                                                    artifact_digest=request["artifactDigest"]),
                        integrity=dict(event_id=str(i)), observation=dict(attributes=attrs, result="success"),
@@ -224,12 +227,36 @@ class ExportTests(unittest.TestCase):
 
     def test_gap_preserves_raw_output_without_inferring_delivery(self):
         self.journal(["deny", "deny", "closed"], gap=True)
+        self.assertIsNone(self.run_export()["observations"][0]["values"]["output"])
+        self.scope["display"] = ["decision=closed", "output=open"]
+        self.assertIsNone(self.run_export()["observations"][0]["values"]["output"])
+        self.scope["display"] = ["output=closed"]
         row = self.run_export()["observations"][0]
         self.assertEqual(row["delivery"], "unavailable")
         self.assertEqual(row["values"]["output"], "closed")
         self.assertNotIn("output", row["verdicts"])
         shutil.copytree(self.root / "operations/example", self.root / "operations/reused")
         self.scope["cases"].append("reused")
+        with self.assertRaises(ValueError):
+            self.run_export()
+
+    def test_missing_output_preserves_the_observed_handoff(self):
+        self.journal(["deny", "deny", "closed"])
+        name = "operations/example/use.json"
+        report = decode((self.root / name).read_bytes())
+        (self.root / "operations/example/events/event-3.json").unlink()
+        report["events"].pop()
+        report["matches"].pop()
+        report["findings"].append(dict(sequence=3, boundary="output", reason="missing_event"))
+        report["status"] = "missing_evidence"
+        self.write(name, report)
+        row = self.run_export()["observations"][0]
+        self.assertEqual(row["delivery"], "received")
+        self.assertEqual(row["values"], {"decision": "deny", "consumer": "deny"})
+
+    def test_required_probe_cannot_become_optional(self):
+        self.passport["spec"]["evidence"]["probes"][1]["required"] = False
+        self.seal()
         with self.assertRaises(ValueError):
             self.run_export()
 

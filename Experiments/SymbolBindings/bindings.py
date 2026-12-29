@@ -76,7 +76,7 @@ def role_bindings(client, graph, passport, plan, mapping, catalog):
     check(passport["artifact_kind"] == "feature_passport" and passport["schema_version"] == 1
           and identity == catalog["passport"] and plan["passport_digest"] == identity["digest"],
           "passport")
-    check(plan["schema_version"] == 1 and plan["scope"] == "observed_use"
+    check(plan["schema_version"] == 1 and plan["scope"] == "observed_use" and not plan.get("inputs")
           and plan["profile"] == c["profile"] == m["profile"]
           and c["planDigest"] == m["planDigest"] == client.pin("plan.json")
           and c["mappingDigest"] == client.pin("mapping.json"), "plan or mapping")
@@ -107,8 +107,13 @@ def role_bindings(client, graph, passport, plan, mapping, catalog):
                   and element["role"] == "binding", "owner")
         else:
             probe = one((p for p in spec["evidence"]["probes"] if p["id"] == plan[slot]["probe_id"]), "probe")
-            check(probe["id"] == entry["probe"] and probe["element_ids"] == [eid]
-                  and entry["field"] in probe["attributes"] and m[slot] == dict(element=eid, field=entry["field"]),
+            fields = {"trace_sequence", entry["field"]}
+            if slot != "decision":
+                fields.add(m["inputLink" if slot == "consumer" else "outputLink"])
+            check(element["role"] != "test" and probe["required"] is True
+                  and probe["event"] == "fp.feature.code_path.executed"
+                  and probe["id"] == entry["probe"] and probe["element_ids"] == [eid]
+                  and fields <= set(probe["attributes"]) and m[slot] == dict(element=eid, field=entry["field"]),
                   "plan slot")
         row = declaration(client, graph, anchor, method)
         if method or slot == "decision":

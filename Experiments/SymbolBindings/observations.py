@@ -18,6 +18,7 @@ def event(client, path, slot, request, catalog, sequence):
     role, identity = catalog["client"][slot], catalog["passport"]
     fp, run, delivery = raw["feature_passport"], raw["runtime"], raw["delivery"]
     check(raw["artifact_kind"] == "feature_observation" and raw["schema_version"] == 1
+          and raw["event_name"] == "fp.feature.code_path.executed"
           and fp == dict(passport_id=identity["id"], feature_id=identity["feature"],
                          version=identity["version"], digest=identity["digest"], probe_id=role["probe"])
           and raw["implementation_element_id"] == role["element"]
@@ -53,6 +54,8 @@ def observed(client, root, request, catalog, mapping, paths):
     check(report["schemaVersion"] == 1 and report["mode"] == "provider_reported"
           and report["admission"] == "not_evaluated" and context["scope"] == "observed_use"
           and context["passport"] == catalog["passport"] and context["profile"] == mapping["profile"]
+          and context["sources"] == [dict(element=mapping[s]["element"], language="swift",
+                                          resolution="not_requested") for s in SLOTS]
           and context["planDigest"] == request["usePlanDigest"]
           and context["requestDigest"] == client.pin(root + "request.json")
           and all(context[k] == request[k] for k in ("revision", "operationID", "binding", "criterion",
@@ -73,7 +76,7 @@ def observed(client, root, request, catalog, mapping, paths):
             parent = token(attrs[mapping["inputLink" if i == 2 else "outputLink"]])
             check(parent == ids[i - 1] if i - 1 in ids else parent not in ids.values(), "event chain")
     check(len(calls) <= 1 and paths == {f"event-{i}.json" for i in ids}
-          and list(ids) in ([], [1], [1, 3], [1, 2, 3]), "event coverage")
+          and list(ids) in ([], [1], [1, 2], [1, 3], [1, 2, 3]), "event coverage")
     # A gap breaks the chain even when a later output event exists.
     findings, verdicts = {}, {}
     for field, verdict in (("matches", "match"), ("findings", "mismatch")):
@@ -97,23 +100,23 @@ def observed(client, root, request, catalog, mapping, paths):
                           and item.get("expected", expected) == expected, "incorrect code verdict")
                 verdicts[slot] = verdict
             findings[i] = item
-    if len(ids) < 3:
-        check(report["status"] == "missing_evidence" and set(range(1, 4)) - ids.keys() <= findings.keys(),
-              "missing boundary")
-        for i, slot in enumerate(SLOTS, start=1):
-            if i not in ids:
-                break
-            check(slot in verdicts, "missing prefix")
-        check(set(verdicts) == set(SLOTS[:len(verdicts)]) and len(verdicts) < 3, "gap verdict")
+    prefix = next((i - 1 for i in (1, 2, 3) if i not in ids), 3)
+    check(set(range(1, 4)) - ids.keys() <= findings.keys()
+          and set(verdicts) == set(SLOTS[:prefix]), "missing or unlinked verdict")
+    status = "consistent" if prefix == 3 else "missing_evidence"
+    check(report["status"] == ("inconsistent" if "mismatch" in verdicts.values() else status),
+          "report summary")
+    if prefix < 2:
         return values, list(ids.values()), "unavailable", verdicts
-    check(len(verdicts) == 3 and report["status"] == (
-        "inconsistent" if "mismatch" in verdicts.values() else "consistent"), "report summary")
     # Compare delivery with the actual selection. A wrong choice can still reach the consumer.
     return values, list(ids.values()), "received" if values["consumer"] == values["decision"] else "changed", verdicts
 
 
-def observations(client, catalog, mapping, artifact, names):
+def observations(client, catalog, mapping, artifact, names, display):
     check(len(names) <= 32 and len(set(names)) == len(names), "operation selection")
+    for item in display:
+        slot, _, value = item.partition("=")
+        check(slot in ("decision", "output") and token(value), "display code")
     operations, seen, tokens, rows = set(), set(), set(), []
     for name in sorted(names):
         root = "operations/" + token(name) + "/"
@@ -146,6 +149,11 @@ def observations(client, catalog, mapping, artifact, names):
             values, ids, delivery, verdicts = observed(client, root, request, catalog, mapping["client"], paths)
         check(not seen.intersection(ids), "event reuse")
         seen.update(ids)
+        # Outside the linked prefix the provider has not authorized any
+        # display value. Preserve event presence even when withholding the code.
+        for slot in values.keys() - verdicts.keys():
+            if slot + "=" + values[slot] not in display:
+                values[slot] = None
         pins = {k[len(root):]: v for k, v in client.pins.items() if k.startswith(root)}
         rows.append(dict(case=name, operation=digest(op.encode()), delivery=delivery, values=values,
                          owner_entry=owner,

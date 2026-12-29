@@ -18,6 +18,8 @@ public struct RouteSelector: Sendable {
 
 Для [нативного BDD SpecGraph](.specgraph-workspace/docs/reviews/0007-core-mvp/core-4.md) команды `generate-native` и `verify-native` читают список возможностей из отдельного файла. В этом режиме `requires` внутри сценария считается ошибкой. Сам SpecGraph проверяет исходный YAML.
 
+[Эксперимент с экспортом для ревью](Experiments/SymbolBindings/README.md) сопоставляет привязку Swift-символа к критерию, полученное значение и результат операции. Для проверки нужны сохранённые данные сборки.
+
 ## Карта SpecLink в SpecSpace
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.

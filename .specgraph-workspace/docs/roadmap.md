@@ -34,6 +34,8 @@ The fourth direct child of 0005 still triggers `refinement_fan_out_pressure`. [P
 
 The [M10 adoption record](reviews/m10-adoption.md) confirms [Executable Intent — From Intent to Outcome](proposals/0010-executable-intent.md) as the architectural direction for SpecLink. The first synchronous operation enters the graph at `outlined` with `gate_state: none`. All five criteria and fifteen scenarios retain their [draft](drafts/0010/SPECLINK-SPEC-0050.yaml) order. Implementation evidence and admission remain separate decisions.
 
+**SpecificationTrace · Follow the result a consumer received.** Follow 0016 → 0029 → 0039 → [0051](../specs/nodes/SPECLINK-SPEC-0051.yaml). [Proposal 0011](proposals/0011-specification-trace.md) connects the actual rule evaluation to the selected value and then to each consumer call. Swap two equal selections to check the origin of each one. The [adoption record](reviews/specification-trace-adoption.md) preserves the five criteria and fifteen scenarios at `outlined`. Optional diagnostics can be missing independently of the journal and its findings.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

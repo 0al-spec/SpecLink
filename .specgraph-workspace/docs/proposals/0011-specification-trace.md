@@ -102,8 +102,8 @@ inside the same operation.
 ```text
 scope A
   invocation P
-    rule span [start … completion]      nested, skipped or failed
-    engine checkpoint R                 resolved via fallback
+    policy evaluation E                 completed, unsatisfied
+    engine checkpoint R ← E             resolved via fallback
     typed selection from R              deny
       ├─ use U1 → decision D1 → argument I1 → return O1    closed
       └─ use U2 → decision D2 → argument I2 → return O2    open
@@ -114,13 +114,21 @@ scope A
    a span, its recorder-local parent and its outcome. Sort points and span
    starts for display. A skipped branch never ran. Keep unpositioned legacy
    events separately. Never order independent sessions by time or sequence.
-2. **Origin.** The producer mints a scoped resolution reference at the
+2. **Rule use.** Where the plan names a governing rule, carry the completed
+   evaluation reference alongside its result into the branch that actually
+   reads it. At resolution, link to that occurrence. In this example the
+   acceptance policy returned false and the caller supplied a fallback.
+   A nearby validation with the same Boolean is a different observation.
+   A skipped or unfinished rule cannot supply a result. Keep older snapshots
+   readable with an unknown rule origin. A plain producer that declared
+   no governing rule owes no such link.
+3. **Origin.** The producer mints a scoped resolution reference at the
    actual terminal checkpoint. It carries that reference with the typed
    selection through mapping and suspension. The adapter that maps an engine
    index to a domain value preserves the reference and projects the selected
    value at that boundary. `accepted` and `fallback` say how the engine
    resolved. Neither tells the reviewer which value was selected.
-3. **Use.** Open a distinct native call for each declared use. At the actual
+4. **Use.** Open a distinct native call for each declared use. At the actual
    decision callback bind its native choice reference to the delivered
    selection. Record the actual bound argument before consumer code can
    mask a change, then the actual return. Reuse the existing typed
@@ -130,7 +138,7 @@ scope A
    origin, observes the native choice and forwards the sample. Return the
    journal's acceptance independently of diagnostic loss. Never look up
    the last decision on a shared recorder.
-4. **Check.** Validate origin and links first. Independently compare the
+5. **Check.** Validate origin and links first. Independently compare the
    selected projection with the decision, the decision with the argument
    under the declared binding, and the return with the expected behavior.
    A correct handoff can still deliver a wrong choice. An independent rule
@@ -145,7 +153,8 @@ the pinned run, build, passport and plan, operation, expected use and
 producer invocation. Its endpoints are `(session, invocation, resolution)`
 and the native `(operationID, callID, eventID)` of the choice. Keep a
 trace-local reference distinct from the application's public IDs. Validate
-the expected producer, stage, scope and uniqueness at both ends. Replacing
+the expected producer, stage and scope. Each use and native choice must
+appear once. A resolution can recur only across its declared uses. Replacing
 a resolution with a sibling's, duplicating a use or pointing at an input
 instead of a choice invalidates that association. A missing endpoint leaves
 a gap. Matching values, sequence adjacency, a current task, or a common
@@ -243,7 +252,7 @@ only. Scenario IDs have the prefix `SPECLINK-TRACE-0051-`.
 | Pointer | Scenario suffixes | What would disprove the design? |
 | --- | --- | --- |
 | `/acceptance/0` | `IMPORTS`, `ORDER` | An extra engine dependency, duplicate type or lost nested result. |
-| `/acceptance/1` | `FANOUT`, `CROSSED`, `REPLAY` | One equal choice can stand in for another invocation or call. |
+| `/acceptance/1` | `RULE`, `FANOUT`, `CROSSED`, `REPLAY` | An equal result can stand in for a different rule, invocation or call. |
 | `/acceptance/2` | `RETURN`, `MASK`, `GAP` | An agreeing endpoint hides the wrong argument or a missing observation. |
 | `/acceptance/3` | `ABSTAIN`, `THROW`, `CLOSE` | A later observation appears for work that never ran, or changes a frozen snapshot. |
 | `/acceptance/4` | `OFF`, `LOSS`, `PRIVACY` | Diagnostics affect behavior, evidence or disclosure. |

@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0051
 title: Follow a SwiftProof selection from its producer to a consumer with SpecificationTrace
 kind: spec
 created_at: '2026-12-29T14:34:08Z'
-updated_at: '2026-12-29T14:38:04Z'
+updated_at: '2026-12-29T14:40:32Z'
 status: idea
 draft_status: pre_canonical
 depends_on: []
@@ -23,7 +23,8 @@ acceptance:
   and invocation-local ordering in the existing SwiftDecision view. Build the independent client with
   a plain Swift producer and with SwiftDecision. Keep the root SpecLinkRuntime installation dependency-free.
 - Fix the expected producer and uses before execution in a pinned run, build, passport, plan and operation.
-  Carry the resolution reference with the mapped value across suspension. Associate each use with a distinct
+  When a governing rule is declared, link the resolution to the completed evaluation actually used. Carry
+  the resolution reference with the mapped value across suspension. Associate each use with a distinct
   native decision event. Permit declared fan-out. Reject crossed invocations, foreign scopes, wrong stages
   and duplicate associations even with identical values.
 - Locate the first missing or contradictory step from the selected value through the native decision,
@@ -66,6 +67,14 @@ specification:
     - When a recorder completes the inner rule first and a separate legacy record has no position
     - Then each invocation retains its own order by point or start, the parent and both span boundaries
     - And the skipped branch stays skipped and the unpositioned record stays out of the ordered view
+  - id: SPECLINK-TRACE-0051-RULE
+    scenario: Identify the rule result used to choose a fallback
+    steps:
+    - Given the plan names an acceptance policy and another check returns the same false result
+    - When the producer uses the policy result to select a fallback
+    - Then the resolution links to that completed policy evaluation even if the other check finished later
+    - And substituting the other check or a skipped branch invalidates the link
+    - And a legacy snapshot without the link leaves rule use unknown
   - id: SPECLINK-TRACE-0051-FANOUT
     scenario: Follow one resolution to two distinct calls
     steps:

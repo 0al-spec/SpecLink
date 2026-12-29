@@ -55,9 +55,16 @@ does not add those trials to the package or require their branches to merge.
 
 - `passport.json`, `plan.json`, `mapping.json`, `Catalog.json` and `source-lock.json`
   must agree with `operations/inputs/` and the staged catalog.
-  The plan assigns `decision`, `consumer` and `output`. The passport supplies
+  Schema versions are JSON integers. The local `observed_use` plan requires
+  `"inputs": []` and a binding with no external contract references.
+- The plan assigns `decision`, `consumer` and `output`. The passport supplies
   element identifiers, roles and anchors. An element with passport role
-  `policy` can occupy the `decision` slot.
+  `policy` can occupy the `decision` slot. The consumer must declare exactly
+  one `consumes` edge to the decision and the output exactly one to the
+  consumer. Other relations can coexist. Each probe must require both
+  `operation_id` and `invocation_id` and declare the sequence, value and
+  applicable parent link. These checks run before reading the journal,
+  including for static exports and inputs with freshly computed pins.
 - `binding.json` and the mapping can name an additional owner. It must agree
   with the catalog, the passport, `operations/bound/snapshot.json` and the
   graph's `memberOf` edge. A method can exist before it acquires this binding.
@@ -72,7 +79,9 @@ does not add those trials to the package or require their branches to merge.
   digest, fixture revision, plan, criterion and binding. Events must agree on
   the operation and invocation, probe, element, sequence and parent links.
   Owner entries also require a matching snapshot site and unique operation
-  prefix. The exporter accepts at most 32 cases.
+  prefix. A refusal requires a single decision event, matching effects and
+  no `use.json`. Its verdicts stay empty even with an explicit display code.
+  The exporter accepts at most 32 cases.
 
 ### What a reviewer can claim
 

@@ -52,7 +52,7 @@ class ExportTests(unittest.TestCase):
                       "binding.json": self.write("binding.json", bind)}
         self.rev = digest(data(self.files))[:40]
         self.write("source-lock.json", dict(files=self.files, revision=self.rev))
-        self.plan = dict(schema_version=1, profile="gate", scope="observed_use",
+        self.plan = dict(schema_version=1, profile="gate", scope="observed_use", inputs=[],
                          binding_id="gate", criterion_id="closed")
         self.mapping = dict(client=dict(profile="gate", revision=self.rev, bind=bind, binding="gate",
                                         inputLink="fromDecision", outputLink="fromConsumer"),
@@ -63,8 +63,11 @@ class ExportTests(unittest.TestCase):
             anchor = dict(repository="Example", revision=self.rev, language="swift", module="Client",
                           path=self.path, symbol=name)
             elements.append(dict(id=name, role=("policy", "actuator", "sensor")[i], anchors=[anchor]))
+            if i:
+                elements[-1]["uses"] = [dict(relation="consumes", element_id=self.names[i - 1])]
             fields = ["trace_sequence", field] + (["fromDecision" if i == 1 else "fromConsumer"] if i else [])
             probes.append(dict(id=name, element_ids=[name], attributes=fields,
+                               required_runtime_fields=["operation_id", "invocation_id"],
                                required=True, event="fp.feature.code_path.executed"))
             self.plan[slot] = dict(element_id=name, probe_id=name)
             self.mapping["client"][slot] = dict(element=name, field=field)
@@ -127,6 +130,70 @@ class ExportTests(unittest.TestCase):
         self.seal()
         with self.assertRaises(ValueError):
             self.run_export()
+
+    def reject_resealed(self, reason):
+        self.seal()
+        self.journal(["deny", "deny", "closed"])
+        with self.assertRaisesRegex(ValueError, reason):
+            self.run_export()
+
+    def test_only_consumes_links_determine_the_handoff(self):
+        elements = self.passport["spec"]["implementation"]["elements"]
+        elements[1]["uses"].append(dict(relation="evaluates", element_id="read"))
+        self.seal()
+        self.journal(["deny", "deny", "closed"])
+        self.assertEqual(self.run_export()["observations"][0]["delivery"], "received")
+        for index, wrong_parent in ((1, "read"), (2, "decide")):
+            child = elements[index]
+            valid = child.pop("uses")
+            with self.subTest(slot=self.slots[index], uses="absent"):
+                self.reject_resealed("consumes link")
+            for uses in ([], valid * 2, [dict(relation="consumes", element_id=wrong_parent)],
+                         [dict(relation="evaluates", element_id=self.names[index - 1])]):
+                with self.subTest(slot=self.slots[index], uses=uses):
+                    child["uses"] = uses
+                    self.reject_resealed("consumes link")
+            child["uses"] = valid
+
+    def test_every_probe_requires_both_runtime_ids(self):
+        for probe in self.passport["spec"]["evidence"]["probes"]:
+            fields = probe["required_runtime_fields"]
+            for field in fields:
+                with self.subTest(probe=probe["id"], missing=field):
+                    probe["required_runtime_fields"] = [key for key in fields if key != field]
+                    self.reject_resealed("runtime fields")
+            probe["required_runtime_fields"] = fields
+
+    def test_local_plan_requires_explicit_empty_inputs_and_no_contract(self):
+        binding = self.passport["spec"]["implementation"]["bindings"][0]
+        binding["contract_ref_ids"] = []
+        self.seal()
+        self.run_export()
+        binding["contract_ref_ids"] = ["external"]
+        self.reject_resealed("binding scope")
+        del binding["contract_ref_ids"]
+        del self.plan["inputs"]
+        self.reject_resealed("plan or mapping")
+        for invalid in (None, False, 0, "", {}, [self.plan["decision"]]):
+            with self.subTest(inputs=invalid):
+                self.plan["inputs"] = invalid
+                self.reject_resealed("plan or mapping")
+
+    def test_strict_schema_versions(self):
+        for document, key, reason in ((self.plan, "schema_version", "plan or mapping"),
+                                      (self.passport, "schema_version", "passport"),
+                                      (self.snapshot, "schemaVersion", "stale snapshot"),
+                                      (self.cat, "version", "catalog mode")):
+            original = document[key]
+            for invalid in (True, float(original)):
+                with self.subTest(reason=reason, invalid=invalid):
+                    document[key] = invalid
+                    self.reject_resealed(reason)
+            document[key] = original
+
+    def test_link_attributes_must_be_distinct_from_value_fields(self):
+        self.mapping["client"]["inputLink"] = "input"
+        self.reject_resealed("link fields")
 
     def test_stale_probe_and_ambiguous_anchors(self):
         p = self.passport["spec"]
@@ -207,6 +274,40 @@ class ExportTests(unittest.TestCase):
                 report["status"] = "inconsistent"
                 report["findings"].append(dict(row, observed=value, reason="mismatch"))
         self.write(root + "use.json", report)
+
+    def test_observation_and_report_versions_are_integers(self):
+        self.journal(["deny", "deny", "closed"])
+        name = "operations/example/use.json"
+        report = decode((self.root / name).read_bytes())
+        self.write(name, dict(report, schemaVersion=True))
+        with self.assertRaisesRegex(ValueError, "report context"):
+            self.run_export()
+        event_path = "operations/example/events/event-1.json"
+        event = decode((self.root / event_path).read_bytes())
+        report["events"][0]["digest"] = self.write(event_path, dict(event, schema_version=1.0))
+        self.write(name, report)
+        with self.assertRaisesRegex(ValueError, "event context"):
+            self.run_export()
+
+    def test_refusal_without_use_report_keeps_decision_unassessed(self):
+        self.journal(["deny"])
+        root = self.root / "operations/example"
+        (root / "use.json").unlink()
+        request = decode((root / "request.json").read_bytes())
+        request["expected"] = dict(failure="invalid", unchanged="idle")
+        self.write("operations/example/request.json", request)
+        effects = dict(label="idle", renders=0, writes=0)
+        self.write("operations/example/effects.json", effects)
+        self.write("operations/example/refusal.json", dict(
+            outcome="refused", failure="invalid", effects=effects,
+            decisionDigest=pin((root / "events/event-1.json").read_bytes())))
+        for display, value in (([], None), (["decision=deny"], "deny")):
+            with self.subTest(display=display):
+                self.scope["display"] = display
+                row = self.run_export()["observations"][0]
+                self.assertEqual(row["delivery"], "refused")
+                self.assertEqual(row["values"], {"decision": value})
+                self.assertEqual(row["verdicts"], {})
 
     def test_input_substitution_and_wrong_return_are_distinct(self):
         self.journal(["deny", "allow", "closed"])

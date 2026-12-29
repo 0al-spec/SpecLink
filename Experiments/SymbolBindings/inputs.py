@@ -12,6 +12,10 @@ def check(condition, reason):
         raise ValueError(reason)
 
 
+def version(value, *allowed):
+    return type(value) is int and value in allowed
+
+
 def one(items, reason):
     matches = list(items)
     check(len(matches) == 1, reason)

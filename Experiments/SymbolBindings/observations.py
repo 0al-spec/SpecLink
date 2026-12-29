@@ -5,7 +5,7 @@ import re
 from uuid import UUID
 
 from bindings import SLOTS
-from inputs import check, digest, one
+from inputs import check, digest, one, version
 
 
 def token(value):
@@ -17,7 +17,7 @@ def event(client, path, slot, request, catalog, sequence):
     raw = client.json(path)
     role, identity = catalog["client"][slot], catalog["passport"]
     fp, run, delivery = raw["feature_passport"], raw["runtime"], raw["delivery"]
-    check(raw["artifact_kind"] == "feature_observation" and raw["schema_version"] == 1
+    check(raw["artifact_kind"] == "feature_observation" and version(raw["schema_version"], 1)
           and raw["event_name"] == "fp.feature.code_path.executed"
           and fp == dict(passport_id=identity["id"], feature_id=identity["feature"],
                          version=identity["version"], digest=identity["digest"], probe_id=role["probe"])
@@ -51,7 +51,7 @@ def owner_entry(client, root, operation, tokens):
 def observed(client, root, request, catalog, mapping, paths):
     report = client.json(root + "use.json")
     context = report["context"]
-    check(report["schemaVersion"] == 1 and report["mode"] == "provider_reported"
+    check(version(report["schemaVersion"], 1) and report["mode"] == "provider_reported"
           and report["admission"] == "not_evaluated" and context["scope"] == "observed_use"
           and context["passport"] == catalog["passport"] and context["profile"] == mapping["profile"]
           and context["sources"] == [dict(element=mapping[s]["element"], language="swift",

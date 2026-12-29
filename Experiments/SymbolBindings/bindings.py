@@ -3,7 +3,7 @@
 import json
 import re
 
-from inputs import check, digest, label, one
+from inputs import check, digest, label, one, version
 
 
 SLOTS = ("decision", "consumer", "output")
@@ -21,7 +21,7 @@ def source_scope(client, module, mapping, catalog):
     check(client.json("binding.json") == mapping["client"]["bind"], "binding lock")
 
     snapshot = client.json("operations/bound/snapshot.json")
-    check(type(snapshot["schemaVersion"]) is int and snapshot["schemaVersion"] == 1
+    check(version(snapshot["schemaVersion"], 1)
           and snapshot["catalogDigest"] == client.pin("Catalog.json")
           and snapshot["packageDigest"] == client.pin("package.json"), "stale snapshot")
     package = client.json("package.json")
@@ -33,7 +33,7 @@ def source_scope(client, module, mapping, catalog):
     for path, expected in snapshot["sources"].items():
         check(client.pin(path) == expected, "changed snapshot source")
     check(catalog["mode"] == "passport_local" and catalog["namespace"] == mapping["namespace"]
-          and catalog["version"] in (4, 7),
+          and version(catalog["version"], 4, 7),
           "catalog mode")
     return revision, sources & files.keys(), snapshot["links"]
 
@@ -73,10 +73,12 @@ def role_bindings(client, graph, passport, plan, mapping, catalog):
     meta, spec = passport["metadata"], passport["spec"]
     identity = dict(id=label(meta["passport_id"]), feature=label(meta["feature_id"]),
                     version=meta["version"], digest=client.pin("passport.json"))
-    check(passport["artifact_kind"] == "feature_passport" and passport["schema_version"] == 1
-          and identity == catalog["passport"] and plan["passport_digest"] == identity["digest"],
+    check(passport["artifact_kind"] == "feature_passport" and version(passport["schema_version"], 1)
+          and type(meta["version"]) is str and identity == catalog["passport"]
+          and plan["passport_digest"] == identity["digest"],
           "passport")
-    check(plan["schema_version"] == 1 and plan["scope"] == "observed_use" and not plan.get("inputs")
+    check(version(plan["schema_version"], 1) and plan["scope"] == "observed_use" and plan.get("inputs") == []
+          and type(plan["profile"]) is str and plan["profile"].strip()
           and plan["profile"] == c["profile"] == m["profile"]
           and c["planDigest"] == m["planDigest"] == client.pin("plan.json")
           and c["mappingDigest"] == client.pin("mapping.json"), "plan or mapping")
@@ -84,7 +86,8 @@ def role_bindings(client, graph, passport, plan, mapping, catalog):
     rule = one((r for r in spec["intent"]["acceptance_criteria"] if r["id"] == criterion), "criterion")
     impl = spec["implementation"]
     binding = one((b for b in impl["bindings"] if b["id"] == plan["binding_id"]), "binding")
-    check(criterion in binding["acceptance_criteria_ids"] and mapping["criterion"] == criterion
+    check(binding.get("contract_ref_ids") in (None, [])
+          and criterion in binding["acceptance_criteria_ids"] and mapping["criterion"] == criterion
           and label(binding["id"]) == m["binding"], "binding scope")
     repository = one(impl["repositories"], "passport repository")["name"]
     owner = m["bind"].get("owner")
@@ -92,6 +95,10 @@ def role_bindings(client, graph, passport, plan, mapping, catalog):
           == any(link["kind"] == "binding" for link in links)
           and (owner is None or type(owner) is dict and owner and catalog["version"] == 7),
           "owner declaration")
+    reserved = {"trace_sequence", m["inputLink"], m["outputLink"]}
+    check(len(reserved) == 3 and all(type(key) is str and key.strip() for key in reserved)
+          and all(type(m[slot]["field"]) is str and m[slot]["field"]
+                  and m[slot]["field"] not in reserved for slot in SLOTS), "link fields")
     roles = {}
     for slot in SLOTS + (("binding",) if owner else ()):
         method = slot == "binding"
@@ -107,13 +114,20 @@ def role_bindings(client, graph, passport, plan, mapping, catalog):
                   and element["role"] == "binding", "owner")
         else:
             probe = one((p for p in spec["evidence"]["probes"] if p["id"] == plan[slot]["probe_id"]), "probe")
+            runtime = probe.get("required_runtime_fields")
+            check(type(runtime) is list and {"operation_id", "invocation_id"} <= set(runtime), "runtime fields")
             fields = {"trace_sequence", entry["field"]}
             if slot != "decision":
-                fields.add(m["inputLink" if slot == "consumer" else "outputLink"])
+                parent, link = ("decision", "inputLink") if slot == "consumer" else ("consumer", "outputLink")
+                fields.add(m[link])
+                uses = element.get("uses")
+                check(type(uses) is list and [u["element_id"] for u in uses if u["relation"] == "consumes"]
+                      == [plan[parent]["element_id"]], "consumes link")
             check(element["role"] != "test" and probe["required"] is True
                   and probe["event"] == "fp.feature.code_path.executed"
                   and probe["id"] == entry["probe"] and probe["element_ids"] == [eid]
-                  and fields <= set(probe["attributes"]) and m[slot] == dict(element=eid, field=entry["field"]),
+                  and type(probe["attributes"]) is list and fields <= set(probe["attributes"])
+                  and m[slot] == dict(element=eid, field=entry["field"]),
                   "plan slot")
         row = declaration(client, graph, anchor, method)
         if method or slot == "decision":

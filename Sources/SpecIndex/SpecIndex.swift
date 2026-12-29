@@ -12,6 +12,7 @@ final class Index: SyntaxVisitor {
     let locations: SourceLocationConverter
     var links: [Link] = []
     var topLevelFunctions: [(name: String, declaration: FunctionDeclSyntax)] = []
+    var explicitRoles: [ExplicitRole] = []
     var ownerCalls: [FunctionDeclSyntax] = []
     var problems: [String] = []
 
@@ -114,6 +115,20 @@ final class Index: SyntaxVisitor {
             } else {
                 problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
             }
+        }
+        return .visitChildren
+    }
+
+    override func visit(_ attribute: AttributeSyntax) -> SyntaxVisitorContinueKind {
+        guard let client = catalog.client, let owner = client.owner,
+              let marker = RoleMarker(attribute) else { return .visitChildren }
+        let location = locations.location(for: attribute.positionAfterSkippingLeadingTrivia)
+        do {
+            let role = try marker.check(attribute, catalog: catalog, client: client,
+                                           inputMember: owner.inputMember, file: file, locations: locations)
+            explicitRoles.append(role)
+        } catch {
+            problems.append("\(file):\(location.line):\(location.column) \(error)")
         }
         return .visitChildren
     }

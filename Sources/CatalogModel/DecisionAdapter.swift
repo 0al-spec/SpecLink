@@ -10,7 +10,7 @@ extension Catalog {
     // The source indexer supplies simple type spellings. Keep the parser out of the catalog and SDK.
     package enum FlowSource {
         case catalogConvention
-        case declarations(request: String, decision: String, input: String, output: String, handoff: String)
+        case declarations(request: String, decision: String, input: String, output: String, handoff: String, bindingThrows: Bool)
     }
 
     fileprivate typealias FlowTypes = (request: String, decision: String, input: String, output: String)
@@ -48,18 +48,21 @@ extension Catalog {
                 throw Problem("Bound flow requires a decision without ports and distinct Swift symbols")
             }
         }
+        let bindingThrows: Bool
         let types: FlowTypes
         let header: String
         let roles: (decision: String, consumer: String, output: String)
         var anchors: String
         switch source {
         case .catalogConvention:
+            bindingThrows = true
             guard client.owner == nil else { throw Problem("A binding owner requires spec-index --emit-flow") }
             anchors = ""
             roles = (select, receive, render)
             types = ("FlowRequest", "FlowDecision", "FlowInput", "FlowOutput")
             header = "// Generated from the pinned local catalog and mapping. Do not edit."
-        case let .declarations(request, decision, input, output, handoff):
+        case let .declarations(request, decision, input, output, handoff, canThrow):
+            bindingThrows = canThrow
             // Resolve the three free functions outside the adapter and any extension on it.
             // Leading underscores cannot collide with the supported role symbols.
             let owner = "_\(namespace)Roles"
@@ -79,7 +82,7 @@ extension Catalog {
             anchors += "private typealias _FlowOwner = \u{60}\(owner.typeName)\u{60}\n"
         }
         let body = binding?.adapter(select: roles.decision, receive: roles.consumer, render: roles.output,
-                                    digest: digest, types: types, site: client.owner, namespace: namespace)
+                                    digest: digest, types: types, site: client.owner, namespace: namespace, bindingThrows: bindingThrows)
             ?? explicitAdapter(select: roles.decision, receive: roles.consumer, render: roles.output, types: types)
         return """
         \(header)
@@ -221,7 +224,7 @@ private struct FlowBinding: Decodable {
     let inputMember: String
 
     func adapter(select: String, receive: String, render: String, digest: String, types: Catalog.FlowTypes,
-                 site: Catalog.ClientBinding.Owner?, namespace: String) -> String {
+                 site: Catalog.ClientBinding.Owner?, namespace: String, bindingThrows: Bool) -> String {
         let storage: String
         let construct: String
         if let site {
@@ -271,9 +274,9 @@ private struct FlowBinding: Decodable {
                         },
                         output: { $0.rawValue }, offer: offer, dropped: dropped)
                 }
-                return try DecisionFlow.observe(_recording,
+                return \(bindingThrows ? "try " : "")DecisionFlow.observe(_recording,
                     decide: { \(select)(_request) },
-                    bind: { try _binding($0) },
+                    bind: { \(bindingThrows ? "try " : "")_binding($0) },
                     consume: { \(render)(\(receive)($0)) })
             }
         """

@@ -1,0 +1,51 @@
+{
+  "client": {
+    "bind": {
+      "inputMember": "access",
+      "owner": {
+        "code": 29,
+        "element": "prepare",
+        "name": "prepare"
+      },
+      "port": {
+        "capability": "sign.read",
+        "interface": "SignReading",
+        "name": "signs"
+      }
+    },
+    "binding": "gate-binding",
+    "consumer": {
+      "element": "drive",
+      "field": "received_access"
+    },
+    "decision": {
+      "element": "choose",
+      "field": "chosen_access"
+    },
+    "inputLink": "decision_event_id",
+    "output": {
+      "element": "state",
+      "field": "gate_state"
+    },
+    "outputLink": "consumer_event_id",
+    "planDigest": "sha256:75f5b47177d153223173de7f0c3311aff593f9ca91f6734443408aed1bc726e0",
+    "profile": "ticket_gate_v1",
+    "requires": [],
+    "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+    "testModule": "GateChecks"
+  },
+  "criterion": "ticket-expiry",
+  "element": "choose",
+  "namespace": "GateSpec",
+  "obligations": [
+    {
+      "code": 18,
+      "name": "expiry"
+    }
+  ],
+  "ports": [],
+  "site": {
+    "code": 11,
+    "name": "access"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "binding_id": "gate-binding",
+  "consumer": {
+    "element_id": "drive",
+    "probe_id": "demo.gate.drive"
+  },
+  "criterion_id": "ticket-expiry",
+  "decision": {
+    "element_id": "choose",
+    "probe_id": "demo.gate.choose"
+  },
+  "inputs": [],
+  "output": {
+    "element_id": "state",
+    "probe_id": "demo.gate.state"
+  },
+  "passport_digest": "sha256:447b933327b5de251c05321f30aabee8003e34d61523e86fed990e3bceed5d45",
+  "profile": "ticket_gate_v1",
+  "schema_version": 1,
+  "scope": "observed_use"
+}

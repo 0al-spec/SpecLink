@@ -45,6 +45,9 @@ extension ClientSources {
                   fn.modifiers.allSatisfy({ ["internal", "package", "public"].contains($0.name.text) }),
                   fn.attributes.allSatisfy({ item in
                       guard let name = item.as(AttributeSyntax.self)?.attributeName.trimmedDescription else { return false }
+                      if client.owner != nil, let marker = item.as(AttributeSyntax.self).flatMap(RoleMarker.init) {
+                          return role == (marker == .consumer ? client.consumer : client.output)
+                      }
                       return ["Implements", "SpecScope", "SpecLink.Implements", "SpecLink.SpecScope"].contains(name)
                   }),
                   signature.effectSpecifiers == nil, signature.parameterClause.parameters.count == 1,
@@ -83,7 +86,7 @@ extension ClientSources {
             }
         }
         return .declarations(request: choice.argument, decision: choice.result,
-                             input: input.argument, output: output.result, handoff: input.result)
+                             input: input.argument, output: output.result, handoff: input.result, bindingThrows: ownerSignature?.canThrow ?? true)
     }
 }
 

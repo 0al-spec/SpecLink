@@ -62,6 +62,12 @@ call. The author still chooses the input member, read port, provider and expecta
 [BoundDispatch](../Examples/BoundDispatch/README.md) shows the complete client and
 a type-correct projection that hides a changed argument.
 
+For a local v7 binding owner, [TicketGate](../Experiments/TicketGate/README.md)
+shows when to add `@Consumes` to the consumer or `@Produces` to the output
+function. These optional annotations let the indexer catch a different input
+member or output function even when the types still match. The generated
+flow remains responsible for recording.
+
 ## Follow an asynchronous decision
 
 Keep the [producer](../Examples/Lane/Adoption/DeliveryTrial.swift) on

@@ -19,6 +19,11 @@ enum ClientCommand: String {
             and output from the output result. The mapping selects the input member and binding port.
             Check the named catalog and mapping against ROOT/passport.json and ROOT/plan.json.
 
+            Optional v7 binding declarations (replace the example symbols with your catalog and input):
+              @Consumes(GateSpec.consumerRole, input: \\GateCommand.access)
+              @Produces(GateSpec.outputRole)
+            These check pinned source declarations and the projection. They record no runtime events.
+
             From a prepared BoundDispatch client directory:
               swift package describe --type json > package.json
               spec-index --emit-flow . package.json Catalog.json mapping.json Sources/ParcelKit/Flow.generated.swift
@@ -72,7 +77,7 @@ enum ClientCommand: String {
         sources["Catalog.json"] = Catalog.sha256(try declared("Catalog.json"))
         guard sources["Catalog.json"] == catalog.digest else { throw Catalog.Problem("Different build catalog") }
         let snapshot = ClientSnapshot(catalogDigest: catalog.digest, packageDigest: Catalog.sha256(description),
-                                      sources: sources, links: input.links)
+                                      sources: sources, links: input.links, explicitRoles: input.explicitRoles)
         let bytes = try encoder.encode(snapshot) + Data([10])
         if self == .capture {
             FileHandle.standardOutput.write(bytes)
@@ -92,12 +97,14 @@ struct ClientSnapshot: Encodable {
     let catalogDigest, packageDigest: String
     let sources: [String: String]
     let links: [Link]
+    let explicitRoles: [ExplicitRole]?
 }
 
 struct ClientSources {
     let links: [Link]
+    let explicitRoles: [ExplicitRole]?
     let sources: [String: String]
-    private(set) var ownerSignature: (argument: String, result: String)?
+    private(set) var ownerSignature: (argument: String, result: String, canThrow: Bool)?
     private(set) var functions: [String: [FunctionDeclSyntax]] = [:]
     private(set) var conditionalFunctions: [String: String] = [:]
 
@@ -106,6 +113,7 @@ struct ClientSources {
         var sources: [String: String] = [:]
         var links: [Link] = []
         var declarations: [String: [String]] = [:]
+        var markers: [ExplicitRole] = []
         var owners: [FunctionDeclSyntax] = []
         let surface = catalog.client?.owner.map { OwnerDeclaration($0) }
         for member in members {
@@ -122,6 +130,7 @@ struct ClientSources {
             guard index.links.allSatisfy({ ($0.kind == "verifies") == member.isTest }) else {
                 throw Catalog.Problem("Invalid declaration or target for a link in \(member.path)")
             }
+            markers += index.explicitRoles
             links += index.links
             if !member.isTest {
                 owners += index.ownerCalls
@@ -151,7 +160,7 @@ struct ClientSources {
                   argument.ellipsis == nil, let result = sig.returnClause?.type else {
                 throw Catalog.Problem("Expected one synchronous unary binding method \(owner.anchor.symbol)")
             }
-            ownerSignature = (argument.type.trimmedDescription, result.trimmedDescription)
+            ownerSignature = (argument.type.trimmedDescription, result.trimmedDescription, sig.effectSpecifiers?.throwsClause != nil)
         }
         guard links.filter({ $0.kind == "scope" || $0.kind == "implements" }).count == 1 else {
             throw Catalog.Problem("Expected one linked decision site")
@@ -161,6 +170,7 @@ struct ClientSources {
                 throw Catalog.Problem("Missing or ambiguous declaration for \(role.element) at \(role.anchor.path):\(role.anchor.symbol)")
             }
         }
+        self.explicitRoles = markers.isEmpty ? nil : markers
         self.links = links
         self.sources = sources
     }

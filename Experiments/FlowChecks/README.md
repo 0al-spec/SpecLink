@@ -34,7 +34,10 @@ the runner stages packages sequentially and disables SwiftPM manifest caching. A
 | No selector | Both Dispatch and Gate, with a fresh comparison in Dispatch. |
 
 The primary run has no imports from the expression or attached declaration comparisons.
-The indexed client also runs from [Tools/check-flow.py](../../Tools/check-flow.py) in the regular workflow.
+When the [Swift workflow](../../.github/workflows/swift.yml) runs `catalog` for a pull request,
+it selects [Tools/check-flow.py](../../Tools/check-flow.py) for changes to watched paths such as
+`Sources/SpecIndex/ClientCommand.swift`.
+The script checks RouteObservation and the indexed BoundDispatch client.
 The [signature controls](../../Examples/BoundDispatch/trial.py) cover malformed declarations, overloads,
 shadowing, substitutions, type renaming and attempts to overwrite handwritten sources.
 

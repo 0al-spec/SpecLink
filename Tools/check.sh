@@ -30,7 +30,7 @@ capture_inputs() {
         Sources/SpecCatalog/read-native-bdd.py Catalog.json Tools/check.sh Tools/check-contract-*.sh \
         Tools/check-contract-report.py Tools/check-trial.py \
         Examples/RouteObservation/*.json \
-        Tools/prepare.sh Patches/*.patch
+        Tools/prepare.sh
     if [ "$expectation" = full ]; then
         shasum -a 256 Examples/RouteEffects/*.swift Tools/check-effects.py \
             .specgraph-workspace/specs/nodes/SPECLINK-SPEC-0028.yaml

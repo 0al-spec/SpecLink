@@ -8,7 +8,7 @@ on:
       - '.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0030.yaml'
       - 'Tools/*-architecture-*.py'
       - 'Tools/prepare.sh'
-      - 'Patches/SpecificationCore-*.patch'
+      - 'Tools/check-preparation.sh'
       - '.github/workflows/architecture-binding.yml'
 permissions:
   contents: read
@@ -33,6 +33,7 @@ jobs:
           git config --file "$GIT_CONFIG_GLOBAL" --add safe.directory "$GITHUB_WORKSPACE"
           python3 -B Tools/test-architecture-proof.py
           sh Tools/prepare.sh
+          sh Tools/check-preparation.sh
           swift build --package-path Dependencies/FeaturePassport --product feature-passport \
             --disable-automatic-resolution --scratch-path "$work/validator" --cache-path "$work/cache"
           validator="$work/validator/debug/feature-passport"

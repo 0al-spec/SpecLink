@@ -1,6 +1,15 @@
 {
-  "originHash" : "79e2b7b252713f7e65724bfcdb4c0110e89b2b56825753fcd5b8b206696bd5cd",
+  "originHash" : "50b8e4a92b7e9abd0e0e93b650f80d7c14bd7022ce1c0c7db2de941c37a5c6aa",
   "pins" : [
+    {
+      "identity" : "specificationtrace",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SpecificationTrace.git",
+      "state" : {
+        "revision" : "075c30aabfea9348351aa1ea271339303d34e45b",
+        "version" : "0.1.0"
+      }
+    },
     {
       "identity" : "swift-asn1",
       "kind" : "remoteSourceControl",

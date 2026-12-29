@@ -1,12 +1,13 @@
 {
-  "originHash" : "f2290af1c9fff21f8c1e94ded5303561ed3fb12c40abd13c12e732069c28b502",
+  "originHash" : "cc8eee153d09dab6c4a0f62e0113033677f2c47e3aec9fa2b4c75fbf6f04e1bf",
   "pins" : [
     {
       "identity" : "specificationcore",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SoundBlaster/SpecificationCore.git",
       "state" : {
-        "revision" : "2d02183a7dbd437acf92085f0997bb678c80a12a"
+        "revision" : "81531437411bc68b5e31288fc584f0d0f27f1e9f",
+        "version" : "2.3.0"
       }
     },
     {
@@ -32,7 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SoundBlaster/SwiftDecision.git",
       "state" : {
-        "revision" : "a8234e1b2e5ac5126ee05584d17a7a7cc40bae0b"
+        "revision" : "cfe7dd49e2f7a7a133594f90e747dcd684b9d4ba",
+        "version" : "0.10.0"
       }
     }
   ],

@@ -7,9 +7,9 @@ let package = Package(
     dependencies: [
         .package(path: "../TicketGate"),
         .package(path: ".."),
-        .package(url: "https://github.com/SoundBlaster/SpecificationCore.git", revision: "2d02183a7dbd437acf92085f0997bb678c80a12a", traits: ["Tracing"]),
+        .package(url: "https://github.com/SoundBlaster/SpecificationCore.git", exact: "2.3.0", traits: ["Tracing"]),
         .package(url: "https://github.com/SoundBlaster/SpecificationTrace.git", exact: "0.1.0"),
-        .package(url: "https://github.com/SoundBlaster/SwiftDecision.git", revision: "a8234e1b2e5ac5126ee05584d17a7a7cc40bae0b")
+        .package(url: "https://github.com/SoundBlaster/SwiftDecision.git", exact: "0.10.0")
     ],
     targets: [
         .testTarget(name: "DecisionGateTests", dependencies: [

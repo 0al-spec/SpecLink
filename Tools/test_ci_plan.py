@@ -45,9 +45,11 @@ class PlanTests(unittest.TestCase):
         return event, merge
 
     def test_docs_push_and_pr(self):
-        docs = self.commit("Experiments/ObservedFlow/README.md")
-        self.assertEqual(ci.plan({"before": self.base}, docs)[0], set())
-        self.assertEqual(ci.plan(*self.pr(docs))[0], set())
+        for name in ("DeclaredFlow", "FlowChecks", "ObservedFlow", "SpecObjectFlow", "TicketGate"):
+            with self.subTest(experiment=name):
+                docs = self.commit(f"Experiments/{name}/README.md")
+                self.assertEqual(ci.plan({"before": self.base}, docs)[0], set())
+                self.assertEqual(ci.plan(*self.pr(docs))[0], set())
         self.assertEqual(ci.plan(*self.pr(self.commit("Design/StackCI.md")))[0], set())
         self.api.assert_not_called()
 
@@ -56,7 +58,8 @@ class PlanTests(unittest.TestCase):
         Path("Sources/Model.swift").rename("SpecLink-API.md")
         self.assertEqual(ci.changes(code, self.commit("README.md")), {"Sources/Model.swift"})
         for path in ("THIRD-PARTY-NOTICES.md", ".specgraph-workspace/README.md", "Fixtures/README.md",
-                     "Experiments/ArchitectureBinding/README.md", "Design/note.json", "new\nfile.md", ci.WORKFLOW):
+                     "Experiments/Unknown/README.md", "Experiments/ArchitectureBinding/README.md",
+                     "Design/note.json", "new\nfile.md", ci.WORKFLOW):
             with self.subTest(path=path):
                 self.assertIn("catalog", ci.plan({"before": code}, self.commit(path))[0])
         self.assertEqual(ci.required({ci.WORKFLOW}, True), ci.ALL)

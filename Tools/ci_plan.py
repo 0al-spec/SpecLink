@@ -14,9 +14,11 @@ READMES = {
     "README.md", "SpecLink-API.md", "Developer/README.md",
     "Examples/BoundDispatch/README.md", "Examples/Dispatch/README.md", "Examples/Lane/README.md",
     "Examples/MacroTrial/README.md", "Examples/RouteEffects/README.md", "Examples/RouteObservation/README.md",
-    "Experiments/FlowAliases/README.md", "Experiments/ObservedFlow/README.md",
+    "Experiments/DeclaredFlow/README.md", "Experiments/FlowAliases/README.md",
+    "Experiments/FlowChecks/README.md", "Experiments/ObservedFlow/README.md",
+    "Experiments/SpecObjectFlow/README.md",
     "Experiments/SupervisorPrompt/README.md", "Experiments/SymbolBindings/README.md",
-    "Experiments/TraceAdapter/README.md",
+    "Experiments/TicketGate/README.md", "Experiments/TraceAdapter/README.md",
 }
 
 

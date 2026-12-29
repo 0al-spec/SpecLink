@@ -1,0 +1,144 @@
+"""Exercise real git histories offline. Only the Actions REST responses are simulated."""
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import ci_plan as ci
+
+
+class PlanTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        work = Path(temporary.name)
+        previous = Path.cwd()
+        self.addCleanup(os.chdir, previous)
+        os.chdir(work)
+        ci.git("init", "-q", "-b", "main")
+        self.base = self.commit("README.md")
+        ci.git("update-ref", "refs/remotes/origin/main", self.base)
+        mock = patch.object(ci, "api", return_value={"total_count": 0, "workflow_runs": []})
+        self.api = mock.start()
+        self.addCleanup(mock.stop)
+
+    def commit(self, name):
+        path = Path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a") as output:
+            print("change", file=output)
+        ci.git("add", "-A")
+        ci.git("-c", "user.name=CI", "-c", "user.email=ci@example.org", "-c", "commit.gpgSign=false",
+               "commit", "-qm", "test")
+        return ci.git("rev-parse", "HEAD").decode().strip()
+
+    def pr(self, head, before=None, *, stack=None, draft=False, target=None, parent=None):
+        target = target or self.base
+        merge = ci.git("-c", "user.name=CI", "-c", "user.email=ci@example.org", "commit-tree",
+                       head + "^{tree}", "-p", parent or target, "-p", head, "-m", "test").decode().strip()
+        event = dict(number=68, action="synchronize" if before else "opened", before=before,
+                     pull_request=dict(base=dict(ref="main" if target == self.base else "code", sha=target),
+                                       head=dict(sha=head), stack=stack, draft=draft))
+        return event, merge
+
+    def test_docs_push_and_pr(self):
+        docs = self.commit("Experiments/ObservedFlow/README.md")
+        self.assertEqual(ci.plan({"before": self.base}, docs)[0], set())
+        self.assertEqual(ci.plan(*self.pr(docs))[0], set())
+        self.assertEqual(ci.plan(*self.pr(self.commit("Design/StackCI.md")))[0], set())
+        self.api.assert_not_called()
+
+    def test_deleted_code_rename_and_unknown_paths(self):
+        code = self.commit("Sources/Model.swift")
+        Path("Sources/Model.swift").rename("SpecLink-API.md")
+        self.assertEqual(ci.changes(code, self.commit("README.md")), {"Sources/Model.swift"})
+        for path in ("THIRD-PARTY-NOTICES.md", ".specgraph-workspace/README.md", "Fixtures/README.md",
+                     "Experiments/ArchitectureBinding/README.md", "Design/note.json", "new\nfile.md", ci.WORKFLOW):
+            with self.subTest(path=path):
+                self.assertIn("catalog", ci.plan({"before": code}, self.commit(path))[0])
+        self.assertEqual(ci.required({ci.WORKFLOW}, True), ci.ALL)
+
+    def test_docs_only_reuse_needs_the_original_successful_code_run(self):
+        code = self.commit("Sources/CatalogModel/Model.swift")
+        docs = self.commit("README.md")
+        more = self.commit("Design/StackCI.md")
+        jobs = {"catalog", "static-binding"}
+        run = dict(id=77, run_number=10, run_attempt=2, head_sha=code, event="pull_request", path=ci.WORKFLOW,
+                   display_title=f"Swift PR 68 base {self.base}", status="completed", conclusion="success")
+        results = [dict(name=name, status="completed", conclusion="success") for name in sorted(jobs)]
+
+        def proof(record, tested=results):
+            self.api.side_effect = [dict(total_count=1, workflow_runs=[record]), dict(jobs=tested)]
+
+        for head, before in ((docs, code), (more, docs)):
+            proof(run)
+            self.assertEqual(ci.plan(*self.pr(head, before))[0], set())
+            self.assertIn(f"head_sha={code}", self.api.call_args_list[-2].args[0])
+            self.assertIn("runs/77/attempts/2/jobs", self.api.call_args.args[0])
+        for change in (dict(head_sha=docs), dict(status="in_progress"), dict(path="other"),
+                       dict(display_title=f"Swift PR 69 base {self.base}"),
+                       dict(display_title=f"Swift PR 68 base {docs}"),
+                       dict(conclusion="failure"), dict(conclusion="cancelled")):
+            with self.subTest(change=change):
+                proof(dict(run, **change))
+                self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
+        for status in ("skipped", "cancelled", "failure"):
+            proof(run, [results[0], dict(results[1], conclusion=status)])
+            self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
+        proof(run, results[:1])
+        self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
+
+    def test_ordinary_code_pr_cannot_defer(self):
+        code = self.commit("Experiments/SymbolBindings/export.py")
+        docs = self.commit("README.md")
+        event, checkout = self.pr(docs, code)
+        for action in ("opened", "ready_for_review", "reopened"):
+            event["action"] = action
+            self.assertEqual(ci.plan(event, checkout), ({"catalog", "binding-receipts"}, self.base))
+        self.api.assert_not_called()
+
+    def test_missing_evidence_and_code_edits_run_again(self):
+        code = self.commit("Package.swift")
+        docs = self.commit("README.md")
+        self.assertEqual(ci.plan(*self.pr(docs, code))[0], {"catalog"})
+        self.api.reset_mock()
+        updated = self.commit("Package.swift")
+        self.assertEqual(ci.plan(*self.pr(updated, docs))[0], {"catalog"})
+        self.api.assert_not_called()
+        self.api.side_effect = subprocess.TimeoutExpired("gh", 12)
+        self.assertEqual(ci.select(*self.pr(docs, code))[0], ci.ALL)
+        self.assertEqual(ci.select({"before": "0" * 40}, docs)[0], ci.ALL)
+
+    def test_draft_before_native_stack_linking(self):
+        lower = self.commit("Package.swift")
+        head = self.commit("Experiments/SymbolBindings/export.py")
+        event, checkout = self.pr(head, target=lower, draft=True)
+        self.assertEqual(ci.plan(event, checkout)[0], {"binding-receipts"})
+        event["action"] = "ready_for_review"
+        event["pull_request"]["draft"] = False
+        self.assertEqual(ci.select(event, checkout), (ci.ALL, ""))
+        self.api.assert_not_called()
+
+    def test_ready_tip_covers_lower_code_even_with_a_docs_only_top(self):
+        lower = self.commit(ci.WORKFLOW)
+        head = self.commit("Experiments/ObservedFlow/README.md")
+        stack = dict(number=2, position=1, size=2, base=dict(ref="main", sha=self.base))
+        self.assertEqual(ci.plan(*self.pr(lower, draft=True))[0], {"binding-receipts"})
+        self.assertEqual(ci.plan(*self.pr(lower, stack=stack))[0], {"binding-receipts"})
+        for parent in (lower, self.base):
+            event, checkout = self.pr(head, lower, target=lower, parent=parent, stack=dict(stack, position=2))
+            self.assertEqual(ci.plan(event, checkout), (ci.ALL, self.base))
+            event["action"] = "ready_for_review"
+            self.assertEqual(ci.plan(event, checkout), (ci.ALL, self.base))
+        self.api.assert_not_called()
+        self.assertEqual(ci.select(*self.pr(head, target=lower)), (ci.ALL, ""))
+        for invalid in (dict(stack, position=0), dict(stack, size=0), dict(stack, base={}),
+                        dict(stack, base=dict(ref="main", sha=lower)), {}):
+            self.assertEqual(ci.select(*self.pr(head, target=lower, stack=invalid)), (ci.ALL, ""))
+
+
+if __name__ == "__main__":
+    unittest.main(buffer=True)

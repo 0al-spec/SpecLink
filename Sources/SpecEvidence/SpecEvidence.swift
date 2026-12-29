@@ -35,6 +35,17 @@ public func validateSourceLinks(_ links: [Link], catalog: Catalog) throws {
             throw Catalog.Problem("site.anchor mismatch at \(link.path):\(link.line) \(link.symbol)")
         }
     }
+    let owners = links.filter { $0.kind == "binding" }
+    if let owner = catalog.client?.owner {
+        guard owners.count == 1, let link = owners.first,
+              link.code == owner.code, link.reference == "\(catalog.namespace).\(owner.name)",
+              link.path == owner.anchor.path, link.symbol == owner.anchor.symbol,
+              link.line > 0, link.column > 0 else {
+            throw Catalog.Problem("Missing, ambiguous or mismatched Swift binding owner \(owner.anchor.symbol)")
+        }
+    } else if !owners.isEmpty {
+        throw Catalog.Problem("Unexpected Swift binding owner")
+    }
     guard implementation.count <= 1 else { throw Catalog.Problem("Ambiguous Swift source binding") }
 }
 

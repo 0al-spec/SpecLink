@@ -139,7 +139,7 @@ public struct Catalog: Equatable, Sendable {
             Obligation(name: $0.name, criterion: mapping.criterion, code: $0.code)
         }
         let native = mapping.native
-        let value = Snapshot(version: native != nil ? 5 : (client == nil ? 3 : 4), namespace: mapping.namespace,
+        let value = Snapshot(version: native != nil ? 5 : (client == nil ? 3 : (client?.owner == nil ? 4 : 7)), namespace: mapping.namespace,
                             mode: native != nil ? "specgraph_native" : (client == nil ? "pinned" : "passport_local"),
                             sites: [site], ports: mapping.ports.filter { requires.contains($0.capability) },
                             obligations: obligations, passport: passport, contract: contract, client: client, native: native)
@@ -217,7 +217,8 @@ public struct Catalog: Equatable, Sendable {
             guard contract.provider == "specgraph",
                   [contract.reference, contract.workspace, contract.node, contract.scenario].allSatisfy({ !$0.isEmpty }),
                   Self.isSHA256(contract.revision) else { throw Problem("Invalid contract identity") }
-        case (4, "passport_local", nil, let client?, nil):
+        case (4, "passport_local", nil, let client?, nil), (7, "passport_local", nil, let client?, nil):
+            guard (version == 7) == (client.owner != nil) else { throw Problem("Unexpected binding-owner version") }
             try client.validate(site: sites[0], names: Set(sites.map(\.name) + obligations.map(\.name)))
         default: throw Problem("Expected either a pinned SpecGraph contract or a local passport binding")
         }
@@ -229,8 +230,8 @@ public struct Catalog: Equatable, Sendable {
         guard RepositoryPath.isCanonical(anchor.path) else {
             throw Problem("Expected a canonical repository-relative Swift anchor path.")
         }
-        let names = sites.map(\.name) + obligations.map(\.name)
-        let codes = sites.map(\.code) + obligations.map(\.code)
+        let names = sites.map(\.name) + obligations.map(\.name) + (client?.owner.map { [$0.name] } ?? [])
+        let codes = sites.map(\.code) + obligations.map(\.code) + (client?.owner.map { [$0.code] } ?? [])
         func identifier(_ name: String) -> Bool {
             guard let first = name.first, first.isLetter else { return false }
             return name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
@@ -241,7 +242,22 @@ public struct Catalog: Equatable, Sendable {
             throw Problem("Invalid or duplicate catalog identifier or code.")
         }
         let portIDs = Set(ports.map(\.capability))
-        let typeNames = sites.flatMap { [$0.dependencyType, $0.sourceType] }
+        var typeNames = sites.flatMap { [$0.dependencyType, $0.sourceType] }
+        if let owner = client?.owner {
+            let entry = owner.anchor
+            guard let client, ports.isEmpty, sites[0].requires.isEmpty, !owner.element.isEmpty,
+                  !client.roles.contains(where: { $0.element == owner.element || $0.anchor.symbol == owner.typeName }),
+                  !["decisionRole", "consumerRole", "outputRole"].contains(owner.name),
+                  entry.repository == anchor.repository, entry.revision == anchor.revision,
+                  entry.module == anchor.module, entry.language == "swift", RepositoryPath.isCanonical(entry.path),
+                  entry.symbol == owner.typeName + ".callAsFunction", identifier(owner.typeName),
+                  ![namespace, namespace + "Flow", "DecisionFlow", "DecisionRecording", "SpecLink", "SpecSite"].contains(owner.typeName),
+                  !owner.port.capability.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  identifier(owner.port.name), identifier(owner.port.interface), identifier(owner.inputMember) else {
+                throw Problem("Expected a distinct local binding owner with a Swift call anchor and one read port")
+            }
+            typeNames += [owner.stem + "Dependencies", owner.stem + "Source"]
+        }
         guard portIDs.count == ports.count, !portIDs.contains(""),
               Set(ports.map(\.name)).count == ports.count,
               ports.allSatisfy({ identifier($0.name) && identifier($0.interface) }),
@@ -265,23 +281,23 @@ public struct Catalog: Equatable, Sendable {
         return Self.dependencies(fields, source: site.sourceType, type: site.dependencyType)
     }
 
-    static func dependencies(_ fields: [Port], source: String, type: String) -> String {
+    static func dependencies(_ fields: [Port], source: String, type: String, access: String = "public ") -> String {
         let parameters = fields.map { "`\($0.name)`: any `\($0.interface)`" }.joined(separator: ", ")
-        var lines = ["    public protocol \(source) {"]
+        var lines = ["    \(access)protocol \(source) {"]
         for port in fields {
             lines.append("        var `\(port.name)`: any `\(port.interface)` { get }")
         }
         lines.append("    }")
-        lines.append("    public struct \(type): Sendable {")
+        lines.append("    \(access)struct \(type): Sendable {")
         for port in fields {
-            lines.append("        public let `\(port.name)`: any `\(port.interface)`")
+            lines.append("        \(access)let `\(port.name)`: any `\(port.interface)`")
         }
-        lines.append("        public init(\(parameters)) {")
+        lines.append("        \(access)init(\(parameters)) {")
         for port in fields {
             lines.append("            self.`\(port.name)` = `\(port.name)`")
         }
         lines.append("        }")
-        lines.append("        public init(from source: some \(source)) {")
+        lines.append("        \(access)init(from source: some \(source)) {")
         for port in fields {
             lines.append("            self.`\(port.name)` = source.`\(port.name)`")
         }
@@ -295,6 +311,11 @@ public struct Catalog: Equatable, Sendable {
         let declarations = sites.map { "    public static let \u{60}\($0.name)\u{60} = SpecSite(code: \($0.code), catalogDigest: \"\(digest)\")" }
         let tests = obligations.map { "    public static let \u{60}\($0.name)\u{60} = TestObligation(code: \($0.code), catalogDigest: \"\(digest)\")" }
         let roles = client?.declarations(digest: digest) ?? []
-        return ([header] + declarations + tests + roles + sites.map(dependencies) + ["}", ""]).joined(separator: "\n")
+        var lines = [header] + declarations + tests + roles + sites.map(dependencies)
+        if let owner = client?.owner {
+            lines.append("    public static let \u{60}\(owner.name)\u{60} = SpecSite(code: \(owner.code), catalogDigest: \"\(digest)\")")
+            lines.append(Self.dependencies([owner.port], source: owner.stem + "Source", type: owner.stem + "Dependencies", access: ""))
+        }
+        return (lines + ["}", ""]).joined(separator: "\n")
     }
 }

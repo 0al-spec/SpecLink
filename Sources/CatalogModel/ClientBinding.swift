@@ -14,11 +14,40 @@ extension Catalog {
                 self.anchor = anchor
             }
         }
+        /// Local dependency owner. It is not another observed decision or an outcome probe.
+        package struct Owner: Codable, Equatable, Sendable {
+            package let name, element: String
+            package let code: UInt32
+            package let anchor: Anchor
+            package let port: Port
+            package let inputMember: String
+
+            package init(name: String, element: String, code: UInt32, anchor: Anchor, port: Port, inputMember: String) {
+                self.name = name
+                self.element = element
+                self.code = code
+                self.anchor = anchor
+                self.port = port
+                self.inputMember = inputMember
+            }
+
+            package var typeName: String { String(anchor.symbol.dropLast(".callAsFunction".count)) }
+            var stem: String { name.prefix(1).uppercased() + name.dropFirst() }
+        }
+
+        package let owner: Owner?
         public let profile, planDigest, mappingDigest, testModule: String
         public let decision, consumer, output: Role
 
         public init(profile: String, planDigest: String, mappingDigest: String, testModule: String,
                     decision: Role, consumer: Role, output: Role) {
+            self.init(profile: profile, planDigest: planDigest, mappingDigest: mappingDigest, testModule: testModule,
+                      decision: decision, consumer: consumer, output: output, owner: nil)
+        }
+
+        package init(profile: String, planDigest: String, mappingDigest: String, testModule: String,
+                     decision: Role, consumer: Role, output: Role, owner: Owner?) {
+            self.owner = owner
             self.profile = profile
             self.planDigest = planDigest
             self.mappingDigest = mappingDigest

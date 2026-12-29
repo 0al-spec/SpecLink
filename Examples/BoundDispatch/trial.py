@@ -3,6 +3,7 @@
 import copy
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,14 +13,14 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 DISPATCH = ROOT / "Examples/Dispatch"
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(DISPATCH))
-from trial import EXPECTED, check_operation, check_test_reports, digest, read, request, require, write
+sys.path.insert(0, str(ROOT))
+from Examples.Dispatch.trial import EXPECTED, check_operation, check_test_reports, digest, read, request, require, write
 sys.path.pop(0)
 
 
-def prepare(app):
+def prepare(app, fixture=Path(__file__).parent):
     # Reuse the Dispatch question and reviewer. Only the source revision and digests change.
-    shutil.copytree(Path(__file__).parent, app)
+    shutil.copytree(fixture, app, ignore=shutil.ignore_patterns(".*", "__pycache__"))
     shutil.copyfile(ROOT / "Developer/Package.resolved", app / "Package.resolved")
     (app / "Sources/ParcelReview").mkdir(exist_ok=True)
     shutil.copyfile(DISPATCH / "Sources/ParcelReview/Review.swift", app / "Sources/ParcelReview/Review.swift")
@@ -167,7 +168,116 @@ def check_anchors(app, swift, binary, reject):
     print("Checked role anchors, duplicate and moved symbols, bound and filtered tests")
 
 
-def check(work, swift, binary):
+def check_signatures(app, swift, binary, emit, adapter, run, reject):
+    folder = adapter.parent
+    label = folder / "Label.swift"
+    source = label.read_text()
+    original = adapter.read_bytes()
+    generate = [*emit, "Catalog.json", "mapping.json"]
+
+    old_adapter = app / "Old.swift"
+    old_adapter.write_text("// Generated from the pinned local catalog and mapping. Do not edit.\nfunc handWritten() {}\n")
+    for path in [label, old_adapter, app / "mapping.json", app / "Catalog.json", folder / "Catalog.generated.swift"]:
+        before = digest(path)
+        reject("Refusing to replace" if path.suffix == ".swift" else ".swift output", *generate, path)
+        require(digest(path) == before, f"Generation touched {path.name}")
+
+    # Keep the old adapter in the target. Every failed re-generation must leave it byte-identical.
+    mutations = [
+        ("_ order: ParcelOrder", "order: ParcelOrder", "chooseService"),
+        ("_ order: ParcelOrder", "_ order: ParcelOrder, extra: Bool = false", "chooseService"),
+        ("_ order: ParcelOrder", "_ order: ParcelOrder?", "chooseService"),
+        ("_ order: ParcelOrder", "_ order: Binding", "chooseService"),
+        ("func renderLabel(", "func renderLabel<T>(", "renderLabel"),
+        ("_ job: PrintJob", "_ job: [PrintJob]", "renderLabel"),
+        ("_ job: PrintJob", "_ job: inout PrintJob", "renderLabel"),
+        ("_ job: PrintJob", "_ job: PrintJob...", "renderLabel"),
+        ("_ job: PrintJob", "_ job: Outer.PrintJob", "renderLabel"),
+        ("-> Mark {", "async -> Mark {", "printMark"),
+        ("-> Mark {", "throws -> Mark {", "printMark"),
+        ("-> Mark {", "-> Recording {", "printMark"),
+        ("func printMark(_ service: Service)", "func printMark(_ service: Template)", "printMark"),
+    ]
+    try:
+        for token, replacement, symbol in mutations:
+            require(source.count(token) == 1, f"Changed signature control: {token}")
+            label.write_text(source.replace(token, replacement))
+            reject(symbol, *generate, adapter)
+            require(adapter.read_bytes() == original, "A failed generation changed the adapter")
+
+        conditional = "\n#if DEBUG\nfunc renderLabel(_ job: PrintJob) -> Service { .standard }\n#endif\n"
+        label.write_text(source + conditional)
+        reject("Conditional declaration", *generate, adapter)
+        label.write_text(source + "#if os(Linux)" + conditional + "#endif\n")
+        reject("Conditional declaration", *generate, adapter)
+        label.write_text(source + "struct Control {" + conditional + "}\nfunc helper() {" + conditional + "}\n")
+        run(*generate, adapter)
+        require(adapter.read_bytes() == original, "An unrelated method affected role selection")
+        label.write_text(source + "\nfunc chooseService(_ another: String) -> Service { .standard }\n")
+        reject("ambiguous", *generate, adapter)
+        label.write_text(source)
+        stale = read(app / "package.json")
+        stale["path"] = str(app.parent)
+        write(app / "foreign-description.json", stale)
+        reject("another repository", *emit[:3], "foreign-description.json", *generate[4:], adapter)
+        wrong = read(app / "package.json")
+        next(t for t in wrong["targets"] if t["name"] == "ParcelKit")["type"] = "test"
+        write(app / "test-target.json", wrong)
+        reject("target type", *emit[:3], "test-target.json", *generate[4:], adapter)
+        require(adapter.read_bytes() == original, "Invalid package changed the adapter")
+    finally:
+        label.write_text(source)
+
+    # Adapter members and a type named after the module must not shadow free-function roles.
+    driver = folder / "Run.swift"
+    pristine = driver.read_text()
+    shadows = """
+    func chooseService(_ order: ParcelOrder) -> Service { .standard }
+    func renderLabel(_ job: PrintJob) -> Service { .express }
+    func _DispatchSpecRoleConsumer(_ job: PrintJob) -> Service { .express }
+    func printMark(_ service: Service) -> Mark { .express }
+"""
+    try:
+        (app / "shadow-control").mkdir()
+        shutil.copyfile(app / "Catalog.json", app / "shadow-control/Catalog.json")
+        driver.write_text(pristine + "\nextension DispatchSpecFlow {" + shadows
+                          + "    enum ParcelKit {}\n}\nstruct ParcelKit {}\n")
+        run(*generate, adapter)
+        require(adapter.read_bytes() == original, "An adapter extension changed the selected functions")
+        run(*swift, "--product", "ParcelKit")
+        for name, priority, expected in [("standard", False, "STANDARD"), ("correct", True, "EXPRESS")]:
+            attempt = app / "shadow-control" / name
+            (attempt / "events").mkdir(parents=True)
+            write(attempt / "request.json", request(str(uuid.uuid4()).upper(), digest(binary / "ParcelKit"), app))
+            write(attempt / "order.json", {"priority": priority, "pieces": 1})
+            summary = json.loads(subprocess.check_output([binary / "ParcelKit", name, attempt]))
+            effects = read(attempt / "effects.json")
+            require(summary["result"] == expected and effects["renders"] == effects["writes"] == 1
+                    and effects["label"] == expected, "Shadowed a selected free function")
+    finally:
+        driver.write_text(pristine)
+
+    # Change all four domain spellings together, without changing the mapping or the generator.
+    texts = {p: p.read_text() for p in folder.glob("*.swift") if not p.name.endswith(".generated.swift")}
+    names = {"ParcelOrder": "Shipment", "Service": "Tier", "PrintJob": "RendererJob", "Mark": "LabelMark"}
+    try:
+        for path, text in texts.items():
+            path.write_text(re.sub(r"\b\w+\b", lambda match: names.get(match[0], match[0]), text))
+        run(*generate, adapter)
+        emitted = adapter.read_text()
+        for old, new in names.items():
+            require(re.search(r"\b" + new + r"\b", emitted) and not re.search(r"\b" + old + r"\b", emitted),
+                    f"Adapter kept stale type {old}")
+        run(*swift, "--product", "ParcelKit")
+    finally:
+        for path, text in texts.items():
+            path.write_text(text)
+    run(*generate, adapter)
+    require(adapter.read_bytes() == original, "Signature round trip changed the adapter")
+    print("Checked four source roles, declaration shapes, target ownership and guarded regeneration")
+
+
+def check(work, swift, binary, capture=None):
     app = work / "Examples/BoundDispatch"
     source = app / "Sources/ParcelKit"
     mapping = prepare(app)
@@ -184,18 +294,36 @@ def check(work, swift, binary):
 
     run(*project, "mapping.json", "Catalog.json")
     run(tool, "emit-swift", "Catalog.json", source / "Catalog.generated.swift")
-    run(tool, "emit-flow", "Catalog.json", "mapping.json", adapter)
-    run(tool, "emit-flow", "Catalog.json", "mapping.json", "Repeated.swift")
-    require(adapter.read_bytes() == (app / "Repeated.swift").read_bytes(), "Unstable flow generation")
     run(*swift, "--product", "spec-index")
+    help_text = subprocess.check_output([binary / "spec-index", "--emit-flow", "--help"], cwd=app, text=True)
+    require("swift package describe" in help_text and "input member" in help_text and "consumer" in help_text,
+            "Expected a regeneration example and declaration roles")
+    describe = ["swift", "package", *swift[2:], "describe", "--type", "json"]
+    (app / "package.json").write_bytes(subprocess.check_output(describe, cwd=app))
+    emit = [binary / "spec-index", "--emit-flow", app, "package.json"]
+    run(*emit, "Catalog.json", "mapping.json", adapter)
+    run(*emit, "Catalog.json", "mapping.json", adapter)
+    run(*emit, "Catalog.json", "mapping.json", "Repeated.swift")
+    require(adapter.read_bytes() == (app / "Repeated.swift").read_bytes(), "Unstable flow generation")
+    header = adapter.read_text().split("import Foundation", 1)[0]
+    for expected in ["spec-index --emit-flow", "SwiftPM target ParcelKit", "Sources/ParcelKit/Label.swift", "chooseService", "renderLabel",
+                     "printMark", "ParcelOrder", "Service", "PrintJob", "Mark", "PrintJob.service",
+                     "templates: TemplateReading"]:
+        require(expected in header, f"Missing flow provenance for {expected}")
+    require(str(app) not in adapter.read_text() and not re.search(r"\bFlow(Request|Decision|Input|Output)\b",
+            adapter.read_text()), "Machine path or conventional names leaked into the adapter")
     run(*swift, "--product", "ParcelReview")
     run(*swift, "--product", "ParcelKit")
     for name, expected in read(app / "source-lock.json")["files"].items():
         require(digest(app / name) == expected, f"Changed client source: {name}")
     (app / "operations").mkdir()
     check_anchors(app, swift, binary, reject)
-    exercise(app, binary)
-    check_test_reports(app / "operations")
+    if capture:
+        capture(app, binary)
+    else:
+        exercise(app, binary)
+        check_test_reports(app / "operations")
+    check_signatures(app, swift, binary, emit, adapter, run, reject)
 
     for mutation in ("name", "member", "owner", "extra", "null", "blank", "nested", "foreign"):
         changed = copy.deepcopy(mapping)
@@ -224,10 +352,10 @@ def check(work, swift, binary):
     changed = copy.deepcopy(mapping)
     changed["client"]["bind"]["inputMember"] = "templateOverride"
     write(app / "wrong.json", changed)
-    reject("mapping digest mismatch", tool, "emit-flow", "Catalog.json", "wrong.json", adapter)
+    reject("mapping digest mismatch", *emit, "Catalog.json", "wrong.json", adapter)
     run(*project, "wrong.json", "Other.json")
     run(tool, "emit-swift", "Other.json", source / "Catalog.generated.swift")
-    run(tool, "emit-flow", "Other.json", "wrong.json", adapter)
+    run(*emit, "Other.json", "wrong.json", adapter)
     reject("optional", *swift, "--product", "ParcelKit")
 
     # This member has the right type and a plausible value. Check actual renderer entry.
@@ -235,7 +363,7 @@ def check(work, swift, binary):
     write(app / "masked-member.json", changed)
     run(*project, "masked-member.json", "Other.json")
     run(tool, "emit-swift", "Other.json", source / "Catalog.generated.swift")
-    run(tool, "emit-flow", "Other.json", "masked-member.json", adapter)
+    run(*emit, "Other.json", "masked-member.json", adapter)
     run(*swift, "--product", "ParcelKit")
     folder = app / "projection-control"
     (folder / "events").mkdir(parents=True)
@@ -244,7 +372,7 @@ def check(work, swift, binary):
     reject("invalidProjection", binary / "ParcelKit", "masked", folder)
 
     run(tool, "emit-swift", "Catalog.json", source / "Catalog.generated.swift")
-    run(tool, "emit-flow", "Catalog.json", "mapping.json", adapter)
+    run(*emit, "Catalog.json", "mapping.json", adapter)
     probe = source / "Invalid.swift"
     for field, text in [
         ("no member 'transport'", "extension DispatchSpecFlow.Binding { func probe() { _ = deps.transport } }"),

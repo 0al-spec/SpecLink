@@ -1,4 +1,4 @@
-"""Generate and compile the Route adapter alongside its explicit control."""
+"""Check catalog-only Route and source-indexed BoundDispatch flows with their explicit controls."""
 
 import argparse
 import hashlib

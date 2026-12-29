@@ -31,7 +31,7 @@ struct LocalUsePlan {
     let anchors: [String: Catalog.Anchor]
 
     init(passport bytes: Data, plan data: Data, digest: String, binding: String, criterion: String,
-         revision: String, roles: [Role], links: DecisionUsePlan.Links) throws {
+         revision: String, roles: [Role], links: DecisionUsePlan.Links, owner: String? = nil) throws {
         let document = try CheckedJSON.decode(PassportDocument.self, from: bytes)
         guard try PassportValidator().validate(bytes).isEmpty else { throw Catalog.Problem("Invalid local passport") }
         let original = document.metadata
@@ -70,6 +70,18 @@ struct LocalUsePlan {
                 requiredRuntimeFields: Set(probe.required_runtime_fields ?? []),
                 allowedAttributes: Set(probe.attributes ?? []),
                 consumes: (element.uses ?? []).filter { $0.relation == "consumes" }.map(\.element_id))
+        }
+        if let owner {
+            let candidates = implementation.elements.filter { $0.id == owner }
+            guard Set(bound.element_ids).count == bound.element_ids.count,
+                  bound.element_ids.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+                  !owner.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  bound.element_ids.filter({ $0 == owner }).count == 1, anchors[owner] == nil, candidates.count == 1,
+                  let entry = candidates.first, entry.role == "binding", entry.anchors.count == 1,
+                  let anchor = entry.anchors.first, anchor.revision == revision else {
+                throw Catalog.Problem("Expected a distinct binding owner with one revision-pinned anchor")
+            }
+            anchors[owner] = anchor
         }
         try plan.checkBindings(declarations, links: links)
         self.plan = plan

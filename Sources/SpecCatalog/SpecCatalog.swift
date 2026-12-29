@@ -46,7 +46,8 @@ enum SpecCatalog {
                 "generate-native|verify-native WORKSPACE PASSPORT MAPPING CAPABILITIES CATALOG PYTHON SPECGRAPH, " +
                 "generate-trial|verify-trial WORKSPACE PASSPORT MAPPING CATALOG [PYTHON SPECGRAPH], " +
                 "generate-local|verify-local PASSPORT PLAN MAPPING CATALOG, emit-swift CATALOG OUTPUT, " +
-                "or emit-flow CATALOG MAPPING OUTPUT")
+                "or emit-flow CATALOG MAPPING OUTPUT (manual Flow types). For Swift declarations: " +
+                "spec-index --emit-flow ROOT PACKAGE_DESCRIPTION CATALOG MAPPING OUTPUT")
         }
         if arguments[0].hasPrefix("verify") {
             try CatalogProjection.verify(read(destination), against: projection)

@@ -81,3 +81,46 @@ Use a marker when an accidental reassignment should require an explicit
 source edit. Omitting a marker leaves that role under catalog control.
 Changing both the declaration and its inputs together still requires review.
 Local reports keep `admission` at `not_evaluated`.
+
+## Consumer checks
+
+If a controller follows the sign, every ordinary ticket can produce the
+expected state for the wrong reason. Hold the sign fixed and change only
+`access`. Then hold `access` fixed and change the sign. A denial with
+«Проходите» must still lock the gate. An admission with «Билет недействителен»
+must still unlock it.
+
+The [input table](use-cases.json) supplies two independent expectations and
+two signs. The indexer generates four Swift Testing functions. Each calls
+the declared consumer with a constructed command, checks the motion and
+passes that motion to the declared output function. The [design note](../../Design/DecisionUse/ConsumerChecks.md)
+explains which errors each boundary exposes.
+
+Use fresh external directories as in [Replay](#replay).
+
+```sh
+python3 -B Experiments/TicketGate/check_use.py "$WORK" \
+  --scratch-path "$SCRATCH" --cache-path "$CACHE"
+```
+
+Inspect `$WORK/result.json` and the generated source under
+`$WORK/baseline/Experiments/TicketGate/Tests/GateChecks/Use.generated.swift`.
+Swift 6.4 also accepts `--build-system native` as a fallback on macOS
+and emits a deprecation warning for that backend.
+
+| Implementation | Direct checks passed | Linked expiry test |
+| --- | ---: | --- |
+| Original | 4/4 | Passed |
+| Follows the sign | 2/4 | Passed |
+| Always locks | 2/4 | Passed |
+| Reverses the command | 0/4 | Failed |
+| Reverses the final state | 0/4 | Failed |
+| Reverses both steps | 0/4 | Passed |
+| Accepts a ticket at the expiry instant | 4/4 | Failed |
+
+When both steps are reversed, the final state looks correct. Each direct
+check still identifies the incorrect motion at the consumer boundary.
+
+The four checks isolate the last two functions. They bypass the ticket
+clock, decision and binding. Keep `closesAtExpiry()` for the whole path.
+Passing all four direct checks cannot fill in a missing result for that test.

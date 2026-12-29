@@ -6,6 +6,7 @@ import SwiftSyntax
 
 enum ClientCommand: String {
     case flow = "--emit-flow"
+    case checks = "--emit-consumer-checks"
     case capture = "--client-snapshot"
     case report = "--client-report"
 
@@ -31,8 +32,21 @@ enum ClientCommand: String {
             """)
             return
         }
-        let count = switch self { case .capture: 5; case .report, .flow: 7 }
+        let checksUsage = "spec-index --emit-consumer-checks ROOT PACKAGE_DESCRIPTION CATALOG CASES OUTPUT"
+        if self == .checks && arguments.dropFirst(2) == ["--help"] {
+            print("""
+            \(checksUsage)
+            Generate four Swift Testing checks for a local v7 client with @Consumes and @Produces.
+            Supply CASES JSON with criterion, binding, context {member, values} and expectations
+            [{decision, consumerResult, output}]. Use two distinct strings and two distinct cases per type.
+            The input must have two stored let properties, one decision and one String.
+            Write a .swift file for the test target and refresh the SwiftPM description before testing.
+            """)
+            return
+        }
+        let count = switch self { case .capture: 5; case .report, .flow, .checks: 7 }
         guard arguments.count == count else {
+            if self == .checks { throw Catalog.Problem("Usage: \(checksUsage)") }
             throw Catalog.Problem(self == .flow ? "Usage: \(usage)"
                 : "Expected ROOT PACKAGE_DESCRIPTION CATALOG [SNAPSHOT XUNIT]")
         }
@@ -53,7 +67,7 @@ enum ClientCommand: String {
         case .flow:
             mapping = try read(5)
             roles = client.roles
-        case .capture, .report:
+        case .capture, .report, .checks:
             mapping = try declared("mapping.json")
             roles = client.owner == nil ? [client.consumer, client.output] : client.roles
         }
@@ -61,7 +75,8 @@ enum ClientCommand: String {
         let projection = try CatalogProjection.local(passport: declared("passport.json"),
             plan: declared("plan.json"), mapping: mapping)
         guard Catalog.sha256(projection) == catalog.digest else { throw Catalog.Problem("Stale local binding") }
-        let input = try ClientSources(root: root, description: description, catalog: catalog, roles: roles)
+        let input = try ClientSources(root: root, description: description, catalog: catalog, roles: roles,
+                                      collectImplementation: self == .checks)
         if self == .flow {
             let adapter = try catalog.decisionAdapter(mapping: mapping, source: input.flowTypes(catalog))
             try writeFlow(adapter, to: URL(fileURLWithPath: arguments[6]))
@@ -69,13 +84,18 @@ enum ClientCommand: String {
         }
 
         // Keep the opt-in signature boundary identical across emission, capture and replay.
-        if client.owner != nil { _ = try input.flowTypes(catalog) }
+        if client.owner != nil && self != .checks { _ = try input.flowTypes(catalog) }
 
         // A snapshot always uses the exact catalog being built, even if another file was passed.
         var sources = input.sources
         sources["Package.swift"] = Catalog.sha256(try declared("Package.swift"))
         sources["Catalog.json"] = Catalog.sha256(try declared("Catalog.json"))
         guard sources["Catalog.json"] == catalog.digest else { throw Catalog.Problem("Different build catalog") }
+        if self == .checks {
+            let source = try input.consumerChecks(catalog: catalog, cases: read(5))
+            try writeGeneratedSwift(source, marker: checksMarker, to: URL(fileURLWithPath: arguments[6]))
+            return
+        }
         let snapshot = ClientSnapshot(catalogDigest: catalog.digest, packageDigest: Catalog.sha256(description),
                                       sources: sources, links: input.links, explicitRoles: input.explicitRoles)
         let bytes = try encoder.encode(snapshot) + Data([10])
@@ -108,7 +128,10 @@ struct ClientSources {
     private(set) var functions: [String: [FunctionDeclSyntax]] = [:]
     private(set) var conditionalFunctions: [String: String] = [:]
 
-    init(root: URL, description: Data, catalog: Catalog, roles: [Catalog.ClientBinding.Role]) throws {
+    private(set) var implementationFiles: [SourceFileSyntax] = []
+
+    init(root: URL, description: Data, catalog: Catalog, roles: [Catalog.ClientBinding.Role],
+         collectImplementation: Bool = false) throws {
         let members = try PackageSources.client(description, catalog: catalog, repository: root)
         var sources: [String: String] = [:]
         var links: [Link] = []
@@ -133,6 +156,7 @@ struct ClientSources {
             markers += index.explicitRoles
             links += index.links
             if !member.isTest {
+                if collectImplementation { implementationFiles.append(tree) }
                 owners += index.ownerCalls
                 surface?.walk(tree)
                 for name in conditionalNames(in: tree.statements) {

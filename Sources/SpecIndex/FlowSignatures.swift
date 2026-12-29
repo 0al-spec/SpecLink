@@ -91,6 +91,10 @@ extension ClientSources {
 }
 
 func writeFlow(_ source: String, to output: URL) throws {
+    try writeGeneratedSwift(source, marker: Catalog.flowMarker, to: output)
+}
+
+func writeGeneratedSwift(_ source: String, marker: String, to output: URL) throws {
     let bytes = Data(source.utf8)
     guard output.pathExtension == "swift", !output.lastPathComponent.hasPrefix(".") else {
         throw Catalog.Problem("Expected a .swift output path")
@@ -98,7 +102,7 @@ func writeFlow(_ source: String, to output: URL) throws {
     if FileManager.default.fileExists(atPath: output.path) {
         let info = try output.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         guard info.isRegularFile == true, info.isSymbolicLink != true,
-              try Data(contentsOf: output).starts(with: Data((Catalog.flowMarker + "\n").utf8)) else {
+              try Data(contentsOf: output).starts(with: Data((marker + "\n").utf8)) else {
             throw Catalog.Problem("Refusing to replace unrecognized Swift. Review and move the old file outside " +
                                   "the target, refresh the SwiftPM description and regenerate")
         }

@@ -68,6 +68,13 @@ function. These optional annotations let the indexer catch a different input
 member or output function even when the types still match. The generated
 flow remains responsible for recording.
 
+For a local v7 client with both markers, run
+`"$bin/spec-index" --emit-consumer-checks --help` to generate tests that
+vary the decision and one additional field independently. The
+[TicketGate replay](../Experiments/TicketGate/README.md#consumer-checks)
+shows a controller that follows the sign instead of the access decision.
+Its ordinary examples pass. The two conflicting inputs expose it.
+
 ## Follow an asynchronous decision
 
 Keep the [producer](../Examples/Lane/Adoption/DeliveryTrial.swift) on

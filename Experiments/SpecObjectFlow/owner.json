@@ -1,0 +1,13 @@
+{
+  "id": "prepare",
+  "role": "binding",
+  "anchors": [
+    {
+      "repository": "ParcelLabels",
+      "language": "swift",
+      "module": "ParcelKit",
+      "path": "Sources/ParcelKit/Label.swift",
+      "symbol": "Binding.callAsFunction"
+    }
+  ]
+}

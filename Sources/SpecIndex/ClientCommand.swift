@@ -50,7 +50,7 @@ enum ClientCommand: String {
             roles = client.roles
         case .capture, .report:
             mapping = try declared("mapping.json")
-            roles = [client.consumer, client.output]
+            roles = client.owner == nil ? [client.consumer, client.output] : client.roles
         }
         guard Catalog.sha256(mapping) == client.mappingDigest else { throw Catalog.Problem("Flow mapping digest mismatch") }
         let projection = try CatalogProjection.local(passport: declared("passport.json"),
@@ -62,6 +62,9 @@ enum ClientCommand: String {
             try writeFlow(adapter, to: URL(fileURLWithPath: arguments[6]))
             return
         }
+
+        // Keep the opt-in signature boundary identical across emission, capture and replay.
+        if client.owner != nil { _ = try input.flowTypes(catalog) }
 
         // A snapshot always uses the exact catalog being built, even if another file was passed.
         var sources = input.sources
@@ -94,6 +97,7 @@ struct ClientSnapshot: Encodable {
 struct ClientSources {
     let links: [Link]
     let sources: [String: String]
+    private(set) var ownerSignature: (argument: String, result: String)?
     private(set) var functions: [String: [FunctionDeclSyntax]] = [:]
     private(set) var conditionalFunctions: [String: String] = [:]
 
@@ -102,6 +106,8 @@ struct ClientSources {
         var sources: [String: String] = [:]
         var links: [Link] = []
         var declarations: [String: [String]] = [:]
+        var owners: [FunctionDeclSyntax] = []
+        let surface = catalog.client?.owner.map { OwnerDeclaration($0) }
         for member in members {
             let bytes = try Data(contentsOf: root.appendingPathComponent(member.path))
             sources[member.path] = Catalog.sha256(bytes)
@@ -110,12 +116,16 @@ struct ClientSources {
             guard !tree.hasError else { throw Catalog.Problem("Syntax error in \(member.path)") }
             let index = Index(catalog: catalog, file: member.path, tree: tree)
             index.walk(tree)
-            guard index.problems.isEmpty,
-                  index.links.allSatisfy({ ($0.kind == "verifies") == member.isTest }) else {
+            guard index.problems.isEmpty else {
+                throw Catalog.Problem(index.problems.joined(separator: "\n"))
+            }
+            guard index.links.allSatisfy({ ($0.kind == "verifies") == member.isTest }) else {
                 throw Catalog.Problem("Invalid declaration or target for a link in \(member.path)")
             }
             links += index.links
             if !member.isTest {
+                owners += index.ownerCalls
+                surface?.walk(tree)
                 for name in conditionalNames(in: tree.statements) {
                     conditionalFunctions[name] = member.path
                 }
@@ -128,6 +138,21 @@ struct ClientSources {
             }
         }
         try validateSourceLinks(links, catalog: catalog)
+        if let owner = catalog.client?.owner {
+            guard surface?.hasUniqueOwner == true, owners.count == 1, let method = owners.first else {
+                throw Catalog.Problem("Expected one declaration of \(owner.anchor.symbol)")
+            }
+            let sig = method.signature
+            guard method.genericParameterClause == nil, method.genericWhereClause == nil, method.attributes.isEmpty,
+                  method.modifiers.allSatisfy({ ["internal", "public", "package"].contains($0.name.text) }),
+                  sig.effectSpecifiers?.asyncSpecifier == nil, sig.parameterClause.parameters.count == 1,
+                  let argument = sig.parameterClause.parameters.first, argument.firstName.text == "_",
+                  argument.attributes.isEmpty, argument.modifiers.isEmpty, argument.defaultValue == nil,
+                  argument.ellipsis == nil, let result = sig.returnClause?.type else {
+                throw Catalog.Problem("Expected one synchronous unary binding method \(owner.anchor.symbol)")
+            }
+            ownerSignature = (argument.type.trimmedDescription, result.trimmedDescription)
+        }
         guard links.filter({ $0.kind == "scope" || $0.kind == "implements" }).count == 1 else {
             throw Catalog.Problem("Expected one linked decision site")
         }

@@ -1,0 +1,13 @@
+{
+  "inputMember": "service",
+  "port": {
+    "capability": "template.read",
+    "name": "templates",
+    "interface": "TemplateReading"
+  },
+  "owner": {
+    "element": "prepare",
+    "name": "binding",
+    "code": 29
+  }
+}

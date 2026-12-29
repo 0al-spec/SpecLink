@@ -77,6 +77,11 @@ extension ClientSources {
             throw Catalog.Problem("Consumer \(upstream.path):\(upstream.symbol) returns \(input.result), " +
                                   "but output \(downstream.path):\(downstream.symbol) takes \(output.argument)")
         }
+        if let ownerSignature {
+            guard ownerSignature.argument == choice.result, ownerSignature.result == input.argument else {
+                throw Catalog.Problem("Binding must accept \(choice.result) and return \(input.argument)")
+            }
+        }
         return .declarations(request: choice.argument, decision: choice.result,
                              input: input.argument, output: output.result, handoff: input.result)
     }

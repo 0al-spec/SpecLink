@@ -38,6 +38,10 @@ extension Catalog {
         let receive = try function(client.consumer)
         let render = try function(client.output)
         let binding = try Self.flowBinding(mapping)
+        guard client.owner?.request == binding?.owner, client.owner == nil ||
+              (binding?.port == client.owner?.port && binding?.inputMember == client.owner?.inputMember) else {
+            throw Problem("Flow binding owner differs from catalog")
+        }
         if binding != nil {
             guard ports.isEmpty, sites[0].requires.isEmpty,
                   !client.roles.contains(where: { ["init", "Binding", "Recording", "BindingDependencies", "BindingSource", "BindingError", "Fields"].contains($0.anchor.symbol) }) else {
@@ -47,9 +51,10 @@ extension Catalog {
         let types: FlowTypes
         let header: String
         let roles: (decision: String, consumer: String, output: String)
-        let anchors: String
+        var anchors: String
         switch source {
         case .catalogConvention:
+            guard client.owner == nil else { throw Problem("A binding owner requires spec-index --emit-flow") }
             anchors = ""
             roles = (select, receive, render)
             types = ("FlowRequest", "FlowDecision", "FlowInput", "FlowOutput")
@@ -70,8 +75,11 @@ extension Catalog {
             types = (request, decision, input, output)
             header = client.flowHeader(types, binding: binding)
         }
+        if let owner = client.owner {
+            anchors += "private typealias _FlowOwner = \u{60}\(owner.typeName)\u{60}\n"
+        }
         let body = binding?.adapter(select: roles.decision, receive: roles.consumer, render: roles.output,
-                                    digest: digest, types: types)
+                                    digest: digest, types: types, site: client.owner, namespace: namespace)
             ?? explicitAdapter(select: roles.decision, receive: roles.consumer, render: roles.output, types: types)
         return """
         \(header)
@@ -170,7 +178,10 @@ private extension Catalog.ClientBinding {
         if let binding {
             let port = binding.port
             header += "\n// mapping client.bind.inputMember → \(types.input).\(binding.inputMember) before consumer entry"
-            header += "\n// mapping client.bind.port → Binding.deps.\(port.name): \(port.interface) (\(comment(port.capability)))"
+            if let owner {
+                header += "\n// owner \(comment(owner.anchor.path)) :: \(owner.anchor.symbol) at \(owner.name)"
+            }
+            header += "\n// mapping client.bind.port → \(owner?.typeName ?? "Binding").deps.\(port.name): \(port.interface) (\(comment(port.capability)))"
         }
         return header
     }
@@ -186,24 +197,58 @@ private struct FlowMapping: Decodable {
 
 // A single synchronous binding owns a single port. The decision site stays port-free.
 // As with link names, only the exact mapping pinned by the catalog can supply this data.
+extension Catalog.ClientBinding.Owner {
+    fileprivate var request: Catalog.BindingKey { .init(element: element, name: name, code: code) }
+}
+
+extension Catalog {
+    package struct BindingKey: Decodable, Equatable {
+        package let element, name: String
+        package let code: UInt32
+    }
+
+    package static func owner(mapping: Data, anchors: [String: Anchor]) throws -> ClientBinding.Owner? {
+        guard let binding = try flowBinding(mapping), let key = binding.owner else { return nil }
+        guard let address = anchors[key.element] else { throw Problem("Expected a binding anchor in the selected passport") }
+        return .init(name: key.name, element: key.element, code: key.code, anchor: address,
+                     port: binding.port, inputMember: binding.inputMember)
+    }
+}
+
 private struct FlowBinding: Decodable {
+    let owner: Catalog.BindingKey?
     let port: Catalog.Port
     let inputMember: String
 
-    func adapter(select: String, receive: String, render: String, digest: String, types: Catalog.FlowTypes) -> String {
-        """
+    func adapter(select: String, receive: String, render: String, digest: String, types: Catalog.FlowTypes,
+                 site: Catalog.ClientBinding.Owner?, namespace: String) -> String {
+        let storage: String
+        let construct: String
+        if let site {
+            storage = """
+                typealias BindingDependencies = `\(namespace)`.\(site.stem)Dependencies
+                private let _binding: _FlowOwner
+            """
+            construct = "_FlowOwner(dependencies)"
+        } else {
+            storage = """
         \(Catalog.dependencies([port], source: "BindingSource", type: "BindingDependencies"))
 
             struct Binding: Sendable {
                 let deps: BindingDependencies
             }
             private let _binding: Binding
+        """
+            construct = "Binding(deps: dependencies)"
+        }
+        return """
+        \(storage)
 
             init(_ dependencies: BindingDependencies) throws(BindingError) {
                 guard _FlowCatalog.decisionRole.catalogDigest == "\(digest)" else {
                     throw .staleCatalog
                 }
-                _binding = Binding(deps: dependencies)
+                _binding = \(construct)
             }
 
             enum Recording: Sendable {
@@ -237,8 +282,8 @@ private struct FlowBinding: Decodable {
 
 extension Catalog {
     /// Validate the opt-in mapping during projection, before a digest is pinned.
-    package static func validateFlowBinding(_ mapping: Data) throws {
-        _ = try flowBinding(mapping)
+    package static func validateFlowBinding(_ mapping: Data) throws -> String? {
+        try flowBinding(mapping)?.owner?.element
     }
 
     private static func flowBinding(_ mapping: Data) throws -> FlowBinding? {
@@ -255,13 +300,19 @@ extension Catalog {
                   return Set(role.keys) == ["element", "field"]
               }),
               let binding = links.bind, let bind = client["bind"] as? [String: Any],
-              Set(bind.keys) == ["inputMember", "port"], let port = bind["port"] as? [String: Any],
+              Set(bind.keys) == (binding.owner == nil ? ["inputMember", "port"] : ["inputMember", "port", "owner"]),
+              let port = bind["port"] as? [String: Any],
               Set(port.keys) == ["capability", "name", "interface"],
               (raw["ports"] as? [Any])?.isEmpty == true, (client["requires"] as? [Any])?.isEmpty == true,
               !binding.port.capability.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               identifier(binding.port.name), identifier(binding.port.interface),
               identifier(binding.inputMember) else {
             throw Problem("Expected one binding port, one input member and a decision without ports")
+        }
+        if binding.owner != nil {
+            guard let owner = bind["owner"] as? [String: Any], Set(owner.keys) == ["element", "name", "code"] else {
+                throw Problem("Expected a binding element and its local name and code")
+            }
         }
         return binding
     }

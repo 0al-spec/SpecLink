@@ -12,6 +12,7 @@ final class Index: SyntaxVisitor {
     let locations: SourceLocationConverter
     var links: [Link] = []
     var topLevelFunctions: [(name: String, declaration: FunctionDeclSyntax)] = []
+    var ownerCalls: [FunctionDeclSyntax] = []
     var problems: [String] = []
 
     init(catalog: Catalog, file: String, tree: SourceFileSyntax) {
@@ -91,15 +92,28 @@ final class Index: SyntaxVisitor {
             guard node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true,
                   calls.count == 1, let call = calls.first,
                   case .argumentList(let args) = attribute.arguments, supportsObject(args, call: call),
-                  let name = referenceName(args.first?.expression),
-                  let site = catalog.sites.first(where: { $0.name == name }) else {
+                  let name = referenceName(args.first?.expression) else {
                 problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
                 continue
             }
             let location = locations.location(for: call.funcKeyword.positionAfterSkippingLeadingTrivia)
-            links.append(Link(kind: "scope", reference: "\(catalog.namespace).\(site.name)",
-                              symbol: "\(identifierName(node.name)).callAsFunction",
-                              path: file, line: location.line, column: location.column, code: site.code))
+            let symbol = "\(identifierName(node.name)).callAsFunction"
+            let reference = "\(catalog.namespace).\(name)"
+            if let owner = catalog.client?.owner, owner.name == name {
+                guard args.count == 1, node.genericParameterClause == nil, node.genericWhereClause == nil,
+                      node.attributes.count == 1, node.modifiers.allSatisfy({ $0.name.text == "internal" }) else {
+                    problems.append("\(file):\(line) expected an internal binding @SpecObject")
+                    continue
+                }
+                ownerCalls.append(call)
+                links.append(Link(kind: "binding", reference: reference, symbol: symbol,
+                                  path: file, line: location.line, column: location.column, code: owner.code))
+            } else if let site = catalog.sites.first(where: { $0.name == name }) {
+                links.append(Link(kind: "scope", reference: reference, symbol: symbol,
+                                  path: file, line: location.line, column: location.column, code: site.code))
+            } else {
+                problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
+            }
         }
         return .visitChildren
     }

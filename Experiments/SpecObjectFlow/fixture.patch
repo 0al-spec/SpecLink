@@ -1,0 +1,30 @@
+--- a/Sources/ParcelKit/Label.swift
++++ b/Sources/ParcelKit/Label.swift
+@@ -42 +42,2 @@
+-extension DispatchSpecFlow.Binding {
++@SpecObject(DispatchSpec.binding)
++struct Binding: Sendable {
+--- a/Sources/ParcelKit/Run.swift
++++ b/Sources/ParcelKit/Run.swift
+@@ -72,0 +73,3 @@
++        let sink = Entries()
++        let token = request.operationID.uuidString.filter { $0 != "-" }.prefix(16)
++        guard let operation = UInt64(token, radix: 16) else { throw Failure.invalidArguments }
+@@ -75,5 +78,6 @@
+-            if mode == .direct {
+-                let binding = DispatchSpecFlow.Binding(deps: .init(templates: reader))
+-                result = .printed(printMark(renderLabel(try binding(chooseService(input)))))
+-            } else {
+-                result = .printed(try flow.observe(input, recording: mode == .off ? .disabled : recording))
++            result = try SpecRuntime.withOperation(operation, sink: sink) {
++                if mode == .direct {
++                    let binding = Binding(.init(templates: reader))
++                    return .printed(printMark(renderLabel(try binding(chooseService(input)))))
++                }
++                return .printed(try flow.observe(input, recording: mode == .off ? .disabled : recording))
+@@ -83,0 +88,5 @@
++        try sink.write(in: root, operation: operation)
++        guard Witness.reads.withLock({ $0 }) == 1 else {
++            FileHandle.standardError.write(Data("substitutedReader\n".utf8))
++            exit(2)
++        }

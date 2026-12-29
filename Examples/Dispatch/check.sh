@@ -15,7 +15,7 @@ pin=$(cat "$client/sdk-revision.txt")
 printf '%s\n' "$pin" | grep -Eq '^[0-9a-f]{40}$'
 git init -q "$sdk"
 git -C "$sdk" fetch --no-tags --depth=1 https://github.com/0al-spec/SpecLink.git "$pin"
-# Keep the demo, its patched dependency and repository preparation out of the client.
+# Keep the demo, its pinned dependency and repository preparation out of the client.
 git -C "$sdk" sparse-checkout set --no-cone '/Developer/' '/Sources/Catalog*/' '/Sources/Spec*/' \
     '/Plugins/' '/Tools/run-client-tests.sh' '/LICENSE' '/THIRD-PARTY-NOTICES.md' '/.gitignore'
 git -C "$sdk" checkout -q --detach "$pin"

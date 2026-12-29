@@ -3,7 +3,7 @@ import CompilerPluginSupport
 import PackageDescription
 
 // These tools use the same Git runtime as the standalone application.
-// Keep Route, its patched SpecificationCore dependency and repository tests in Host.
+// Keep Route, its pinned SpecificationCore dependency and repository tests in Host.
 let package = Package(
     name: "SpecLinkDeveloper",
     platforms: [.macOS(.v13), .iOS(.v16)],

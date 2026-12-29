@@ -1,0 +1,22 @@
+name: Symbol bindings
+on:
+  pull_request:
+    paths:
+      - 'Experiments/SymbolBindings/**'
+      - '.github/workflows/symbol-bindings.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Experiments/SymbolBindings/**'
+      - '.github/workflows/symbol-bindings.yml'
+permissions:
+  contents: read
+jobs:
+  binding-receipts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s Experiments/SymbolBindings -v

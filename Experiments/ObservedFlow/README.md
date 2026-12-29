@@ -34,7 +34,9 @@ return try DecisionFlow.observe(recording, decide: { flow.decision(request) },
 
 The same expansion constructs DecisionRecording with decision, input key path and output projections.
 It passes the generated catalog's typed roles to the transport and uses the client's per-operation sink.
-[Observation.swift](Sources/ParcelKit/Observation.swift) supplies generic storage, policy, link validation
+[Expression.swift](Sources/ParcelKit/Expression.swift) declares the expression macro in this client.
+Both comparison packages stage [Observation.swift](../FlowChecks/MacroSupport/Observation.swift)
+in the ParcelKit target. This shared file supplies generic storage, policy, link validation
 and the envelope adapter. Disabled recording supplies nil. A thrown binding stops after the decision.
 The binding's loadTemplate helper and read protocol remain domain code. The client owns the UInt32 vocabulary and transport.
 [fixture.patch](fixture.patch) shows all edits to the staged #56 driver, domain file and tests.
@@ -116,6 +118,7 @@ then invalidProjection at renderer entry stops publication of the misleading inp
 - Counting nonblank Swift lines excluding comment-only lines in the domain, driver, tests and Dispatch.swift
   yields 203 for #56 and 215 here. This excludes the unchanged reviewer and generated catalogs.
   The baseline adapter occupies 97 physical generated lines. The experiment adds
-  105 physical lines of support, 36 of plugin implementation, the staged manifest and the comparison harness.
+  94 physical lines of shared support, 14 of expression declaration and imports, 36 of plugin
+  implementation, the staged manifest and the comparison harness.
   The measured version adds manual work. Its benefit is that the role selection fits next to the binding,
   with an inspectable expansion and compiler-inferred types.

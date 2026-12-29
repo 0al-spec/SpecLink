@@ -139,6 +139,28 @@ class Roadmap(unittest.TestCase):
         self.assertEqual(len(scenarios), 15)
         self.assertEqual(node["specification"]["bdd_scenarios"], scenarios)
 
+    def test_specification_trace_adoption_preserves_criterion_addresses_and_scenarios(self):
+        key = "SPECLINK-SPEC-0051"
+        archive = WORKSPACE / f"docs/drafts/0011/{key}.yaml"
+        draft = yaml.safe_load(archive.read_bytes())
+        _, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
+        self.assertEqual(draft["id"], key)
+        self.assertEqual(draft["draft_status"], "pre_canonical")
+        self.assertIn(key, nodes)
+        node = nodes[key]
+        self.assertNotIn("draft_status", node)
+        self.assertEqual(node["refines"], ["SPECLINK-SPEC-0039"])
+        self.assertEqual(node["refines"], draft["refines"])
+        self.assertEqual(node["depends_on"], draft["depends_on"])
+        self.assertCountEqual(node["relates_to"], draft["relates_to"])
+        self.assertEqual(len(draft["acceptance"]), 5)
+        self.assertEqual(node["acceptance"], draft["acceptance"])
+        for field in ("objective", "scope"):
+            self.assertEqual(node["specification"][field], draft["specification"][field], field)
+        scenarios = draft["specification"]["bdd_scenarios"]
+        self.assertEqual(len(scenarios), 15)
+        self.assertEqual(node["specification"]["bdd_scenarios"], scenarios)
+
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):
             with self.subTest(relation=relation):

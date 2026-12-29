@@ -1,15 +1,16 @@
 # 0011 · SpecificationTrace for SwiftProof
 
-**Proposed for review in SpecLink.** Extract a small SwiftPM package named
-`SpecificationTrace`. A reviewer should be able to follow one rule evaluation
-through a decision to the argument a consumer received and the result it
-returned. The reviewer should see precisely where that account stops.
+**Accepted architecture for SpecLink.** The [adoption record](../reviews/specification-trace-adoption.md)
+links the original proposal and [draft](../drafts/0011/SPECLINK-SPEC-0051.yaml)
+to the decision to extract [SpecificationTrace](https://github.com/SoundBlaster/SpecificationTrace).
+A reviewer should be able to follow one rule evaluation through a decision
+to the argument a consumer received and the result it returned. The reviewer
+should see precisely where that account stops.
 
 This extends [Executable Intent](0010-executable-intent.md). The first
-[proposed check](../drafts/0011/SPECLINK-SPEC-0051.yaml) refines
+[canonical check](../../specs/nodes/SPECLINK-SPEC-0051.yaml) refines
 [Inspect an operation](../../specs/nodes/SPECLINK-SPEC-0039.yaml).
-It remains outside the canonical graph. SwiftProof names the intended family
-here. Each project decides its own changes and releases.
+SwiftProof names the intended family here. Each project decides its own changes and releases.
 
 ## The missing link
 
@@ -243,11 +244,12 @@ causality from agreement.
 3. **Review before wider adoption.** Compare explicit wiring with a generated
    binding, review the API and dependency cost, then consider a queue
    adapter and telemetry separately. Do not require those integrations
-   for the first result. Repository location, public version and release
-   sequencing need a separate decision by the owning projects.
+   for the first result. The shared package lives under
+   SoundBlaster. Each project controls its own release schedule.
 
-The following pointers address the [candidate](../drafts/0011/SPECLINK-SPEC-0051.yaml)
-only. Scenario IDs have the prefix `SPECLINK-TRACE-0051-`.
+The [canonical node](../../specs/nodes/SPECLINK-SPEC-0051.yaml) retains the
+following zero-based pointers from the original draft. Scenario IDs have
+the prefix `SPECLINK-TRACE-0051-`.
 
 | Pointer | Scenario suffixes | What would disprove the design? |
 | --- | --- | --- |
@@ -259,8 +261,10 @@ only. Scenario IDs have the prefix `SPECLINK-TRACE-0051-`.
 
 The local SpecDraft sketch `speclink` at `caa87385e6c24b3a8691053d73a4312e`
 links `swiftdecision-question`, `swiftproof-trace-offer`,
-`swiftproof-trace-request` and `swiftproof-trace-split`. The request covers
-design. Extraction, graph adoption and new evidence remain open.
+`swiftproof-trace-request` and `swiftproof-trace-split`. The
+[subsequent decision](../reviews/specification-trace-adoption.md)
+accepts the architecture and adopts 0051. Implementation evidence and
+admission remain separate.
 
 [timeline]: https://github.com/SoundBlaster/SpecificationCore/blob/f2d4e528c1ee3f0d56d7c25fe1442d87c0d2dd27/Sources/SpecificationCore/Tracing/SpecificationTraceTimeline.swift
 [recorder]: https://github.com/SoundBlaster/SpecificationCore/blob/f2d4e528c1ee3f0d56d7c25fe1442d87c0d2dd27/Sources/SpecificationCore/Tracing/SpecificationTraceRuntime.swift#L83-L137

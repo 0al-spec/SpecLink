@@ -1,0 +1,171 @@
+id: SPECLINK-SPEC-0051
+title: Follow a SwiftProof selection from its producer to a consumer with SpecificationTrace
+kind: spec
+created_at: '2026-12-29T14:34:08Z'
+updated_at: '2026-12-29T15:01:30Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0005
+- SPECLINK-SPEC-0006
+- SPECLINK-SPEC-0008
+- SPECLINK-SPEC-0012
+- SPECLINK-SPEC-0049
+- SPECLINK-SPEC-0050
+refines:
+- SPECLINK-SPEC-0039
+inputs:
+- docs/proposals/0011-specification-trace.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0051.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0051.yaml
+acceptance:
+- Share one timeline type between the rule recorder and decision collector through a standalone SpecificationTrace
+  package with no external package dependencies. Preserve positioned spans, parents, skipped branches
+  and invocation-local ordering in the existing SwiftDecision view. Build the independent client with
+  a plain Swift producer and with SwiftDecision. Keep the root SpecLinkRuntime installation dependency-free.
+- Fix the expected producer and uses before execution in a pinned run, build, passport, plan and operation.
+  When a governing rule is declared, link the resolution to the completed evaluation actually used. Carry
+  the resolution reference with the mapped value across suspension. Associate each use with a distinct
+  native decision event. Permit declared fan-out. Reject crossed invocations, foreign scopes, wrong stages
+  and duplicate associations even with identical values.
+- Locate the first missing or contradictory step from the selected value through the native decision,
+  actual bound argument and return under independent expectations. Distinguish acceptance from fallback
+  and the correctness of a choice from its transfer. Never fill a journal gap from a trace or infer an
+  external effect from a return.
+- Preserve abstention, errors and cancellation at the actual boundary. Retain the reached prefix, distinguish
+  pending work from skipped rules and reject late writes after closure. No selected value or later event
+  may be inferred for an unreached stage.
+- Compare enabled, disabled and saturated tracing. Preserve domain calls, results, effects and independent
+  journal checks. Perform no trace-only projections when disabled. Bound diagnostic storage, report loss
+  and expose only approved references and categories. Keep findings provider_reported with admission not_evaluated.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a reviewer identify the exact selection behind one
+  consumer call and tell where the supporting observations end, even when several selections have the
+  same value.
+specification:
+  objective: Let a reviewer identify the exact selection behind one consumer call and tell where the supporting
+    observations end, even when several selections have the same value.
+  scope:
+    in:
+    - An opt-in local session shared by a rule, a producer and a SpecLink adapter in an independent SwiftPM
+      client.
+    - A synthetic gate with asynchronous selections, synchronous consumer calls, trusted projections and
+      a separately retained journal.
+    out:
+    - Backend selection, generated API syntax, network export, a new evidence format and changes to admission
+      policy.
+    - Queue delivery beyond the observed call, physical gate movement, dishonest producer detection and
+      proof of causality.
+  bdd_scenarios:
+  - id: SPECLINK-TRACE-0051-IMPORTS
+    scenario: Share one type without installing a decision backend everywhere
+    steps:
+    - Given clean clients for the runtime alone, a plain producer and a SwiftDecision producer
+    - When they resolve their packages and build with the supported tracing configurations
+    - Then the root runtime has no external dependencies and the plain producer needs no SwiftDecision
+    - And a timeline made through the existing SpecificationCore import works in the shared session
+    - And clients can still read the SwiftDecision ordered trace through the existing import
+  - id: SPECLINK-TRACE-0051-ORDER
+    scenario: Preserve local order and rule nesting
+    steps:
+    - Given concurrent invocations with repeated local IDs, a nested rule and a short-circuited branch
+    - When a recorder completes the inner rule first and a separate legacy record has no position
+    - Then each invocation retains its own order by point or start, the parent and both span boundaries
+    - And the skipped branch stays skipped and the unpositioned record stays out of the ordered view
+  - id: SPECLINK-TRACE-0051-RULE
+    scenario: Identify the rule result used to choose a fallback
+    steps:
+    - Given the plan names an acceptance policy and another check returns the same false result
+    - When the producer uses the policy result to select a fallback
+    - Then the resolution links to that completed policy evaluation even if the other check finished later
+    - And substituting the other check or a skipped branch invalidates the link
+    - And a legacy snapshot without the link leaves rule use unknown
+  - id: SPECLINK-TRACE-0051-FANOUT
+    scenario: Follow one resolution to two distinct calls
+    steps:
+    - Given a pinned operation authorizes two different consumers of the same producer invocation
+    - When the producer selects deny and the mapped selection reaches both consumers after suspension
+    - Then each choice links to that resolution and has distinct native call and event identities
+    - And the inputs and returns follow the native references within their own calls
+  - id: SPECLINK-TRACE-0051-CROSSED
+    scenario: Recognize a swapped resolution despite identical results
+    steps:
+    - Given two expected invocations in one operation both select deny and each controller returns closed
+    - When the consumers receive each other’s selection carriers while the predeclared plan, projected
+      values and native call links stay intact
+    - Then both origin associations are rejected even if timestamps and outcomes coincide
+    - And the independent journal still reports exactly what each controller received and returned
+  - id: SPECLINK-TRACE-0051-REPLAY
+    scenario: Reject a foreign or repeated association
+    steps:
+    - Given a valid binding to a specific choice event under a pinned build, run, passport and plan
+    - When separate trials change the scope, link an argument instead of a choice or repeat the same use
+    - Then each affected association is invalid and no alternative match is inferred from the value
+  - id: SPECLINK-TRACE-0051-RETURN
+    scenario: Distinguish the producer policy from consumer behavior
+    steps:
+    - Given deny must yield closed and allow must yield open under an independent expectation
+    - When an accepted deny and a fallback deny each reach a compliant controller and one returning open
+    - Then both origins remain distinct and both open returns contradict the rule after a correct input
+    - And a constant closed controller fails the independent allow control
+  - id: SPECLINK-TRACE-0051-MASK
+    scenario: Expose a changed input despite a correct return
+    steps:
+    - Given a chosen deny was faithfully recorded at the native decision
+    - When binding changes the argument to allow and the controller nevertheless returns closed
+    - Then the first contradiction is at the input and the matching return cannot erase it
+    - And a wrong selection delivered and handled according to its actual value fails the independent
+      choice check while its transfer agrees
+  - id: SPECLINK-TRACE-0051-GAP
+    scenario: Keep independent gaps visible
+    steps:
+    - Given a declared use with a matching return
+    - When the journal loses its argument but the optional trace retains it
+    - Then observed use still lacks the required input
+    - And in the converse trial a missing resolution leaves the origin unknown despite a complete journal
+  - id: SPECLINK-TRACE-0051-ABSTAIN
+    scenario: Account for a producer that offers no selection
+    steps:
+    - Given the engine has no permitted fallback
+    - When the engine abstains
+    - Then the caller follows its declared abstention behavior without invoking the gate controller
+    - And the trace contains no selected value or invented consumer event
+  - id: SPECLINK-TRACE-0051-THROW
+    scenario: Stop at the actual failing stage
+    steps:
+    - Given one producer throws before selection and a separate consumer is cancelled after entry
+    - When their callers receive the original failures
+    - Then the first snapshot has no resolution and the second retains the choice and argument only for
+      that call
+    - And neither snapshot reports a successful return
+  - id: SPECLINK-TRACE-0051-CLOSE
+    scenario: Freeze a partial operation
+    steps:
+    - Given one declared use is pending when the owner closes the session
+    - When another task attempts to append to that session
+    - Then the late write is rejected and the frozen view still identifies the pending use
+    - And no skipped rule or successful return is fabricated for it
+  - id: SPECLINK-TRACE-0051-OFF
+    scenario: Preserve behavior with diagnostics disabled
+    steps:
+    - Given the journal is enabled and a counter measures trace-only projections
+    - When the same requests run with tracing enabled and disabled
+    - Then both runs have the same domain calls, effects, results, errors and independent verifier findings
+    - And the disabled run reports tracing off and invokes zero trace-only projections
+  - id: SPECLINK-TRACE-0051-LOSS
+    scenario: Report diagnostic saturation separately
+    steps:
+    - Given a bounded diagnostic buffer and an independent journal with room for all expected samples
+    - When the trace loses a resolution while the journal records a contradictory return
+    - Then the loss count increases and the explanation identifies an incomplete origin
+    - And the application still returns the same value and the verifier still reports the contradiction
+  - id: SPECLINK-TRACE-0051-PRIVACY
+    scenario: Limit the shared view to approved fields
+    steps:
+    - Given distinctive private strings in a request, rule name, error detail and fallback reason
+    - When the local adapter projects the operation with the reviewed allowlist
+    - Then only approved references, timing, categories and loss information appear in the shared view
+    - And the local findings remain provider_reported with admission not_evaluated
+gate_state: none

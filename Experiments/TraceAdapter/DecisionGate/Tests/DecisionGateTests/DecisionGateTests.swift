@@ -8,6 +8,7 @@ import Testing
 
 extension DecisionResult: @retroactive Resolution {
     public typealias Stage = DecisionResolutionStage
+    public var basis: RuleBasis { .required(governingRule.map(\.identity)) }
 
     public var selection: SelectionOutcome<Value> {
         switch outcome {
@@ -17,7 +18,7 @@ extension DecisionResult: @retroactive Resolution {
     }
 }
 
-private func decision(_ producer: Producer, fallback: Access?, accepted: Bool) async throws -> Selection<Access> {
+private func resolve(_ producer: Producer, fallback: Access?, accepted: Bool) async throws -> DecisionResult<Access> {
     let backend = ClosureDecisionBackend { _ in
         DecisionPrediction(probabilities: accepted ? [0.99, 0.01] : [0.5, 0.5], modelIdentifier: "private-model")
     }
@@ -28,6 +29,12 @@ private func decision(_ producer: Producer, fallback: Access?, accepted: Bool) a
         fallback: fallback, tracing: producer.invocation
     )
     #expect(result.orderedTrace.records.count == result.trace.count + result.specificationTrace.count)
+    if case let .fallback(_, reason) = result.outcome { #expect(reason.contains("confidence ")) }
+    return result
+}
+
+private func decision(_ producer: Producer, fallback: Access?, accepted: Bool) async throws -> Selection<Access> {
+    let result = try await resolve(producer, fallback: fallback, accepted: accepted)
     return producer.map(result, project: { $0.rawValue })
 }
 
@@ -70,7 +77,9 @@ func fanout(accepted: Bool) async throws {
     }
     #expect(one.callID != two.callID)
     #expect(one.eventID != two.eventID)
-    let governing = try #require(resolution.after.flatMap(snapshot.record))
+    guard case let .required(.recorded(used)) = first.basis else { Issue.record("Missing policy"); return }
+    #expect(resolution.after == used)
+    let governing = try #require(snapshot.record(used))
     let substitutes = snapshot.trace.records.filter {
         $0.identity != governing.identity && $0.identity.is(SpecificationRuleStage.self)
             && $0.category == governing.category
@@ -94,7 +103,16 @@ func fanout(accepted: Bool) async throws {
             "source": "provider_reported", "admission": "not_evaluated"
         ]
         let json = try JSONSerialization.data(withJSONObject: line, options: [.sortedKeys])
-        print(String(decoding: json, as: UTF8.self))
+        let fields = try #require(JSONSerialization.jsonObject(with: json) as? [String: Any])
+        let allowed: Set<String> = [
+            "operation", "call", "choice", "site", "codes", "policy", "resolution",
+            "origin", "finding", "source", "admission"
+        ]
+        #expect(Set(fields.keys) == allowed)
+        let serialized = String(decoding: json, as: UTF8.self)
+        #expect(!serialized.contains("private-"))
+        #expect(!serialized.contains("confidence "))
+        print(serialized)
     }
 }
 
@@ -103,6 +121,7 @@ func fanout(accepted: Bool) async throws {
     let operation = trial.operation
     let accepted = try await decision(operation.producer(at: 1), fallback: .deny, accepted: true)
     let fallback = try await decision(operation.producer(at: 2), fallback: .deny, accepted: false)
+    await Task.yield()
     for (site, selected) in [(UInt64(11), fallback), (12, accepted)] {
         let result = selected.deliver(to: trial.use(site), through: binding, bind: Command.init,
                                       consume: controller, onAbstention: { Issue.record("No value"); return .open })
@@ -131,32 +150,68 @@ func fanout(accepted: Bool) async throws {
                             policy: governs) == .abstained)
 }
 
-@Test func foreignPolicy() async throws {
-    // Negative control: attach a second invocation's terminal point to the
-    // actual evaluation used by an engine invocation in the same session.
-    struct Redirected: Resolution {
-        let origin: TraceWrite<TraceReference<DecisionResolutionStage>>
-        let selection = SelectionOutcome.selected(Access.deny)
-    }
+/// Tamper only with the predecessor observed at the checkpoint. The engine's
+/// witness, label and real controller journal stay available for comparison.
+private struct Redirected: Resolution {
+    let origin: TraceWrite<TraceReference<DecisionResolutionStage>>
+    let basis: RuleBasis
+    let selection: SelectionOutcome<Access>
+}
 
-    let trial = GateRun([11: 1, 12: 2])
-    let operation = trial.operation
-    let first = operation.producer(at: 1)
-    let second = operation.producer(at: 2)
-    _ = try await decision(first, fallback: .deny, accepted: false)
-    let checkpoint = try #require(first.invocation.snapshot().records.first {
-        $0.identity.is(DecisionResolutionStage.self)
-    })
-    let policy = try #require(checkpoint.after)
-    let redirected = Redirected(origin: second.invocation.point(DecisionResolutionStage.self,
-                                                               category: checkpoint.category, after: policy))
-    let selected = second.map(redirected, project: { $0.rawValue })
-    _ = selected.deliver(to: trial.use(12), through: binding, bind: Command.init,
-                         consume: controller, onAbstention: { .open })
-    let frozen = operation.close()
-    #expect(frozen.review(at: 12, under: operation.pins, stage: DecisionResolutionStage.self,
-                          policy: governs) == .invalidRule)
-    #expect(trial.journal.check(at: 12, operation: operation.pins.operation, expected: .deny) == .agreed)
+@Test func substitutedPolicy() async throws {
+    enum Substitution: CaseIterable { case sameSite, foreign, skipped, legacy, missingWitness }
+    for attack in Substitution.allCases {
+        let trial = GateRun([11: 1, 12: 2])
+        let operation = trial.operation
+        let producer = operation.producer(at: 1)
+        let result = try await resolve(producer, fallback: .deny, accepted: false)
+        guard case let .recorded(reference) = result.governingRule else { Issue.record("Missing policy"); return }
+        let invocation = producer.invocation
+        let site = DecisionResolutionStage.acceptancePolicySite
+        let category = DecisionResolution.fallback.rawValue
+        let actual = try #require(invocation.snapshot().records.first { $0.identity == reference.identity })
+        let predecessor: TraceIdentity?
+        switch attack {
+        case .sameSite:
+            let span = invocation.open(SpecificationRuleStage.self, site: site)
+            let other = span.flatMap { invocation.finish($0, category: actual.category) }
+            guard case let .recorded(alias) = other else { Issue.record("Missing second policy"); return }
+            let peer = try #require(invocation.snapshot().records.first { $0.identity == alias.identity })
+            #expect(alias.identity != reference.identity)
+            #expect(peer.kind == .completed && peer.category == actual.category && peer.site == actual.site)
+            #expect(peer.start.sequence > actual.start.sequence)
+            predecessor = alias.identity
+        case .foreign:
+            let retry = try await resolve(operation.producer(at: 2), fallback: .deny, accepted: false)
+            guard case let .recorded(other) = retry.governingRule else { Issue.record("Missing retry"); return }
+            predecessor = other.identity
+        case .skipped:
+            let skipped = invocation.point(SpecificationSkippedRuleStage.self, site: site,
+                                           category: SpecificationRuleCategory.skipped.rawValue)
+            guard case let .recorded(other) = skipped else { Issue.record("Missing skip"); return }
+            predecessor = other.identity
+        case .legacy: predecessor = nil
+        case .missingWitness: predecessor = reference.identity
+        }
+        let altered = Redirected(origin: invocation.point(DecisionResolutionStage.self,
+                                                        category: category, after: predecessor),
+                                 basis: attack == .missingWitness ? .required(.lost(.missing)) : result.basis,
+                                 selection: result.selection)
+        let selected = producer.map(altered, project: { $0.rawValue })
+        _ = selected.deliver(to: trial.use(11), through: binding, bind: Command.init,
+                             consume: controller, onAbstention: { .open })
+        let frozen = operation.close()
+        let status = frozen.review(at: 11, under: operation.pins, stage: DecisionResolutionStage.self, policy: governs)
+        if attack == .sameSite {
+            guard case let .recorded(reference) = altered.origin else { Issue.record("No terminal record"); return }
+            let checkpoint = try #require(frozen.record(reference.identity))
+            let substitute = try #require(checkpoint.after.flatMap(frozen.record))
+            #expect(governs(checkpoint, substitute))
+        }
+        let missing = attack == .legacy || attack == .missingWitness
+        #expect(status == (missing ? .unknownRule : .invalidRule))
+        #expect(trial.journal.check(at: 11, operation: operation.pins.operation, expected: .deny) == .agreed)
+    }
 }
 
 @Test func diagnosticModesKeepTheEngineResult() async throws {
@@ -173,4 +228,25 @@ func fanout(accepted: Bool) async throws {
                             policy: governs) == (tracing.isEnabled ? .missingOrigin : .off))
         #expect((view.trace.lossCount > 0) == tracing.isEnabled)
     }
+}
+
+@Test func backendFailureStopsBeforeSelection() async throws {
+    let trial = GateRun()
+    let producer = trial.operation.producer(at: 1)
+    let failure = DecisionError.invalidPrediction("private-backend-detail")
+    let backend = ClosureDecisionBackend { _ in throw failure }
+    await #expect(throws: failure) {
+        _ = try await DecisionEngine(backend: backend).choice(
+            instructions: "private-query", context: "private-data",
+            options: [ChoiceOption(label: Access.deny, description: "Deny"),
+                      ChoiceOption(label: Access.allow, description: "Allow")],
+            tracing: producer.invocation
+        )
+    }
+    let view = trial.operation.close()
+    #expect(!view.trace.records.isEmpty)
+    #expect(!view.trace.records.contains { $0.identity.is(DecisionResolutionStage.self) })
+    #expect(!String(reflecting: view.trace).contains("private-"))
+    #expect(view.pending == [11])
+    #expect(trial.journal.samples(at: 11).isEmpty)
 }

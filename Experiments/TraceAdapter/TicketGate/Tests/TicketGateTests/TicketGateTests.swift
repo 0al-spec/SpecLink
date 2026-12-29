@@ -31,6 +31,9 @@ private func invoke(_ run: GateRun, _ choice: Access = .deny, at site: UInt64 = 
         #expect(evidence.plain() == .linked)
         let expected: Access = finding == .wrongDecision ? .deny : access
         #expect(run.journal.check(at: 11, operation: evidence.pins.operation, expected: expected) == finding)
+        if finding == .wrongDecision {
+            #expect(run.journal.check(at: 11, operation: evidence.pins.operation, expected: .allow) == .agreed)
+        }
     }
 }
 

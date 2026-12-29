@@ -16,8 +16,9 @@ import Testing
     call(selection, site: 12)
     let argument = try #require(operation.session.snapshot().records.first { $0.identity.is(ArgumentStage.self) })
     // The third use receives a real argument mark substituted for the selection origin.
-    call(Selection(outcome: selection.outcome, origin: .recorded(argument.identity),
+    call(Selection(basis: selection.basis, outcome: selection.outcome, origin: .recorded(argument.identity),
                    projection: selection.projection), site: 13)
+    let observer = operation.session.invocation()
     var view = operation.close()
     func check(_ site: UInt64) -> AssociationStatus {
         view.review(at: site, under: pins, stage: PlainResolution.self, policy: { _, _ in true })
@@ -25,6 +26,12 @@ import Testing
     #expect(check(13) == .invalidOrigin)
     #expect(check(11) == .linked)
     #expect(check(12) == .linked)
+    let sibling = try #require(view.links[12])
+    let input = try #require(sibling.samples.first { if case .input = $0.point.link { true } else { false } })
+    // Keep the resolution intact but nominate the argument as the native choice.
+    view.links[12] = Association(selection, site: 12, sample: input, observer: observer)
+    #expect(check(12) == .invalidCall)
+    #expect(check(11) == .linked)
     // Repeat the native choice, with one real association copied onto its sibling.
     view.links[12] = view.links[11]
     #expect(check(11) == .replay)

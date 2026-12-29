@@ -5,12 +5,14 @@ import SpecLinkRuntime
 /// Local diagnostic copy, bounded to one native call per declared use.
 /// A copy never counts as an accepted journal sample.
 public struct Association: Sendable {
+    public let basis: RuleBasis
     public let origin: TraceWrite<TraceIdentity>
     public let projection: SelectionOutcome<TraceWrite<TraceIdentity>>
     public private(set) var samples: [DecisionSample] = []
     public private(set) var marks: [TraceIdentity] = []
 
     init<Value>(_ selection: Selection<Value>, site: UInt64, sample: DecisionSample?, observer: TraceInvocation) {
+        basis = selection.basis
         origin = selection.origin
         projection = selection.projection
         if let sample { append(sample, site: site, observer: observer) }
@@ -35,7 +37,7 @@ public struct Association: Sendable {
 }
 
 public enum AssociationStatus: String, Sendable {
-    case off, pending, missingOrigin, invalidOrigin, invalidRule, replay, abstained
+    case off, pending, missingOrigin, invalidOrigin, unknownRule, invalidRule, replay, abstained
     case missingProjection, changedDecision, invalidCall, partial, linked
 }
 
@@ -63,10 +65,16 @@ public struct Handoff: Sendable {
         guard case let .recorded(origin) = link.origin else { return .missingOrigin }
         guard invocation.owns(origin), origin.is(stage), resolutions[producer] == origin,
               let resolution = record(origin), resolution.kind == .point else { return .invalidOrigin }
-        let rule = resolution.after.flatMap(record)
-        if let rule, !invocation.owns(rule.identity) { return .invalidRule }
-        if resolution.after != nil, rule == nil { return .invalidRule }
-        guard policy(resolution, rule) else { return .invalidRule }
+        switch link.basis {
+        case .plain:
+            guard resolution.after == nil, policy(resolution, nil) else { return .invalidRule }
+        case let .required(witness):
+            guard let predecessor = resolution.after, case let .recorded(actual) = witness else {
+                return .unknownRule
+            }
+            guard predecessor == actual, invocation.owns(actual), let rule = record(actual),
+                  rule.kind == .completed, policy(resolution, rule) else { return .invalidRule }
+        }
         guard case let .selected(write) = link.projection else {
             return link.samples.isEmpty ? .abstained : .invalidCall
         }

@@ -28,15 +28,31 @@ let view = run.operation.close()
 ```
 
 The engine client passes its invocation into `choice`, then maps the whole
-DecisionResult. The carrier binds the projected selection to the actual
-resolution across suspension. A native offer captures that carrier and the
+DecisionResult. The engine supplies the actual rule reference separately
+from the resolution's predecessor. Review requires the same completed
+evaluation in the declared invocation. A missing required reference yields
+`unknownRule`. A conflicting one yields `invalidRule`. A plain selection
+uses `RuleBasis.plain`.
+
+The carrier binds the projected selection to the actual resolution across
+suspension. A native offer captures that carrier and the
 runtime's typed decision, input and return references. The journal owns its
 acceptance and loss accounting. `Handoff.review` checks the diagnostic
 association. `GateJournal.check` reads only accepted native samples and the
 independent gate table. A linked call can still violate the table.
 
-The `fanout` test prints four JSON lines. Resolution 1 is accepted and 2 is a
-fallback. Site 11 enforces policy and site 12 always opens. Policy and origin are local sequence numbers within each operation. The choice is the native decision event ID. Codes are decision,
-command and return in that order. Deny is 1, allow is 2, closed is 10 and open
-is 20. Local findings are `provider_reported` with admission `not_evaluated`.
-The observation ends at the controller return. No physical gate is observed.
+The `fanout` test prints four JSON lines. In all four, the controller
+receives the selected denial. The journal evaluates its return independently.
+
+| Resolution | Site | Consumer | Observed return |
+| --- | --- | --- | --- |
+| 1 · accepted | 11 | Strict controller | Closed as required |
+| 1 · accepted | 12 | Ignores the decision | Open despite denial |
+| 2 · fallback | 11 | Strict controller | Closed as required |
+| 2 · fallback | 12 | Ignores the decision | Open despite denial |
+
+Policy and origin are local sequence numbers within each operation. The
+choice is the native decision event ID. Codes denote decision, command and
+return in order. Deny is 1, allow is 2, closed is 10 and open is 20. Local
+findings are `provider_reported` with admission `not_evaluated`. The observation
+ends at the controller return.

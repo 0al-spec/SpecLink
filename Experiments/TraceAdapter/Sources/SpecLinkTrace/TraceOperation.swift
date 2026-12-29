@@ -20,6 +20,14 @@ public protocol Resolution {
     associatedtype Value
     var origin: TraceWrite<TraceReference<Stage>> { get }
     var selection: SelectionOutcome<Value> { get }
+    var basis: RuleBasis { get }
+}
+
+/// Independent witness captured where the producer actually reads its rule.
+/// The checkpoint's predecessor is a separate observation checked at review.
+public enum RuleBasis: Sendable {
+    case plain
+    case required(TraceWrite<TraceIdentity>)
 }
 
 public enum SelectionOutcome<Value> {
@@ -35,6 +43,7 @@ public enum ArgumentStage {}
 public enum ReturnStage {}
 
 public struct Selection<Value> {
+    let basis: RuleBasis
     let outcome: SelectionOutcome<Value>
     let origin: TraceWrite<TraceIdentity>
     let projection: SelectionOutcome<TraceWrite<TraceIdentity>>
@@ -124,15 +133,16 @@ public struct Producer: Sendable {
     public func choose<Value>(_ decide: () throws -> Value,
                               project: (Value) -> UInt32) rethrows -> Selection<Value> {
         let value = try decide()
-        return capture(.selected(value), from: invocation.point(PlainResolution.self), project: project)
+        return capture(.selected(value), basis: .plain, from: invocation.point(PlainResolution.self), project: project)
     }
 
     public func map<Result: Resolution>(_ result: Result,
                                         project: (Result.Value) -> UInt32) -> Selection<Result.Value> {
-        capture(result.selection, from: result.origin, project: project)
+        capture(result.selection, basis: result.basis, from: result.origin, project: project)
     }
 
-    private func capture<Value, Stage>(_ outcome: SelectionOutcome<Value>, from write: TraceWrite<TraceReference<Stage>>,
+    private func capture<Value, Stage>(_ outcome: SelectionOutcome<Value>, basis: RuleBasis,
+                                       from write: TraceWrite<TraceReference<Stage>>,
                                        project: (Value) -> UInt32) -> Selection<Value> {
         let origin = write.map(\.identity)
         if case let .recorded(identity) = origin { owner.remember(identity, at: site) }
@@ -145,6 +155,6 @@ public struct Producer: Sendable {
                     .map(\.identity)
             })
         }
-        return Selection(outcome: outcome, origin: origin, projection: projection)
+        return Selection(basis: basis, outcome: outcome, origin: origin, projection: projection)
     }
 }

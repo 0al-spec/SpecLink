@@ -8,7 +8,7 @@ let package = Package(
     dependencies: [
         .package(path: ".."),
         .package(name: "SpecLink", path: "../../.."),
-        .package(url: "https://github.com/SoundBlaster/SpecificationTrace.git", revision: "f2bdbeeb4c16b84a9ec603efe63c3495cdf0570d")
+        .package(url: "https://github.com/SoundBlaster/SpecificationTrace.git", exact: "0.1.0")
     ],
     targets: [
         .target(name: "TicketGate", dependencies: [

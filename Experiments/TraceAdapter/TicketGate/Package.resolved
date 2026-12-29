@@ -1,0 +1,14 @@
+{
+  "originHash" : "1cfbff2aa0b006f6cc9668defdb0c4fc3469e002f06bf3912eb694f9e2bd5dd8",
+  "pins" : [
+    {
+      "identity" : "specificationtrace",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SpecificationTrace.git",
+      "state" : {
+        "revision" : "f2bdbeeb4c16b84a9ec603efe63c3495cdf0570d"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -1,0 +1,39 @@
+{
+  "originHash" : "2cb8e4e201802fefb79aa5cb9210cd53e88fbc4338c642e2b126214b7c38e334",
+  "pins" : [
+    {
+      "identity" : "specificationcore",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SpecificationCore.git",
+      "state" : {
+        "revision" : "e8f72c2133a1d87a8dadfaafe21e2db72230dd89"
+      }
+    },
+    {
+      "identity" : "specificationtrace",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SpecificationTrace.git",
+      "state" : {
+        "revision" : "f2bdbeeb4c16b84a9ec603efe63c3495cdf0570d"
+      }
+    },
+    {
+      "identity" : "swift-syntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-syntax",
+      "state" : {
+        "revision" : "f99ae8aa18f0cf0d53481901f88a0991dc3bd4a2",
+        "version" : "601.0.1"
+      }
+    },
+    {
+      "identity" : "swiftdecision",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SwiftDecision.git",
+      "state" : {
+        "revision" : "35a1ac4dcf1295856c01ee03abbd96df5c07f9ad"
+      }
+    }
+  ],
+  "version" : 3
+}

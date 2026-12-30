@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+from itertools import combinations
 import os
 from pathlib import Path
 import select
@@ -17,9 +18,47 @@ import pilot
 from pilot import digest, encoded, read, require, unique_object, write
 
 
-def executable(path):
-    require(path.is_file() and os.access(path, os.X_OK), f"Missing executable: {path}")
-    return path.resolve(strict=True)
+def prepare_paths(args):
+    checkout = HERE.parents[1]
+    paths = [args.work, args.scratch_path, args.cache_path]
+    require(not any(path.is_symlink() for path in paths[:2]), "work and scratch must be fresh")
+    args.work, args.scratch_path, args.cache_path = (path.resolve() for path in paths)
+    paths = (checkout, args.work, args.scratch_path, args.cache_path)
+    for left, right in combinations(paths, 2):
+        require(not left.is_relative_to(right) and not right.is_relative_to(left),
+                "checkout, work, scratch and cache must be separate")
+    require(not args.work.exists() and not args.scratch_path.exists(), "work and scratch must be fresh")
+    args.work.mkdir(parents=True)
+    args.scratch_path.mkdir(parents=True)
+    args.cache_path.mkdir(exist_ok=True, parents=True)
+
+
+def sources():
+    developer = HERE.parents[1] / "Developer"
+    files = [HERE / "Package.swift", HERE / "Package.resolved", developer / "Package.swift",
+             *HERE.glob("*.py"), *pilot.HERE.glob("*.py")]
+    for tree in (HERE / "Sources", HERE / "Plugins", developer / "Sources/SpecLink",
+                 developer / "Sources/SpecLinkMacros"):
+        files.extend(tree.rglob("*.swift"))
+    return {str(file.resolve(strict=True).relative_to(HERE.parents[1])): (digest(file), file.stat().st_mtime_ns)
+            for file in files}
+
+
+def build(args):
+    scratch = args.scratch_path / "client"
+    command = ["swift", "build", "--package-path", HERE, "--scratch-path", scratch,
+               "--cache-path", args.cache_path, "--disable-experimental-prebuilts",
+               "--force-resolved-versions", "-j", "4"]
+    subprocess.run(command, check=True, stdout=sys.stderr, timeout=1800)
+    path = subprocess.check_output([*command, "--show-bin-path"], text=True, timeout=60).strip()
+    require(path, "SwiftPM returned no product directory")
+    products = Path(path).resolve(strict=True)
+    require(not scratch.is_symlink() and products.is_relative_to(scratch), "products outside client scratch")
+    args.demo = products / "OutcomeDemo"
+    args.generator = products / "OutcomeGenerator"
+    for program in (args.demo, args.generator):
+        require(program.is_file() and not program.is_symlink() and os.access(program, os.X_OK),
+                f"missing or external product: {program.name}")
 
 
 def passports():
@@ -45,17 +84,16 @@ def local(args, pins):
     import process_controls
     import validator_controls
 
-    generator = executable(args.generator or args.demo.with_name("OutcomeGenerator"))
     counts = json.loads(subprocess.check_output([args.demo, "local"], timeout=60), object_pairs_hook=unique_object)
     require(counts.pop("gateDigest") == pins["gate"] and counts.pop("videoDigest") == pins["resume"],
             "generated passport drift")
-    require(counts == {"gate": 15, "video": 4}, "incomplete local matrix")
+    require(counts == {"gate": 16, "video": 4}, "incomplete local matrix")
     area = args.work / "validation"
     area.mkdir()
-    rejected = validator_controls.check(generator, area)
+    rejected = validator_controls.check(args.generator, area)
     foreign = process_controls.check(args.demo)
-    process_controls.reject_stale(args.demo, generator, area, verify_catalog, pins)
-    return dict(cases=counts, generator=digest(generator), rejected=rejected, foreign=foreign,
+    process_controls.reject_stale(args.demo, args.generator, area, verify_catalog, pins)
+    return dict(cases=counts, rejected=rejected, foreign=foreign,
                 staleCatalogRejected=True)
 
 
@@ -101,7 +139,7 @@ def finding(row):
 
 def live(args, pins, catalog):
     directory = args.work / "evidence"
-    config = argparse.Namespace(directory=directory, scratch_path=args.scratch_path, cache_path=args.cache_path)
+    config = argparse.Namespace(directory=directory, scratch_path=args.scratch_path / "player", cache_path=args.cache_path)
     programs = {directory / label / "PlayerResume" for label in pilot.FLAGS}
     attempts = []
     original = collect.capture
@@ -137,6 +175,8 @@ def live(args, pins, catalog):
     with patch.object(collect, "capture", capture):
         collect.collect(config)
     report = pilot.replay(directory)
+    require(report["authority"] == "provider_reported" and report["admission"] == "not_evaluated",
+            "unexpected player authority or admission")
     python = [row for channel in report["history"]
               for row in channel["obligations"][pilot.POSITION]["attempts"]]
     swift = read(directory / "outcomes.json")["attempts"]
@@ -148,7 +188,6 @@ def live(args, pins, catalog):
         require(item["activation"] == recorded["activation"] and item["expectedMS"] == row["expected"]["ms"],
                 "mismatched target or activation")
     return dict(run=report["run"], seal=digest(directory / "seal.json"), comparison=report["comparison"],
-                authority=report["authority"], admission=report["admission"],
                 playerLaunches=len(attempts), generatedCalls=sum(item["calls"] for item in attempts),
                 playCalls=sum(row["executed"] for row in python), attempts=attempts)
 
@@ -158,30 +197,31 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--local", action="store_true")
     mode.add_argument("--live", action="store_true")
-    parser.add_argument("--demo", type=Path, required=True)
-    parser.add_argument("--generator", type=Path)
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--scratch-path", type=Path)
-    parser.add_argument("--cache-path", type=Path)
+    parser.add_argument("--scratch-path", type=Path, required=True)
+    parser.add_argument("--cache-path", type=Path, required=True)
     args = parser.parse_args()
-    if args.live and (args.scratch_path is None or args.cache_path is None):
-        parser.error("--live requires --scratch-path and --cache-path")
-    args.demo = executable(args.demo)
-    args.work = args.work.resolve()
-    for path in (args.work, args.scratch_path, args.cache_path):
-        if path:
-            require(not path.resolve().is_relative_to(HERE.parents[1]), "keep work and caches outside checkout")
-    if args.live:
-        require(not args.scratch_path.resolve().is_relative_to(args.work)
-                and not args.cache_path.resolve().is_relative_to(args.work), "separate build paths from the evidence")
     os.umask(0o077)
-    args.work.mkdir(parents=True)
-    pins, binary, bindings = passports(), digest(args.demo), digest(HERE / "bindings.json")
+    prepare_paths(args)
+    inputs, pins, bindings = sources(), passports(), digest(HERE / "bindings.json")
+
+    def check_inputs():
+        require(sources() == inputs and passports() == pins and digest(HERE / "bindings.json") == bindings,
+                "inputs changed during build or comparison")
+
+    build(args)
+    check_inputs()
+    binary, generator = digest(args.demo), digest(args.generator)
     catalog = verify_catalog(args.demo, bindings, pins)
-    result = local(args, pins) if args.local else live(args, pins, catalog)
-    require(digest(args.demo) == binary and passports() == pins and digest(HERE / "bindings.json") == bindings,
-            "inputs changed during comparison")
-    report = dict(mode="local" if args.local else "live", demo=binary, passports=pins,
+    result = local(args, pins)
+    if args.live:
+        check_inputs()
+        result.update(live(args, pins, catalog))
+    check_inputs()
+    require((digest(args.demo), digest(args.generator)) == (binary, generator), "built products changed")
+    report = dict(mode="local" if args.local else "live", demo=binary, generator=generator, passports=pins,
+                  sources={name: identity for name, (identity, _) in inputs.items()},
+                  authority="provider_reported", admission="not_evaluated",
                   bindings=bindings, catalogDigest=catalog, **result)
     write(args.work / "report.json", report)
     print(json.dumps(report, sort_keys=True, indent=2))

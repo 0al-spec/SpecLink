@@ -26,13 +26,14 @@ private enum Fact: Equatable { case selected(Access), received(Access), returned
 @MainActor
 final class TicketDevice: OutcomeDevice {
     enum Fault {
-        case none, jam, missingFirst, stuckOpen, earlyExpiry, changedInput, falseReply, off
+        case none, jam, missingFirst, stuckOpen, relock, earlyExpiry, changedInput, falseReply, off
         case foreignFirst, foreignLater, duplicateFirst, reversed, offWithReading
     }
 
     let fault: Fault
     private var targetPinned = false
-    private var latch = TicketEffect.closed
+    private(set) var latch = TicketEffect.closed
+    private(set) var readings = [Reading]()
     fileprivate private(set) var facts = [Fact]()
     private(set) var entries = 0
 
@@ -51,7 +52,10 @@ final class TicketDevice: OutcomeDevice {
     func perform(_ request: TicketRequest) throws -> Bool {
         precondition(targetPinned && entries == 0)
         entries += 1
-        guard availability(request) == .enabled else { return false }
+        guard availability(request) == .enabled else {
+            if fault == .offWithReading { sense(.first, scope: request.scope) }
+            return false
+        }
         return DecisionFlow.run(
             decide: { () -> Access in
                 let expiry = request.validUntil - (fault == .earlyExpiry ? 1 : 0)
@@ -59,11 +63,7 @@ final class TicketDevice: OutcomeDevice {
             },
             bind: { fault == .changedInput ? .admit : $0 },
             consume: { access in
-                // The interlock independently checks expiry, even for a substituted admit.
-                let unlock = access == .admit && request.presentedAt < request.validUntil
-                if fault == .stuckOpen || (unlock && fault != .jam && fault != .missingFirst) {
-                    latch = .open
-                }
+                drive(access, for: request)
                 return fault != .falseReply
             },
             onDecision: { facts.append(.selected($0)) },
@@ -73,22 +73,33 @@ final class TicketDevice: OutcomeDevice {
 
     typealias Reading = EffectObservation<String, TicketEffect>
 
+    private func drive(_ access: Access, for request: TicketRequest) {
+        // The interlock independently checks expiry, even for a substituted admit.
+        let unlock = access == .admit && request.presentedAt < request.validUntil
+        let stuck = fault == .jam || fault == .missingFirst
+        if fault == .stuckOpen || fault == .relock || (unlock && !stuck) { latch = .open }
+        // A denied command also produces a first response when the latch stays closed.
+        sense(.first, scope: request.scope)
+        if (stuck && unlock) || fault == .relock {
+            latch = fault == .relock ? .closed : .open
+            sense(.later, scope: request.scope)
+        } else if fault == .foreignLater || fault == .reversed {
+            sense(.later, scope: request.scope)
+        }
+    }
+
+    private func sense(_ slot: Reading.Slot, scope: String) {
+        if slot == .first && fault == .missingFirst { return }
+        let foreign = slot == .first ? fault == .foreignFirst : fault == .foreignLater
+        let reading = Reading(scope: foreign ? "foreign" : scope, slot: slot, value: latch)
+        readings.append(reading)
+        if fault == .duplicateFirst { readings.append(reading) }
+        if fault == .reversed && slot == .later { readings.reverse() }
+    }
+
     func observe(_ request: TicketRequest) throws -> [Reading] {
         precondition(entries == 1)
-        let first = Reading(scope: request.scope, slot: .first, value: latch)
-        let later = Reading(scope: request.scope, slot: .later, value: latch)
-        switch fault {
-        case .off: return []
-        case .foreignFirst: return [Reading(scope: "foreign", slot: .first, value: latch)]
-        case .foreignLater: return [first, Reading(scope: "foreign", slot: .later, value: latch)]
-        case .duplicateFirst: return [first, first]
-        case .reversed: return [later, first]
-        case .jam, .missingFirst:
-            latch = .open  // Release the stuck latch only after the first reading.
-            let recovered = Reading(scope: request.scope, slot: .later, value: latch)
-            return fault == .jam ? [first, recovered] : [recovered]
-        default: return [first]
-        }
+        return readings
     }
 
     nonisolated static func compare(_ target: TicketTarget, _ effect: TicketEffect) -> EffectMatch<TicketReason> {
@@ -110,6 +121,7 @@ func checkGate() throws -> Int {
         (100, .none, denied, true, .success(.met)),
         (101, .none, denied, true, .success(.met)),
         (101, .stuckOpen, denied, true, .success(.violated(.openedAfterExpiry))),
+        (101, .relock, denied, true, .success(.violated(.openedAfterExpiry))),
         (99, .jam, granted, true, .success(.violated(.blocked))),
         (99, .missingFirst, granted, true, .success(.unknown)),
         (99, .off, [], false, .success(.unavailable)),
@@ -130,6 +142,10 @@ func checkGate() throws -> Int {
         let target = try device.expected(request)
         let direct = OutcomeCheck(scope: request.scope, target: target, rule: TicketDevice.compare)
         let returned = try device.perform(request)
+        if test.fault == .relock {
+            // The transient opening must already be in the journal at the return boundary.
+            precondition(device.latch == .closed && device.readings.map(\.value) == [.open, .closed])
+        }
         let readings = try device.observe(request)
         let baseline = Result { () throws(OutcomeError) in
             try direct.check(readings, availability: available)
@@ -148,6 +164,7 @@ func checkGate() throws -> Int {
             precondition(Finding.failure(error) == baseline, "generated \(test.fault)")
         }
         precondition(generated.entries == 1 && generated.facts == test.facts)
+        precondition(generated.latch == device.latch && generated.readings.map(\.value) == readings.map(\.value))
     }
     return cases.count
 }

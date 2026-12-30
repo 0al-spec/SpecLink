@@ -1,0 +1,136 @@
+id: SPECLINK-SPEC-0055
+title: Derive typed forwarding commands from a reviewed outcome contract
+kind: spec
+created_at: '2026-12-30T17:46:24Z'
+updated_at: '2026-12-30T17:50:08Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0050
+- SPECLINK-SPEC-0052
+refines: []
+inputs:
+- docs/proposals/0015-derive-adapters.md
+acceptance:
+- Resolve each profile to one reviewed contract and a validated FeaturePassport. Accept only profile and
+  passportDigest in its selection. Validate allowed roles, Swift type names, call shape, criterion, binding
+  and probe. Keep observed and required evidence levels distinct. Reject malformed, stale or ambiguous
+  inputs before generation. The Swift compiler checks type compatibility.
+- In forwarded mode generate the internal nominal @SpecObject command from Device.Request and Device.Reply.
+  In custom mode invoke the author's typed command without replacing its behavior. Preserve ordinary public
+  calls, one scoped entry per attempt and separate command replies and effect verdicts.
+- Provide a deterministic, readable --explain view of the same validated inputs used for generation. Identify
+  the selected passport, observation point, evidence levels, Swift binding, command origin and remaining
+  author responsibilities. Test the explanation against the generated result.
+- Preserve the gate, player and print outcomes with an independent target fixed before the decision. Keep
+  the sensor, observation scope, comparison and report projection explicit. Verify live playback and rollback
+  against SPECLINK-SPEC-0052 separately from synthetic controls.
+- Compare the top-level field count per profile and remaining author work with the three-domain baseline.
+  Retain provider_reported findings and admission not_evaluated. No explanation or generated declaration
+  supplies evidence of an effect.
+specification:
+  objective: Let a Swift author remove repetitive forwarding code and see how the checked operation follows
+    from the reviewed inputs while retaining control of domain behavior.
+  scope:
+    in:
+    - Synchronous typed calls taking one request directly or through a configured receiver.
+    - Gate and player forwarding, a custom print command, and local review of the generated bindings.
+    out:
+    - Inferring domain rules, generating trusted observations or approving a contract automatically.
+    - Arbitrary signatures, physical device guarantees, production exposure and release admission.
+  bdd_scenarios:
+  - id: SPECLINK-DERIVE-0055-SELECT
+    scenario: Resolve one reviewed observation
+    steps:
+    - Given a reviewed player contract and a selection containing its profile and passport digest
+    - When the generator validates the passport
+    - Then resolve the first presentation probe and its authorized roles and retain L7 against required
+      L8
+  - id: SPECLINK-DERIVE-0055-REJECT
+    scenario: Keep input declarations closed
+    steps:
+    - Given otherwise valid inputs
+    - When a selection adds a Swift type, criterion or probe even with the same value
+    - Then reject each input without generating a usable binding
+    - And separately reject missing, unknown or duplicate fields, a stale digest, an ambiguous profile,
+      an unsupported mode and a mismatched role
+  - id: SPECLINK-DERIVE-0055-FORWARD
+    scenario: Generate the forwarding owner
+    steps:
+    - Given gate and player devices with their own request and reply types
+    - When both profiles choose forwarded and provide no handwritten command owner
+    - Then the emitted @SpecObject for each invokes the device once per call and preserves its typed reply
+    - And an ordinary importing client cannot invoke the raw command
+  - id: SPECLINK-DERIVE-0055-CUSTOM
+    scenario: Preserve the author's operation
+    steps:
+    - Given a custom PrintDesk.submit command with an observable behavior unique to its implementation
+    - When a separate client submits a request
+    - Then observe that behavior once, preserve the non-Boolean receipt and evaluate the first sheet
+    - And a wrong first sheet violates the rule despite an accepted command
+  - id: SPECLINK-DERIVE-0055-TYPE
+    scenario: Refuse an incompatible command
+    steps:
+    - Given a custom owner whose reply cannot satisfy Device.Reply
+    - When Swift compiles the generated binding
+    - Then compilation fails at that binding without a fallback to forwarding
+  - id: SPECLINK-DERIVE-0055-EXPLAIN
+    scenario: Inspect what will be generated
+    steps:
+    - Given unchanged valid inputs for forwarded and custom operations
+    - When a reviewer runs --explain twice and compares the result with generated Swift
+    - Then both explanations agree and identify the correct binding and who supplies the command
+    - And no application command runs during explanation
+  - id: SPECLINK-DERIVE-0055-DRIFT
+    scenario: Share validation between explanation and generation
+    steps:
+    - Given a selection with a stale digest or a contract inconsistent with its passport
+    - When each mode reads the invalid inputs
+    - Then both fail and neither represents the binding as valid
+  - id: SPECLINK-DERIVE-0055-GATE
+    scenario: Preserve the checked latch
+    steps:
+    - Given a ticket presented at 99 with expiry at 100 and a gate configured for a jam
+    - When the client calls Admit(request)
+    - Then the first latch reading is closed and the verdict is blocked despite a positive receipt
+    - And a later opening in the same call does not change that verdict
+  - id: SPECLINK-DERIVE-0055-FRAME
+    scenario: Keep the first actual frame decisive
+    steps:
+    - Given an independent target of 42 seconds for the requested video
+    - When player.resume() launches each live build and both receive 42 seconds at play
+    - Then A meets the rule with a first frame at 42 seconds
+    - And B violates it with a first frame at zero even though it later shows a frame at 42 seconds in
+      the same attempt
+    - And reject a prior capture supplied for an identical request
+  - id: SPECLINK-DERIVE-0055-SESSION
+    scenario: Retain playback history rules
+    steps:
+    - Given a saved API position of 42 seconds
+    - When the requested video has a known position in this app session
+    - Then compare the first presented frame with that position including a known zero
+    - And fall back to 42 for unknown time, another video's history or a prior session
+    - And require the same video and an inclusive tolerance of 500 milliseconds of media time
+  - id: SPECLINK-DERIVE-0055-ROLLBACK
+    scenario: Separate disablement from rollback
+    steps:
+    - Given A active, B independently disabled and then B enabled
+    - When playback is requested in each activation and A is activated again
+    - Then disabled B records no play command or receipt and reports unavailable
+    - And the restored A requires a fresh successful first presentation while preserving the earlier findings
+  - id: SPECLINK-DERIVE-0055-FAULTS
+    scenario: Separate synthetic checks from live evidence
+    steps:
+    - Given a missing first reading followed by a matching later one
+    - When the evaluator checks this sequence
+    - Then report unknown and reject foreign or duplicate first readings in separate controls
+    - And numeric checks accept offsets of 500 milliseconds and reject 501 in both directions without
+      counting a launch
+  - id: SPECLINK-DERIVE-0055-COUNT
+    scenario: Account for authoring work
+    steps:
+    - Given the previous 17 contract and 10 selection fields per profile
+    - When counting the top-level keys of both rows for each of the three profiles
+    - Then compare the proposed 18 plus 2 with 27 and list the remaining handwritten responsibilities
+    - And keep this count separate from runtime findings and admission

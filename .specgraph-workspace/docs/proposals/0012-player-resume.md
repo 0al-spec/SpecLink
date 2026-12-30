@@ -1,8 +1,11 @@
 # 0012 · Where did playback resume in each build?
 
-**Proposed pilot.** The [0052 draft](../drafts/0012/SPECLINK-SPEC-0052.yaml)
+**Adopted in the SpecLink graph.** [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml)
 extends [Executable Intent](0010-executable-intent.md) to two builds in one
-isolated channel. It remains outside the canonical graph.
+isolated channel. The [adoption record](../reviews/player-resume-adoption.md)
+traces the [original draft](../drafts/0012/SPECLINK-SPEC-0052.yaml) to
+the node at `outlined`. The [pilot report](../reviews/player-resume-pilot.md)
+retains its original draft binding and local observation limits.
 
 A viewer returns to a saved video at 42 seconds. The [SpecScope example][player]
 shows the value passed to `play`. Build A could show the right frame while B

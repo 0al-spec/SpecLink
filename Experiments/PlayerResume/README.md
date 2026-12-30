@@ -33,6 +33,19 @@ including the installed executables and checker. A failed collection leaves
 its partial directory for diagnosis. Choose another directory for a fresh
 run. A missing seal or inconsistent identity blocks replay.
 
+## Which call produced the capture?
+
+Draft passport `0.1.1` pins the Swift sources at
+`0e1f36d3fe0b766c91ca1788a0bc0898603e944f` for the optional `launch`
+field in [Entry.swift](Sources/PlayerResume/Entry.swift). The
+[generated call experiment](../OutcomeGeneration/README.md) checks the
+echo during the live call and removes it before passing the journal to
+the archive collector. Offline replay cannot verify that exchange.
+
+Standalone runs omit `launch`. The first-frame rule stays the same.
+Archives using passport `0.1.0` remain readable when their source digests
+match that revision.
+
 ## Read the evidence
 
 1. Before building, `plan.json` pins the candidate bytes, passport, source

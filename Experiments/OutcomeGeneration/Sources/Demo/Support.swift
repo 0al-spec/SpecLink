@@ -19,7 +19,7 @@ protocol OutcomeDevice: AnyObject, Sendable {
 
 @MainActor
 func evaluateOutcome<Device: OutcomeDevice>(
-    _ request: Device.Request, using device: Device, site: SpecSite,
+    _ request: Device.Request, using device: Device, site: SpecSite, ownerSymbol: String,
     criterion: String, digest: String, obligation: TestObligation,
     invoke: @MainActor (Device.Request) throws -> Device.Reply
 ) throws -> OutcomeResult<Device.Reason, Device.Reply> {
@@ -30,7 +30,7 @@ func evaluateOutcome<Device: OutcomeDevice>(
     let expectation = OutcomeCheck(scope: scope, target: target, rule: Device.compare)
     let entry = OutcomeEntry()
     let returned = try SpecRuntime.withOperation(entry.operation, sink: entry) { try invoke(request) }
-    let entries = try entry.count(at: site)
+    let entries = try entry.count(at: site, ownerSymbol: ownerSymbol)
     let readings = try device.observe(request)
     let verdict = try expectation.check(readings, availability: available)
     return OutcomeResult(verdict: verdict, returned: returned, operation: entry.operation, criterion: criterion,
@@ -62,9 +62,11 @@ final class OutcomeEntry: ProbeSink {
         entries.withLock { if $0.count < 2 { $0.append(hit) } }
     }
 
-    func count(at site: SpecSite) throws -> Int {
+    func count(at site: SpecSite, ownerSymbol: String) throws -> Int {
         try entries.withLock { hits in
-            guard hits.count == 1, hits[0].operation == operation, hits[0].site == site else {
+            guard hits.count == 1, let hit = hits.first, hit.operation == operation, hit.site == site,
+                  let source = hit.source, source.symbol == ownerSymbol,
+                  !source.path.isEmpty, source.line > 0, source.column > 0 else {
                 throw AttemptError.invalidEntry
             }
             return hits.count

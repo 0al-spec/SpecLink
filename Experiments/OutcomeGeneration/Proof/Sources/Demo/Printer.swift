@@ -27,6 +27,7 @@ public struct PrintReport: Sendable {
     public let receipt: PrintReceipt
     public let verdict: OutcomeVerdict<PrintReason>
     public let operation: UInt64
+    public let scope: String
     public let entries: Int
     public let criterion, digest: String
     public let sheets: [Ink]
@@ -36,6 +37,7 @@ public struct PrintReport: Sendable {
         receipt = result.returned
         verdict = result.verdict
         operation = result.operation
+        scope = device.attempt
         entries = result.entries
         criterion = result.criterion
         digest = result.digest

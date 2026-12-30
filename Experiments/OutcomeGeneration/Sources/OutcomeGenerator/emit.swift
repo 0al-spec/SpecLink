@@ -58,9 +58,11 @@ enum OutcomeGenerator {
             @MainActor
             static func check(_ request: \(row.device).Request,
                               using device: \(row.device)) throws -> OutcomeResult<\(row.device).Reason, \(row.device).Reply> {
-                let owner = \(row.owner)(PerformDependencies(device: device))
+                let dependencies: \(row.owner).Dependencies = PerformDependencies(device: device)
+                let owner = \(row.owner)(dependencies)
                 let invoke: @MainActor (\(row.device).Request) throws -> \(row.device).Reply = owner.callAsFunction
-                return try evaluateOutcome(request, using: device, site: perform, criterion: criterion,
+                return try evaluateOutcome(request, using: device, site: perform,
+                                           ownerSymbol: "\(row.owner).callAsFunction", criterion: criterion,
                                            digest: passportDigest, obligation: outcome, invoke: invoke)
             }
         }

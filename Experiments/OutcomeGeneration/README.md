@@ -54,17 +54,26 @@ gives `.unavailable` and `.notSent`, distinct from `.sent(false)`.
    The [macro](../../Sources/SpecLinkMacros/SpecLinkMacros.swift) adds the
    command's dependencies and instruments entry into `callAsFunction`.
 
-The handwritten evaluator fixes the target before the decision, checks
-one entry at the declared site and evaluates readings in that attempt.
-This experiment supports synchronous `@MainActor` calls with one typed
-request, either passed directly (`request`) or prepared by the receiver
-(`bound`). It does not infer arbitrary signatures or trusted sensors.
+The main harness selects the gate and player profiles. The generator
+accepts other profiles with the same synchronous `@MainActor` call shapes
+(`request` or `bound`). Within one catalog, each passport path and ID
+belongs to one profile. Namespace, owner, device and host type names
+must all be distinct.
+
+Swift checks the owner's `Dependencies` type and reply at compile time.
+The evaluator fixes the target before the decision. After the command
+returns, it requires one entry at the declared site with the expected
+`source.symbol` and a source location. A missing or mismatched entry
+blocks the report. This check cannot undo a command or prevent forgery.
 
 The [printer fixture](Proof/Sources/Demo/Printer.swift) uses the same
 generator and evaluator in a [separate build](third_client.py).
 [PrintDesk.submit](Proof/Sources/Driver/Client.swift) can return a report
 with receipt `.queued(.cyan)` and verdict `.violated(.wrongInk)` when the
 tray sensor sees a magenta sheet first.
+The [combined client](Proof/Combined.swift) checks three accepted commands
+and three violations in one program — a blocked gate, a wrong playback
+position and the wrong ink.
 
 ## Run from the repository root
 
@@ -104,8 +113,10 @@ including zero. Otherwise use the saved API position. The [Metal observer](../Pl
 reads the video and frame marker from the drawable and requires presentation
 of that same drawable. Check the first displayed video and media time within
 ±500 ms inclusive. In the A/B control, `play` receives 42 s in both builds.
-Expect A to show 42 s first and B to show 0 s, exposing a violation despite
-correct transfer. Numeric controls supply no presentation evidence.
+Expect A to show 42 s first and B to show 0 s despite correct transfer.
+Live mode calls `controls.check_matrix` to check the expected cases.
+If all three readers report `unknown` for the B regression, the run still
+fails. Numeric controls supply no frame evidence.
 
 Read `$base/work/report.json`. After a live run, check the retained player
 archive without launching another player.

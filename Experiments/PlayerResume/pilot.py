@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from uuid import UUID
 
-from passport import PASSPORT_SHA256
+from passport import ENTRY_SHA256, ENTRY_SOURCE, LEGACY_ENTRY_SHA256, LEGACY_PASSPORT_SHA256, PASSPORT_SHA256
 
 HERE = Path(__file__).resolve().parent
 CANDIDATE = "SPECLINK-SPEC-0052"
@@ -122,7 +122,13 @@ def check_plan(root, reader=read):
     require(plan["candidate"] == digest(root / "candidate.yaml") == revision, "candidate revision")
     require(plan["sources"].keys() & {DRAFT, NODE} == {path} and plan["sources"][path] == revision,
             "candidate source mismatch")
-    require(plan["passport"] == digest(root / "passport.json") == PASSPORT_SHA256, "passport revision")
+    pin = digest(root / "passport.json")
+    require(plan["passport"] == plan["sources"].get("Experiments/PlayerResume/passport.json") == pin,
+            "passport revision")
+    pairs = {(LEGACY_PASSPORT_SHA256, LEGACY_ENTRY_SHA256)}
+    if "format" in plan:
+        pairs.add((PASSPORT_SHA256, ENTRY_SHA256))
+    require((pin, plan["sources"].get(ENTRY_SOURCE)) in pairs, "passport and Entry.swift revision mismatch")
     require(plan["policy"] == POLICY and plan["tests"] == TESTS and plan["flags"] == FLAGS,
             "policy or test selection")
     require(plan["inventory"] == {POSITION: "/acceptance/0", SILENT: "/acceptance/3"},

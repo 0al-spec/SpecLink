@@ -23,7 +23,7 @@ def verify_paths(source, rows, inputs):
     compact = "".join(source.split())
     if compact.count("tryevaluateOutcome(") != len(rows) or compact.count("publicfunc") != len(rows):
         raise ValueError("expected one generated evaluator and one public entry per binding")
-    for row in rows:
+    for row, passport in zip(rows, inputs[2:], strict=True):
         namespace = "".join(part.capitalize() for part in row["binding"].split("-"))
         device = row["device"]
         argument = "input" if row["shape"] == "request" else ""
@@ -31,9 +31,13 @@ def verify_paths(source, rows, inputs):
         path = (
             f"enum{namespace}{{",
             f'SpecSite(code:{row["code"]},catalogDigest:"{digest}")',
-            f'letowner={row["owner"]}(PerformDependencies(device:device))',
+            f'staticletpassportDigest="{pin(passport)}"',
+            f'staticletcriterion="{row["criterion"]}"',
+            f'letdependencies:{row["owner"]}.Dependencies=PerformDependencies(device:device)',
+            f'letowner={row["owner"]}(dependencies)',
             f"letinvoke:@MainActor({device}.Request)throws->{device}.Reply=owner.callAsFunction",
-            "returntryevaluateOutcome(request,using:device,site:perform,criterion:criterion,"
+            "returntryevaluateOutcome(request,using:device,site:perform,"
+            f'ownerSymbol:"{row["owner"]}.callAsFunction",criterion:criterion,'
             "digest:passportDigest,obligation:outcome,invoke:invoke)",
             f'extension{row["host"]}{{@MainActorpublicfunc{row["member"]}({parameter})throws->Output{{',
             f"let(request,device)=tryprepare({argument})",
@@ -85,6 +89,23 @@ def check(generator: Path, work: Path) -> int:
     projection = generate("renamed", [*map(encoded, renamed), *passports])
     generate("one-bound", [encoded([rows[1]]), encoded([rules[1]]), passports[1]])
     generate("unordered-selection", [encoded(rows[::-1]), policy, *passports])
+
+    # Add the independent adapter without replacing either of the original entries.
+    proof = HERE / "Proof"
+    extra = json.loads((proof / "bindings.json").read_bytes())
+    additional = json.loads((proof / "contracts.json").read_bytes())
+    evidence = [(proof / item["passport"]).read_bytes() for item in additional]
+    combined = [*extra, *rows[::-1]]
+    reviewed = [encoded([*rules, *additional]), *passports, *evidence]
+    generate("three-operations", [encoded(combined), *reviewed])
+    # Keep the same three contracts, adapters and pinned passports. Cross exactly one reference.
+    for index, row in enumerate(combined):
+        neighbor = combined[(index + 1) % len(combined)]
+        for field in ("criterion", "probe"):
+            mutated = combined.copy()
+            mutated[index] = dict(row, **{field: neighbor[field]})
+            generate(f'crossed-{row["profile"]}-{field}', [encoded(mutated), *reviewed], "Contract mismatch")
+
     generator_source = "\n".join(path.read_text() for path in (HERE / "Sources/OutcomeGenerator").rglob("*.swift"))
     if re.search(r'"(?:gate|resume|gate-binding|resume-position|TicketGate|PlayerResume)"', generator_source):
         raise ValueError("domain branch in shared generator")

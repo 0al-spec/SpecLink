@@ -4,7 +4,7 @@
   "metadata": {
     "passport_id": "fp.speclink.player.resume",
     "feature_id": "feature.player.resume",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "status": "draft",
     "issuer": "speclink",
     "title": "Resume video playback"
@@ -36,7 +36,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResume",
               "path": "Experiments/PlayerResume/Sources/PlayerResume/Player.swift",
@@ -50,7 +50,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResume",
               "path": "Experiments/PlayerResume/Sources/PlayerResume/Player.swift",
@@ -64,7 +64,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResume",
               "path": "Experiments/PlayerResume/Sources/PlayerResume/Player.swift",
@@ -78,7 +78,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResume",
               "path": "Experiments/PlayerResume/Sources/PlayerResume/Presentation.swift",
@@ -92,7 +92,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResume",
               "path": "Experiments/PlayerResume/Sources/PlayerResume/Entry.swift",
@@ -106,7 +106,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResumeTests",
               "path": "Experiments/PlayerResume/Tests/PlayerResumeTests/PlayerResumeTests.swift",
@@ -120,7 +120,7 @@
           "anchors": [
             {
               "repository": "speclink",
-              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "revision": "0e1f36d3fe0b766c91ca1788a0bc0898603e944f",
               "language": "swift",
               "module": "PlayerResumeTests",
               "path": "Experiments/PlayerResume/Tests/PlayerResumeTests/PlayerResumeTests.swift",

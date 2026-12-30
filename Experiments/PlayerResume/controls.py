@@ -1,4 +1,5 @@
 """Independent expectations and detached substitutions for a retained PlayerResume run."""
+from passport import ENTRY_SHA256, ENTRY_SOURCE, LEGACY_ENTRY_SHA256, PASSPORT_SHA256
 from pilot import DRAFT, DRAFT_REVISION, POSITION, SILENT, checker_digest, matches, read, replay, require
 
 
@@ -123,8 +124,13 @@ def check(directory, report):
            dict(a, frame=dict(a["frame"], presentedTime=0)), "not presented")
     reject("skip count", "initial/reference.json",
            dict(a, frame=dict(a["frame"], droppedBeforePresentation=-1)), "invalid skip count")
+    plan = read(directory / "plan.json")
+    other_entry = LEGACY_ENTRY_SHA256 if plan["passport"] == PASSPORT_SHA256 else ENTRY_SHA256
+    reject("foreign Entry.swift", "plan.json", dict(plan, sources={**plan["sources"], ENTRY_SOURCE: other_entry}),
+           "passport and Entry.swift revision mismatch")
+    manifest = {**plan["sources"], "Experiments/PlayerResume/passport.json": "0" * 64}
+    reject("foreign passport source", "plan.json", dict(plan, sources=manifest), "passport revision")
     if "format" in report:
-        plan = read(directory / "plan.json")
         reject("canonical as draft", "plan.json", {k: v for k, v in plan.items() if k != "format"},
                "draft mixed")
         reject("draft as canonical", "plan.json", dict(plan, node=DRAFT, candidate=DRAFT_REVISION),

@@ -5,6 +5,7 @@ import json
 from itertools import combinations
 import os
 from pathlib import Path
+import re
 import select
 import subprocess
 import time
@@ -15,6 +16,8 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / "PlayerResume"))
 import collect
+from controls import check_matrix
+from passport import SOURCE_BLOBS, verify_passport
 import pilot
 from pilot import digest, encoded, read, require, unique_object, write
 
@@ -40,7 +43,9 @@ def sources():
     files = [HERE / "Package.swift", HERE / "Package.resolved", developer / "Package.swift",
              consumer / "Package.swift", consumer / "Package.resolved",
              *HERE.glob("*.py"), *pilot.HERE.glob("*.py")]
-    files += [HERE / "bindings.json", HERE / "contracts.json"]
+    files += [HERE / "bindings.json", HERE / "contracts.json", pilot.HERE / "Package.swift",
+              pilot.HERE / "Package.resolved", pilot.HERE / "passport.json",
+              *(HERE.parents[1] / relative for relative in SOURCE_BLOBS)]
     proof = HERE / "Proof"
     for path in proof.rglob("*"):
         if path.is_file() and not {".build", ".swiftpm", "__pycache__"}.intersection(path.relative_to(proof).parts):
@@ -70,6 +75,7 @@ def build(args):
 
 
 def passports():
+    verify_passport(HERE.parents[1])
     paths = {"gate": "TicketGate/passport.json", "resume": "PlayerResume/passport.json"}
     contracts = read(HERE / "contracts.json")
     require(len(contracts) == len(paths) and {row["profile"]: row["passport"] for row in contracts} == paths,
@@ -110,7 +116,7 @@ def local(args, pins, contracts):
     area = args.work / "validation"
     area.mkdir()
     rejected = validator_controls.check(args.generator, area)
-    require(type(rejected) is int and rejected == 117, f"incomplete validator matrix: {rejected}")
+    require(type(rejected) is int and rejected == 123, f"incomplete validator matrix: {rejected}")
     foreign = process_controls.check(args.demo, barrier)
     require(type(foreign) is list and len(foreign) == len(set(foreign)) == 16
             and all(type(item) is str and item for item in foreign), "incomplete scope controls")
@@ -129,8 +135,14 @@ def local(args, pins, contracts):
             and third.get("passport") == "sha256:" + digest(proof / "Printer/passport.json")
             and third.get("lock") == digest(HERE / "Package.resolved")
             and third.get("passed") == ["MET", "WRONG", "LOSS", "REPEAT"]
-            and third.get("wrongReplyRejected") is True and len(bytes.fromhex(third["executable"])) == 32,
+            and third.get("violations") == ["blocked", "position", "wrongInk"]
+            and third.get("adapter") == digest(proof / "Sources/Demo/Printer.swift")
+            and third.get("missingDependenciesRejected") is True and third.get("sourceLessRejected") is True
+            and third.get("wrongReplyRejected") is True,
             "third client evidence mismatch")
+    printer, combined = third.get("executable"), third.get("combined")
+    require(all(isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{64}", value) for value in (printer, combined))
+            and printer.lower() != combined.lower(), "expected two distinct printer and combined binary digests")
     return dict(cases=counts, rejected=rejected, foreign=foreign, consumer=consumer, third=third,
                 staleCatalogRejected=True, staleCatalogInputs=stale)
 
@@ -257,8 +269,8 @@ def live(args, pins, catalog):
     with patch.object(collect, "capture", capture):
         collect.collect(config)
     report = pilot.replay(directory)
-    require(report["authority"] == "provider_reported" and report["admission"] == "not_evaluated",
-            "unexpected player authority or admission")
+    # Agreement alone could accept a failed experiment, including a regression that never happened.
+    check_matrix(report)
     python = [row for channel in report["history"]
               for row in channel["obligations"][pilot.POSITION]["attempts"]]
     swift = read(directory / "outcomes.json")["attempts"]
@@ -271,6 +283,12 @@ def live(args, pins, catalog):
         for key in ("attempt", "operation", "outcome"):
             require(item[key] == row[key] == recorded[key], f"{item['name']}: mismatch in {key}")
         require(item["finding"] == finding(row), f"{item['name']}: finding disagrees with the first frame")
+        first = None if row["effect"] is None else dict(media=row["effectMedia"], positionMS=row["effect"])
+        later = dict(media=row["media"], positionMS=row["laterMS"]) if row.get("laterMS") is not None else None
+        require(item["first"] == first and item["later"] == later, f"{item['name']}: presentation drift")
+        require(item["decisionMS"] == row.get("decisionMS") and item["inputMS"] == row.get("playMS")
+                and item["receipt"] == (int(row["returned"]) if row["executed"] else None)
+                and item["playCalls"] == int(row["executed"]), f"{item['name']}: play mismatch")
         require(item["activation"] == recorded["activation"] and item["expectedMS"] == row["expected"]["ms"],
                 "mismatched target or activation")
     return dict(run=report["run"], seal=digest(directory / "seal.json"), comparison=report["comparison"],

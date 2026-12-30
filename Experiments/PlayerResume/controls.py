@@ -1,5 +1,5 @@
 """Independent expectations and detached substitutions for a retained PlayerResume run."""
-from pilot import DRAFT, DRAFT_REVISION, POSITION, SILENT, matches, read, replay, require
+from pilot import DRAFT, DRAFT_REVISION, POSITION, SILENT, checker_digest, matches, read, replay, require
 
 
 # Expected time, actual play entry, first presentation, outcome. All times in ms.
@@ -129,6 +129,17 @@ def check(directory, report):
                "draft mixed")
         reject("draft as canonical", "plan.json", dict(plan, node=DRAFT, candidate=DRAFT_REVISION),
                "expected canonical")
+        shipped = [info["artifact"] for info in report["builds"].values()]
+        for label in (*report["builds"], "empty"):
+            payload = b"" if label == "empty" else (directory / label / "PlayerResume").read_bytes()
+            try:
+                checker_digest(payload, shipped)
+            except ValueError as error:
+                require(str(error) == ("ResumeOutcome: empty checker" if label == "empty" else
+                                       "ResumeOutcome: checker equals shipped artifact"), "unexpected checker rejection")
+                rejected[f"{label} as ResumeOutcome"] = str(error)
+            else:
+                raise ValueError(f"accepted {label} as ResumeOutcome")
         record = read(directory / "outcomes.json")
         rows = record["attempts"]
         first, second = rows[:2]

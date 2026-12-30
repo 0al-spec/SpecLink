@@ -261,10 +261,18 @@ def selector(root, activation, index, artifact):
                 artifact=artifact)
 
 
+def checker_digest(payload, shipped):
+    require(payload, "ResumeOutcome: empty checker")
+    identity = hashlib.sha256(payload).hexdigest()
+    require(identity not in shipped, "ResumeOutcome: checker equals shipped artifact")
+    return identity
+
+
 def agreement(root, attempts, responses):
     """Check the ordered batch and retain the installation scope of each comparison."""
     require(type(responses) is list and len(responses) == len(attempts), "ResumeOutcome: incomplete batch")
     artifacts = {label: digest(root / label / "PlayerResume") for label in FLAGS}
+    checker = checker_digest((root / "ResumeOutcome").read_bytes(), artifacts.values())
     scoped = []
     for (activation, case, result, journal), reply in zip(attempts, responses, strict=True):
         require(type(reply) is dict and set(reply) == {"attempt", "operation", "outcome"},
@@ -277,7 +285,7 @@ def agreement(root, attempts, responses):
         require(path.read_bytes() == projection, f"ResumeOutcome: changed journal {case['name']}")
         scoped.append(dict(reply, activation=activation["id"],
                            artifact=artifacts[activation["build"]], journal=hashlib.sha256(projection).hexdigest()))
-    return dict(plan=digest(root / "plan.json"), checker=digest(root / "ResumeOutcome"), attempts=scoped)
+    return dict(plan=digest(root / "plan.json"), checker=checker, attempts=scoped)
 
 
 def replay(root, reader=read):

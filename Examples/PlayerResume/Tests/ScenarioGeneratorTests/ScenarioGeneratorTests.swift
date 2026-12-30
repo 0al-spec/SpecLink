@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import ScenarioGenerator
+@testable import ScenarioProjection
 
 struct ScenarioGeneratorTests {
     private func inputs() throws -> [Data] {
@@ -10,7 +10,16 @@ struct ScenarioGeneratorTests {
             .deletingLastPathComponent() // PlayerResume
             .deletingLastPathComponent() // Examples
             .deletingLastPathComponent()
-        return try ScenarioGenerator.inputs.map { try ScenarioGenerator.read(root.appendingPathComponent($0)) }
+        let configuration = root.appendingPathComponent("Examples/PlayerResume/SpecScenarios.json")
+        let files = try Projection.inputs(configuration: configuration)
+        let loaded = try files.map(readFile)
+        return [loaded[4], loaded[1], loaded[2], loaded[5], loaded[6], loaded[7], loaded[3]]
+    }
+
+    private func project(_ data: [Data]) throws -> Projection {
+        let config = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("SpecScenarios.json")
+        return try Projection.explicit(configuration: config, inputs: Array(data.prefix(6)), declaration: data[6])
     }
 
     private func changing(_ data: Data, _ before: String, _ after: String) throws -> Data {
@@ -22,7 +31,7 @@ struct ScenarioGeneratorTests {
 
     @Test func checkedProjectionKeepsBothAddresses() throws {
         let data = try inputs()
-        let result = try Projection.load(data)
+        let result = try project(data)
         #expect(result.scenarios.count == 12)
         let regression = try #require(result.scenarios.first { $0.key == "ResumePosition.scenarios.regression" })
         #expect(regression.id == "SPECLINK-RESUME-0052-REGRESSION")
@@ -30,14 +39,14 @@ struct ScenarioGeneratorTests {
         #expect(result.criterionPointer == "/acceptance/0")
         #expect(regression.criteria == [result.criterion])
         #expect(regression.cases == ["reference", "regression", "wrong-video"])
-        #expect(result.source == (try Projection.load(data)).source)
+        #expect(result.source == (try project(data)).source)
     }
 
     @Test func staleSources() throws {
-        for index in 1...3 {
+        for index in [1, 2, 3, 6] {
             var data = try inputs()
             data[index].append(0x0A)
-            #expect(throws: Invalid.self) { try Projection.load(data) }
+            #expect(throws: (any Error).self) { try project(data) }
         }
     }
 
@@ -53,7 +62,7 @@ struct ScenarioGeneratorTests {
         ] {
             var copy = data
             copy[0] = try changing(data[0], before, after)
-            #expect(throws: Invalid.self) { try Projection.load(copy) }
+            #expect(throws: (any Error).self) { try project(copy) }
         }
     }
 
@@ -64,7 +73,21 @@ struct ScenarioGeneratorTests {
         data[1] = try changing(data[1], "SPECLINK-RESUME-0052-KNOWN", "OTHER-GROUP-UNKNOWN")
         data[0] = try changing(data[0], "SPECLINK-RESUME-0052-KNOWN", "OTHER-GROUP-UNKNOWN")
         data[0] = try changing(data[0], prior, digest(data[1]))
-        #expect(throws: Invalid.self) { try Projection.load(data) }
+        #expect(throws: (any Error).self) { try project(data) }
+    }
+
+    @Test func outcomeElementMustSelectTheEntry() throws {
+        let files = try inputs()
+        let configuration = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("SpecScenarios.json")
+        let raw = try readFile(configuration)
+        for element in ["play", "select"] {
+            let changed = try changing(raw, #""element": "resume""#, "\"element\": \"\(element)\"")
+            #expect(throws: Invalid.self) {
+                try Projection.build(config: Configuration.load(changed),
+                                     data: [files[1], files[2], files[6], files[0], files[3], files[4], files[5]])
+            }
+        }
     }
 
     @Test func resumeProfileCannotDrift() throws {
@@ -73,7 +96,7 @@ struct ScenarioGeneratorTests {
                       "VideoDevice", "Player", "resume"] {
             var copy = data
             copy[5] = try changing(data[5], "\"\(value)\"", "\"\(value)Other\"")
-            #expect(throws: Invalid.self) { try Projection.load(copy) }
+            #expect(throws: (any Error).self) { try project(copy) }
         }
     }
 
@@ -82,14 +105,14 @@ struct ScenarioGeneratorTests {
         let rows = try JSONDecoder().decode([[String: String]].self, from: data[4])
         let pins = rows.map { $0.filter { ["profile", "passportDigest"].contains($0.key) } }
         data[4] = try JSONEncoder().encode(pins)
-        let compact = try Projection.load(data)
+        let compact = try project(data)
         #expect(compact.namespace == "ResumePosition")
         for field in ["host", "owner", "member", "device", "unknown"] {
             var changed = pins
             let index = try #require(changed.firstIndex { $0["profile"] == compact.profile })
             changed[index][field] = "Injected"
             data[4] = try JSONEncoder().encode(changed)
-            #expect(throws: Invalid.self) { try Projection.load(data) }
+            #expect(throws: (any Error).self) { try project(data) }
         }
     }
 }

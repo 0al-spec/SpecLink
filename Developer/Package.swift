@@ -11,6 +11,9 @@ let package = Package(
         .library(name: "SpecLink", targets: ["SpecLink"]),
         .library(name: "SpecEvidence", targets: ["SpecEvidence"]),
         .library(name: "SpecTesting", targets: ["SpecTesting"]),
+        .library(name: "ScenarioProjection", targets: ["ScenarioProjection"]),
+        .executable(name: "spec-scenarios", targets: ["SpecScenarios"]),
+        .plugin(name: "GenerateSpecScenarios", targets: ["GenerateSpecScenarios"]),
         .plugin(name: "GenerateSpecCatalog", targets: ["GenerateSpecCatalog"]),
         .executable(name: "spec-catalog", targets: ["SpecCatalog"]),
         .executable(name: "spec-index", targets: ["SpecIndex"]),
@@ -45,8 +48,16 @@ let package = Package(
         .executableTarget(name: "CatalogGenerator", dependencies: ["CatalogModel"]),
         .plugin(name: "GenerateSpecCatalog", capability: .buildTool(),
                 dependencies: ["CatalogGenerator"]),
+        .target(name: "ScenarioProjection", dependencies: [
+            "CatalogModel", "Yams", .product(name: "FeaturePassport", package: "FeaturePassport"),
+            .product(name: "SwiftParser", package: "swift-syntax"),
+            .product(name: "SwiftSyntax", package: "swift-syntax")
+        ]),
+        .executableTarget(name: "SpecScenarios", dependencies: ["ScenarioProjection"]),
+        .plugin(name: "GenerateSpecScenarios", capability: .buildTool(), dependencies: ["SpecScenarios"]),
+        .testTarget(name: "ScenarioProjectionTests", dependencies: ["ScenarioProjection"]),
         .executableTarget(name: "SpecIndex", dependencies: [
-            "CatalogModel", "SpecEvidence",
+            "CatalogModel", "SpecEvidence", "ScenarioProjection",
             .product(name: "SwiftParser", package: "swift-syntax"),
             .product(name: "SwiftSyntax", package: "swift-syntax")
         ]),

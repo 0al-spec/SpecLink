@@ -11,19 +11,22 @@ final class Index: SyntaxVisitor {
     let file: String
     let locations: SourceLocationConverter
     var links: [Link] = []
+    var scenarioLinks: [ScenarioLink] = []
+    let clientScenarios: ClientScenarios?
     var topLevelFunctions: [(name: String, declaration: FunctionDeclSyntax)] = []
     var explicitRoles: [ExplicitRole] = []
     var ownerCalls: [FunctionDeclSyntax] = []
     var problems: [String] = []
 
-    init(catalog: Catalog, file: String, tree: SourceFileSyntax) {
+    init(catalog: Catalog, file: String, tree: SourceFileSyntax, scenarios: ClientScenarios? = nil) {
+        self.clientScenarios = scenarios
         self.catalog = catalog
         self.file = file
         self.locations = SourceLocationConverter(fileName: file, tree: tree)
         super.init(viewMode: .sourceAccurate)
     }
 
-    private func identifierName(_ token: TokenSyntax) -> String {
+    func identifierName(_ token: TokenSyntax) -> String {
         let text = token.text
         return text.hasPrefix("`") && text.hasSuffix("`") ? String(text.dropFirst().dropLast()) : text
     }
@@ -170,8 +173,12 @@ final class Index: SyntaxVisitor {
                 link(attributeName(attribute) == "SpecScope" ? "scope" : "implements", arguments.first?.expression)
             case "Test":
                 for argument in arguments {
-                    if let call = argument.expression.as(FunctionCallExprSyntax.self),
-                       call.calledExpression.trimmedDescription == ".verifies" {
+                    guard let call = argument.expression.as(FunctionCallExprSyntax.self) else { continue }
+                    if let trait = call.calledExpression.as(MemberAccessExprSyntax.self),
+                       trait.declName.baseName.text == "verifies", scenarioLink(call, on: node, at: location) {
+                        continue
+                    }
+                    if call.calledExpression.trimmedDescription == ".verifies" {
                         link("verifies", call.arguments.first?.expression)
                     }
                 }

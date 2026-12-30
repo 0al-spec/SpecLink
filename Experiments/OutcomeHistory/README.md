@@ -71,7 +71,7 @@ export. Only bounded codes and approved readings leave the journal.
 
 ## BDD scenarios
 
-For the pinned PlayerResume passport 0.1.1, the [Swift generator](../../Examples/PlayerResume/Sources/ScenarioGenerator)
+For the pinned PlayerResume passport 0.1.1, the [Swift generator](../../Sources/ScenarioProjection)
 reads the native SpecGraph scenarios and [case map](../../Examples/PlayerResume/scenarios.json).
 Use the same trusted checkout as the [Swift tests](../../Examples/PlayerResume/README.md).
 Use a fresh archive from the [generated Player run](../OutcomeGeneration/README.md).
@@ -80,11 +80,14 @@ plan source differ from the revisions in this map. Build the tool outside
 the archive and give [the reader](scenarios.py) its absolute path.
 
 ```sh
-swift build --package-path Examples/PlayerResume --product ScenarioGenerator
-BIN=$(swift build --package-path Examples/PlayerResume --show-bin-path)
+umask 077
+swift build --package-path Developer --product spec-scenarios --force-resolved-versions
+BIN=$(swift build --package-path Developer --show-bin-path)
+"$BIN/spec-scenarios" --outcome-catalog Examples/PlayerResume/SpecScenarios.json \
+  > "$PRIVATE/catalog.json"
 python3 -B Experiments/OutcomeHistory/scenarios.py \
   --archive "$RUN" --revision "$MEASURED_COMMIT" \
-  --replay-sha256 "$REPLAY_SHA256" --generator "$BIN/ScenarioGenerator" \
+  --replay-sha256 "$REPLAY_SHA256" --spec-scenarios "$BIN/spec-scenarios" \
   --output "$PRIVATE/scenarios.json"
 ```
 
@@ -93,7 +96,15 @@ This replays the verified inputs for v2 and writes a separate
 The node, passport and plan source must match the measured run. The map
 and generator inputs are pinned separately at read time. Use
 `history_sha256` to match the v2 export and `catalog_sha256` to match
-the bytes of `ScenarioGenerator --explain`.
+the exact bytes of `catalog.json`. `--outcome-catalog` requires an Outcome
+profile. The detailed `spec-scenarios --explain` output includes declaration
+metadata and has a different digest.
+
+Earlier clients can still supply `--generator "$BIN/ScenarioGenerator"`
+from the PlayerResume package. Its `--explain` output matches the v1
+catalog above. For each side of a HyperReview `outcome-diff`, retain the
+v2 history, scenario projection, raw catalog and independent SHA-256 pins
+for the history and projection. Never share the private run archives.
 
 Each row names the canonical scenario in `id` and its test key in `key`.
 Each observation retains its local case code in `scenario_id`. For example,

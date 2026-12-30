@@ -1,13 +1,16 @@
 """Synthetic replay and Swift catalog. These tests never launch the generator."""
 
+import contextlib
+import io
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 
 import export
 from history import digest, encode
-from scenarios import INPUTS, REPO, explain, pilot, project
+from scenarios import INPUTS, REPO, explain, main, pilot, project
 from test_export import fixture
 
 
@@ -138,10 +141,70 @@ class ScenarioTests(unittest.TestCase):
             hard = root / "other"
             hard.hardlink_to(member)
             for path in (member, alias, hard, Path("scenarios.py")):
-                with self.subTest(path=path), self.assertRaises((OSError, ValueError)):
-                    explain(archive, path)
+                for option in ("generator", "spec_scenarios"):
+                    with self.subTest(path=path, option=option), self.assertRaises((OSError, ValueError)):
+                        explain(archive, **{option: path})
             run.assert_not_called()
             trusted = root / "tool"
             trusted.touch()
             explain(archive, trusted)
             self.assertEqual(run.call_args.args[0], [trusted, "--explain", *(REPO / p for p in INPUTS.values())])
+
+    def test_public_cli_uses_the_repository_manifest_and_preserves_catalog_bytes(self):
+        history, catalog, plan = inputs()
+        raw = encode(catalog) + b"\n"
+        with tempfile.TemporaryDirectory() as directory, patch("scenarios.subprocess.run") as run, \
+                patch("scenarios.export.export", return_value=history):
+            root = Path(directory).resolve()
+            archive, tool = root / "archive", root / "spec-scenarios"
+            archive.mkdir()
+            tool.touch()
+            (archive / "plan.json").write_bytes(encode(plan))
+            (archive / "SpecScenarios.json").write_text("archive input")
+            args = ["--archive", str(archive), "--revision", "a"*40, "--replay-sha256", "b"*64]
+            run.return_value.stdout = raw
+            expected = encode(project(history, raw, plan))
+            for option in ("--spec-scenarios", "--generator"):
+                output = root / option
+                printed = io.StringIO()
+                with self.subTest(option=option), patch("sys.argv", ["scenarios.py", *args, option, str(tool),
+                                                                     "--output", str(output)]), \
+                        contextlib.redirect_stdout(printed):
+                    main()
+                self.assertEqual(output.read_bytes(), expected)
+                self.assertEqual(printed.getvalue().strip(), digest(expected))
+                if option == "--spec-scenarios":
+                    run.assert_called_once_with([tool, "--outcome-catalog", REPO / "Examples/PlayerResume/SpecScenarios.json"],
+                                                cwd=REPO, check=True, stdout=subprocess.PIPE,
+                                                stderr=subprocess.DEVNULL, timeout=30)
+
+    def test_exclusive_catalog_modes_and_failed_tool_do_not_write(self):
+        history, catalog, plan = inputs()
+        with tempfile.TemporaryDirectory() as directory, patch("scenarios.subprocess.run") as run, \
+                patch("scenarios.export.export", return_value=history) as replay:
+            root = Path(directory).resolve()
+            archive, tool, output = root / "archive", root / "spec-scenarios", root / "result.json"
+            archive.mkdir()
+            tool.touch()
+            (archive / "plan.json").write_bytes(encode(plan))
+            args = ["scenarios.py", "--archive", str(archive), "--revision", "a"*40,
+                    "--replay-sha256", "b"*64, "--output", str(output)]
+
+            def refuse(options):
+                with patch("sys.argv", args + options), contextlib.redirect_stderr(io.StringIO()), \
+                        self.assertRaises(SystemExit):
+                    main()
+                self.assertFalse(output.exists())
+
+            public = ["--spec-scenarios", str(tool)]
+            refuse([])
+            refuse(public + ["--generator", str(tool)])
+            replay.assert_not_called()
+            refuse(["--spec-scenarios", "relative"])
+            run.assert_not_called()
+            run.side_effect = subprocess.CalledProcessError(1, [tool])
+            refuse(public)
+            run.side_effect = None
+            run.return_value.stdout = encode(dict(catalog, planDigest="sha256:" + "f"*64))
+            refuse(public)
+            self.assertEqual(run.call_count, 2)

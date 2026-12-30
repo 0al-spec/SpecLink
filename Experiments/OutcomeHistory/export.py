@@ -41,11 +41,12 @@ def check_directory(root):
 
 
 def attempt(row, case, journal):
-    check(row["expected"] == case["expected"] and row["attempt"] == case["attempt"] == journal["attempt"]
+    check(row.get("name") == case["name"] and row["expected"] == case["expected"]
+          and row["attempt"] == case["attempt"] == journal["attempt"]
           and row["operation"] == journal["operation"] and row["outcome"] == journal["outcome"],
           "unbound observation")
     conditions = {key: case[key] for key in ("mode", "media", "apiMS", "prior", "expected")}
-    return dict(id=identity(row["attempt"]), operation=identity(row["operation"]),
+    return dict(scenario_id=case["name"], id=identity(row["attempt"]), operation=identity(row["operation"]),
                 journal_sha256=journal["journal"], conditions_sha256=digest(encode(conditions)),
                 expected=row["expected"]["ms"], decision=row.get("decisionMS"),
                 received=row.get("playMS"), effect=row["effect"], executed=row["executed"],
@@ -63,25 +64,29 @@ def project(report, plan, passport, evidence, replay_sha256):
                    configuration_sha256=digest(encode(b["flags"]))) for key, b in report["builds"].items()]
     journals = iter(evidence["attempts"])
     history = []
-    for event, planned in zip(report["history"], plan["history"], strict=True):
+    for event, planned, (name, _, _, cases) in zip(report["history"], plan["history"], pilot.matrix(), strict=True):
         obligations = event["obligations"]
         check(obligations.keys() == {pilot.POSITION, pilot.SILENT}, "unexpected PlayerResume inventory")
         bound = obligations[pilot.POSITION]
         silent = obligations[pilot.SILENT]
         check(silent["attempts"] == silent["tests"] == [] and silent["outcome"] == "unobserved",
               "unexpected token evidence")
-        check(event["plan"] == evidence["plan"] and event["id"] == planned["id"], "activation pin")
+        check(event["plan"] == evidence["plan"] and event["id"] == planned["id"]
+              and event["name"] == planned["name"] == name, "activation pin")
+        selected_id = FOCUS[planned["name"]]
         attempts = []
-        for row, case in zip(bound["attempts"], planned["cases"], strict=True):
+        for row, case, original in zip(bound["attempts"], planned["cases"], cases, strict=True):
+            check(case["name"] == original["name"], "unexpected scenario")
             journal = next(journals)
             check(journal["activation"] == event["id"] and journal["artifact"] == event["artifact"],
                   "foreign journal")
             item = attempt(row, case, journal)
-            attempts.append(dict(item, selected=case["name"] == FOCUS[event["name"]]))
+            attempts.append(dict(item, selected=case["name"] == selected_id))
         coverage = {pilot.POSITION: dict(tests=len(bound["tests"]), attempts=attempts),
                     pilot.SILENT: dict(tests=len(silent["tests"]), attempts=silent["attempts"])}
         history.append(dict(id=identity(event["id"]), sequence=event["sequence"], build=event["build"],
-                            enabled=event["enabled"], artifact_sha256=event["artifact"], obligations=coverage))
+                            enabled=event["enabled"], artifact_sha256=event["artifact"],
+                            selected_scenario_id=selected_id, obligations=coverage))
     check(next(journals, None) is None, "extra journal")
     reference, = (row for row in history[0]["obligations"][pilot.POSITION]["attempts"] if row["selected"])
     focus = dict(criterion=pilot.POSITION, conditions_sha256=reference["conditions_sha256"],

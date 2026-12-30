@@ -1,0 +1,57 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "feature_id": "feature.fixture.first-sheet",
+    "passport_id": "fp.fixture.printer",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "local.simulator"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Inspect a synthetic printer's first output independently of queue acceptance.",
+      "acceptance_criteria": [
+        { "id": "print-first-sheet", "text": "The first sheet in the tray carries the requested ink." }
+      ]
+    },
+    "implementation": {
+      "repositories": [{ "name": "SpecLink" }],
+      "elements": [
+        {
+          "id": "tray",
+          "role": "observer",
+          "anchors": [{
+            "repository": "SpecLink",
+            "revision": "sha256:e005213580bd70076226ec237f2cedcb255f445b5af7b7b3507c24ce0364184b",
+            "language": "swift",
+            "module": "Admission",
+            "path": "Experiments/OutcomeGeneration/Proof/Sources/Demo/Printer.swift",
+            "symbol": "PrintDevice.observe(_:)"
+          }]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "print-delivery",
+          "acceptance_criteria_ids": ["print-first-sheet"],
+          "element_ids": ["tray"]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L7",
+      "probes": [
+        {
+          "id": "tray",
+          "event": "printer.sheet.observed",
+          "level": "L7",
+          "required": true,
+          "element_ids": ["tray"],
+          "attributes": ["ink"]
+        }
+      ]
+    },
+    "privacy": { "pii_allowed": false, "retention_days": 0, "raw_payload_storage": false }
+  }
+}

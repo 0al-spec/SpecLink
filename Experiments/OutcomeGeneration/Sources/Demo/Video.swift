@@ -1,8 +1,8 @@
 import Foundation
 import SpecLink
 
-struct VideoRequest: Decodable, Equatable {
-    struct Prior: Decodable, Equatable {
+struct VideoRequest: Sendable, Decodable, Equatable {
+    struct Prior: Sendable, Decodable, Equatable {
         let media: String
         let positionMS: Int?
     }
@@ -25,13 +25,13 @@ struct VideoEffect {
     let positionMS: Int
 }
 
-enum VideoReason: String { case media, position }
+public enum VideoReason: String, Sendable { case media, position }
 enum VideoError: Error { case scopeMismatch, invalidFlow, state, boundary }
 
 @MainActor
 @SpecObject(ResumePosition.perform)
 struct Resume {
-    func callAsFunction(_ request: VideoRequest) throws -> Bool {
+    func callAsFunction(_ request: VideoRequest) throws -> PlaybackReceipt {
         try deps.device.perform(request)
     }
 }
@@ -40,17 +40,25 @@ struct Resume {
 final class VideoDevice: OutcomeDevice {
     enum Channel {
         case live
-        case model([EffectObservation<String, VideoEffect>])
+        case local(PlaybackMode)
     }
     private let channel: Channel
 
-    init(_ channel: Channel = .live) { self.channel = channel }
+    let launch = UUID().uuidString.lowercased()
+    let entryPoint: String
+
+    init(_ channel: Channel, entryPoint: String) {
+        self.channel = channel
+        self.entryPoint = entryPoint
+    }
+
+    func scope(for request: VideoRequest) -> String { request.attempt }
 
     enum State {
         case initial
         case pinned(VideoTarget)
-        case requested(VideoTarget)
-        case observed(VideoTarget, operation: String)
+        case requested(VideoTarget, VideoCapture)
+        case observed(VideoTarget, VideoCapture)
     }
     private(set) var state = State.initial
 
@@ -60,6 +68,8 @@ final class VideoDevice: OutcomeDevice {
 
     func expected(_ request: VideoRequest) throws -> VideoTarget {
         guard case .initial = state else { throw VideoError.state }
+        guard (0...60_000).contains(request.apiMS), !request.media.isEmpty,
+              (0...60_000).contains(request.prior?.positionMS ?? 0) else { throw VideoError.invalidFlow }
         let expected: VideoTarget
         if let prior = request.prior, prior.media == request.media, let time = prior.positionMS {
             expected = VideoTarget(media: request.media, expectedSource: "player", expectedMS: time)
@@ -72,25 +82,28 @@ final class VideoDevice: OutcomeDevice {
 
     // Release the collector only once the target is fixed. The collector owns
     // process launch and sends the captured journal separately on the next line.
-    func perform(_ request: VideoRequest) throws -> Bool {
+    func perform(_ request: VideoRequest) throws -> PlaybackReceipt {
         guard case let .pinned(target) = state else { throw VideoError.state }
-        state = .requested(target)
-        if case .model = channel { return request.enabled }
-        try send(Ready(attempt: request.attempt, media: target.media,
-                       expectedMS: target.expectedMS, expectedSource: target.expectedSource))
-        return true
+        let capture: VideoCapture
+        switch channel {
+        case .live:
+            try send(Ready(launch: launch, attempt: request.attempt, media: target.media,
+                           expectedMS: target.expectedMS, expectedSource: target.expectedSource))
+            let journal = try VideoJournal(readMessage(), for: request, launch: launch)
+            capture = try VideoCapture.live(request, journal: journal)
+        case .local(let mode):
+            capture = VideoCapture.local(request, mode: mode)
+        }
+        state = .requested(target, capture)
+        return capture.receipt
     }
 
     func observe(_ request: VideoRequest) throws -> [EffectObservation<String, VideoEffect>] {
-        guard case let .requested(target) = state else { throw VideoError.state }
-        if case let .model(readings) = channel {
-            state = .observed(target, operation: "model")
-            return readings
+        guard case let .requested(target, capture) = state, capture.request == request else {
+            throw VideoError.state
         }
-        let journal = try VideoJournal(readMessage(), for: request)
-        let effects = try journal.observations()
-        state = .observed(target, operation: journal.operation)
-        return effects
+        state = .observed(target, capture)
+        return capture.effects
     }
 
     nonisolated static func compare(_ target: VideoTarget, _ actual: VideoEffect) -> EffectMatch<VideoReason> {
@@ -103,17 +116,73 @@ final class VideoDevice: OutcomeDevice {
 
 private struct Ready: Encodable {
     let ready = true
+    let launch: String
     let attempt, media: String
     let expectedMS: Int
     let expectedSource: String
 }
 
 private struct CheckedVideo: Encodable {
-    let attempt, operation, outcome, finding: String
-    let expectedMS: Int
-    let expectedSource, media: String
-    let calls: Int
-    let criterion, digest, catalogDigest: String
+    let report: PlaybackReport
+
+    private struct Frame: Encodable {
+        let media: String
+        let positionMS: Int
+    }
+
+    private enum CodingKeys: CodingKey {
+        case attempt, operation, outcome, finding, expectedMS, expectedSource, media, calls
+        case criterion, digest, catalogDigest, run, activation, build, session, launch
+        case entryPoint, entryOperation, playCalls, source, decisionMS, inputMS, receipt, transfer, first, later
+    }
+
+    func encode(to encoder: Encoder) throws {
+        func frame(_ state: PlaybackReadingState) -> Frame? {
+            guard case let .observed(media, ms) = state else { return nil }
+            return Frame(media: media, positionMS: ms)
+        }
+        func position(_ value: PlayPosition) -> Int? {
+            guard case let .at(ms) = value else { return nil }
+            return ms
+        }
+        let receipt: Int?
+        switch report.receipt {
+        case .notSent: receipt = nil
+        case .sent(let accepted): receipt = accepted ? 1 : 0
+        }
+        let finding: String
+        switch report.verdict {
+        case .violated(let reason): finding = reason.rawValue
+        default: finding = report.verdict.status
+        }
+        var output = encoder.container(keyedBy: CodingKeys.self)
+        try output.encode(report.run, forKey: .run)
+        try output.encode(report.activation, forKey: .activation)
+        try output.encode(report.build, forKey: .build)
+        try output.encode(report.session, forKey: .session)
+        try output.encode(report.launch, forKey: .launch)
+        try output.encode(report.attempt, forKey: .attempt)
+        try output.encode(report.operation, forKey: .operation)
+        try output.encode(report.verdict.status, forKey: .outcome)
+        try output.encode(finding, forKey: .finding)
+        try output.encode(report.expectedMS, forKey: .expectedMS)
+        try output.encode(report.expectedSource.rawValue, forKey: .expectedSource)
+        try output.encode(report.media, forKey: .media)
+        try output.encode(report.entries, forKey: .calls)
+        try output.encode(report.criterion, forKey: .criterion)
+        try output.encode(report.digest, forKey: .digest)
+        try output.encode(ResumePosition.perform.catalogDigest, forKey: .catalogDigest)
+        try output.encode(report.entryPoint, forKey: .entryPoint)
+        try output.encode(report.entryOperation, forKey: .entryOperation)
+        try output.encode(report.commands, forKey: .playCalls)
+        try output.encode(report.source.rawValue, forKey: .source)
+        try output.encode(position(report.decision), forKey: .decisionMS)
+        try output.encode(position(report.input), forKey: .inputMS)
+        try output.encode(receipt, forKey: .receipt)
+        try output.encode(String(describing: report.transfer), forKey: .transfer)
+        try output.encode(frame(report.first), forKey: .first)
+        try output.encode(frame(report.lastLater), forKey: .later)
+    }
 }
 
 private func readMessage() throws -> Data {
@@ -130,20 +199,9 @@ private func send(_ message: some Encodable) throws {
 @MainActor
 package func checkAttempt() throws {
     let request = try JSONDecoder().decode(VideoRequest.self, from: readMessage())
-    let device = VideoDevice()
-    let result = try ResumePosition.check(request, using: device)
-    guard case let .observed(target, operation) = device.state else { throw VideoError.state }
-    let finding: String
-    switch result.verdict {
-    case .violated(let reason): finding = reason.rawValue
-    default: finding = result.verdict.status
-    }
-    try send(CheckedVideo(
-        attempt: request.attempt, operation: operation, outcome: result.verdict.status, finding: finding,
-        expectedMS: target.expectedMS, expectedSource: target.expectedSource, media: target.media,
-        calls: result.entries, criterion: result.criterion, digest: result.digest,
-        catalogDigest: ResumePosition.perform.catalogDigest
-    ))
+    let player = Player(live: request)
+    let report = try player.resume()
+    try send(CheckedVideo(report: report))
 }
 
 // Numeric controls, independent of the 100 ms granularity of the rendered fixture.

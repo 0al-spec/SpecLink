@@ -1,0 +1,21 @@
+[
+  {
+    "profile": "printer",
+    "passport": "Printer/passport.json",
+    "code": 17,
+    "passportID": "fp.fixture.printer",
+    "criterion": "print-first-sheet",
+    "binding": "print-delivery",
+    "probe": "tray",
+    "owner": "PrintCommand",
+    "device": "PrintDevice",
+    "host": "PrintDesk",
+    "member": "submit",
+    "shape": "request",
+    "requiredLevel": "L7",
+    "level": "L7",
+    "event": "printer.sheet.observed",
+    "attributes": ["ink"],
+    "roles": {"tray": "observer"}
+  }
+]

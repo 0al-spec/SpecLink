@@ -63,6 +63,7 @@ enum Consumer {
         try checkInvalid(request)
         print(report.criterion, report.digest)
         print("CALL REPEAT PROVIDER JAM RELOCK EARLY LOSS OFF INVALID TRANSFER REPLY")
+        try playback()
     }
 
     static func repeatedJam(_ request: TicketRequest, normal: AdmitReport) throws -> [AdmitReport] {

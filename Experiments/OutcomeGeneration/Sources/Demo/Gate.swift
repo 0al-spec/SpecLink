@@ -9,9 +9,19 @@ public struct TicketRequest: Sendable {
 
 /// A configured local model. The generated call creates a fresh device for each attempt.
 public struct AdmitAction: Sendable {
+    public typealias Input = TicketRequest
+    public typealias Output = AdmitReport
+
     let configuration: GateMode
     public init(_ configuration: GateMode) { self.configuration = configuration }
+
+    @MainActor
+    func prepare(_ input: Input) throws -> (TicketRequest, TicketDevice) {
+        (input, TicketDevice(configuration))
+    }
 }
+
+public let Admit = AdmitAction(.normal)
 
 public enum GateMode: Sendable {
     case normal, jam, missingFirst, stuckOpen, relock, earlyExpiry, changedInput, falseReply, off
@@ -59,7 +69,7 @@ public struct AdmitReport: Sendable {
     }
 
     @MainActor
-    init(result: OutcomeResult<TicketReason>, device: TicketDevice) {
+    init(result: OutcomeResult<TicketReason, Bool>, device: TicketDevice) {
         scope = device.scope
         operation = result.operation
         entries = result.entries
@@ -105,6 +115,8 @@ final class TicketDevice: OutcomeDevice {
     private(set) var entries = 0
 
     init(_ fault: GateMode) { self.fault = fault }
+
+    func scope(for request: TicketRequest) -> String { scope }
 
     func availability(_ request: TicketRequest) -> OutcomeAvailability {
         fault == .off || fault == .offWithReading ? .disabled : .enabled

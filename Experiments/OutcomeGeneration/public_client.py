@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "PlayerResume"))
-from pilot import digest, read, require
+from pilot import POSITION, digest, read, require
 
 HERE = Path(__file__).resolve().parent
 CLIENT = HERE / "Consumer"
@@ -16,11 +16,24 @@ REPO = HERE.parents[1]
 PASSED = "CALL REPEAT PROVIDER JAM RELOCK EARLY LOSS OFF INVALID TRANSFER REPLY"
 
 
+PLAYBACK = "RESUME REPEAT SOURCE ZERO LIMIT REGRESSION TRANSFER MEDIA REPLY LOSS OFF INVALID"
+
+
 def hidden(name):
     return rf"cannot find '{name}' in scope|'{name}' is inaccessible due to '(?:private|internal|package)' protection level"
 
 
 DENIED = {
+    "PlayCommand": hidden("Resume"),
+    "PlaybackDevice": hidden("VideoDevice"),
+    "CallerJournal": hidden("VideoJournal"),
+    "RawRequest": hidden("VideoRequest"),
+    "ResumeBinding": hidden("ResumePosition"),
+    "PlayerSetup": hidden("prepare") + "|value of type 'Player' has no member 'prepare'",
+    "PlayerValue": "cannot convert value of type '(?:PlaybackReport|Player.Output)'(?: \\(aka 'PlaybackReport'\\))? to specified type 'Bool'",
+    "PlaybackReportInput": "'PlaybackReport' (?:initializer is inaccessible|cannot be constructed because it has no accessible initializers)",
+    "CallerObservations": "'PlaybackReading' (?:initializer is inaccessible|cannot be constructed because it has no accessible initializers)",
+    "SuppliedTarget": "extra argument 'expectedMS' in call",
     "RawCommand": hidden("AdmitCommand"),
     "Device": hidden("TicketDevice"),
     "Generated": hidden("GateBinding"),
@@ -30,16 +43,25 @@ DENIED = {
     "ProviderState": hidden("configuration"),
     "SuppliedScope": "extra argument 'scope' in call",
     "Report": "'AdmitReport' (?:initializer is inaccessible|cannot be constructed because it has no accessible initializers)",
-    "Boolean": "cannot convert value of type 'AdmitReport' to specified type 'Bool'",
+    "Boolean": "cannot convert value of type '(?:AdmitReport|AdmitAction.Output)'(?: \\(aka 'AdmitReport'\\))? to specified type 'Bool'",
 }
 
 # Protect the callable surface even when a new name isn't in the diagnostic fixtures.
 PUBLIC_ENTRIES = [
     "swift.init AdmitAction.init(_:)",
+    "swift.init PlaybackSource.init(rawValue:)",
+    "swift.init Player.init(apiMS:media:history:mode:)",
     "swift.init TicketRequest.init(presentedAt:)",
+    "swift.init VideoReason.init(rawValue:)",
     "swift.method AdmitAction.callAsFunction(_:)",
+    "swift.method Player.resume()",
     "swift.var Admit",
 ]
+
+
+PUBLIC_ALIASES = {"AdmitAction.Input": "TicketRequest", "AdmitAction.Output": "AdmitReport",
+                  "AdmissionError": "OutcomeError", "PlaybackError": "OutcomeError", "Player.Output": "PlaybackReport"}
+DATA = {"TicketRequest", "TicketReading", "AdmitReport", "PlaybackReading", "PlaybackReport"}
 
 
 def audit_graph(directory):
@@ -49,19 +71,26 @@ def audit_graph(directory):
     graph = read(path)
     require(graph["module"]["name"] == "Admission" and isinstance(graph["symbols"], list),
             "invalid Admission symbol graph")
-    entries = []
+    entries, aliases = [], {}
     for symbol in graph["symbols"]:
         kind, parts = symbol["kind"]["identifier"], symbol["pathComponents"]
         require(symbol["accessLevel"] == "public" and parts, "unexpected Admission symbol")
-        if kind in ("swift.struct", "swift.enum", "swift.enum.case", "swift.typealias"):
+        if kind == "swift.typealias":
+            name = ".".join(parts)
+            target = "".join(part["spelling"] for part in symbol["declarationFragments"]).split("=", 1)[-1].strip()
+            require(name not in aliases and PUBLIC_ALIASES.get(name) == target, f"unexpected public alias {name}")
+            aliases[name] = target
             continue
-        if kind == "swift.property" and parts[0] in ("TicketRequest", "TicketReading", "AdmitReport"):
+        if kind in ("swift.struct", "swift.enum", "swift.enum.case"):
+            continue
+        if kind == "swift.property" and parts[0] in DATA:
             continue
         entries.append(f"{kind} {'.'.join(parts)}")
     # Keep duplicate paths: two callAsFunction(_:) overloads must fail even with identical labels.
     entries.sort()
     require(entries == PUBLIC_ENTRIES, f"unexpected Admission public entry points: {entries}")
-    return entries
+    require(aliases == PUBLIC_ALIASES, f"missing public aliases: {aliases}")
+    return entries, aliases
 
 
 def public_api(products, scratch):
@@ -80,7 +109,7 @@ def public_api(products, scratch):
 def stage(root):
     # Keep the same relative package layout. SwiftPM only gets a disposable root and a frozen lock.
     host = root / "Experiments" / HERE.name
-    for file in ("Package.swift", "bindings.json", "Consumer/Package.swift", "Consumer/Package.resolved",
+    for file in ("Package.swift", "bindings.json", "contracts.json", "Consumer/Package.swift", "Consumer/Package.resolved",
                  "../PlayerResume/passport.json", "../TicketGate/passport.json"):
         (host / file).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(HERE / file, host / file)
@@ -97,8 +126,10 @@ def access_checks(package, products, scratch):
     if sys.platform == "darwin":
         compiler += ["-target", platform.machine() + "-apple-macosx15.0"]
     # Type-check the working client with the very same flags before accepting a single rejection.
-    positive = package / "Sources/Consumer/Client.swift"
-    subprocess.run([*compiler, positive], cwd=scratch, check=True, timeout=90)
+    positive = sorted((package / "Sources/Consumer").glob("*.swift"))
+    require(positive and all(file.read_text().splitlines()[0] == "import Admission" for file in positive),
+            "missing public client")
+    subprocess.run([*compiler, *positive], cwd=scratch, check=True, timeout=90)
     negatives = package / "Negative"
     require({path.stem for path in negatives.glob("*.swift")} == DENIED.keys(), "negative fixture inventory")
     diagnostics = {}
@@ -137,8 +168,11 @@ def check(work, scratch, cache):
     output = subprocess.check_output([program], cwd=work, text=True, timeout=30)
     criterion = "ticket-expiry"
     passport = "sha256:" + digest(HERE.parent / "TicketGate/passport.json")
-    require(output == f"{criterion} {passport}\n{PASSED}\n", "wrong public criterion, digest or matrix")
+    video = "sha256:" + digest(HERE.parent / "PlayerResume/passport.json")
+    playback = dict(criterion=POSITION, passport=video, passed=PLAYBACK.split())
+    require(output == f"{criterion} {passport}\n{PASSED}\n{playback['criterion']} {video}\n{PLAYBACK}\n",
+            "wrong public criterion, digest or matrix")
     rejected = access_checks(package, products, scratch)
-    entries = public_api(products, scratch)
+    entries, aliases = public_api(products, scratch)
     return dict(product="Admission", criterion=criterion, passport=passport, lock=digest(lock), executable=digest(program),
-                passed=PASSED.split(), rejected=rejected, publicAPI=entries)
+                passed=PASSED.split(), playback=playback, rejected=rejected, publicAPI=entries, publicAliases=aliases)

@@ -7,7 +7,9 @@
     "probe": "demo.gate.state",
     "owner": "AdmitCommand",
     "device": "TicketDevice",
-    "exportAdmit": true
+    "host": "AdmitAction",
+    "member": "callAsFunction",
+    "shape": "request"
   },
   {
     "profile": "resume",
@@ -16,6 +18,9 @@
     "binding": "resume-position",
     "probe": "present",
     "owner": "Resume",
-    "device": "VideoDevice"
+    "device": "VideoDevice",
+    "host": "Player",
+    "member": "resume",
+    "shape": "bound"
   }
 ]

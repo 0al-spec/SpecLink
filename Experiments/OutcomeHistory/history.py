@@ -5,7 +5,7 @@ import json
 import re
 
 
-SCHEMA = "speclink.outcome_history.v1"
+SCHEMA = "speclink.outcome_history.v2"
 LIMIT = 128 * 1024
 
 
@@ -51,10 +51,19 @@ def document(*, passport, pointers, node, builds, history, focus, provenance):
         rows = []
         for criterion in ids:
             fact = facts[criterion]
-            selected = [a for a in fact["attempts"] if a["selected"]]
-            check(len(selected) == int(criterion == focus["criterion"]), "ambiguous comparison")
-            for item in selected:
-                check(item["conditions_sha256"] == focus["conditions_sha256"], "different conditions")
+            names = set()
+            selected = 0
+            for item in fact["attempts"]:
+                scenario = item.get("scenario_id")
+                check(type(scenario) is str and re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", scenario)
+                      and scenario not in names, "invalid or duplicate scenario")
+                names.add(scenario)
+                check(type(item["selected"]) is bool, "invalid selection")
+                if item["selected"]:
+                    check(scenario == activation.get("selected_scenario_id"), "different selected scenario")
+                    check(item["conditions_sha256"] == focus["conditions_sha256"], "different conditions")
+                    selected += 1
+            check(selected == int(criterion == focus["criterion"]), "ambiguous comparison")
             rows.append(dict(criterion=criterion, **fact))
         activations.append(dict(activation, obligations=rows))
     check({a["build"] for a in activations} == artifacts.keys(), "unactivated build")

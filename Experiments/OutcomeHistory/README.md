@@ -1,16 +1,26 @@
 # Outcome history for offline review
 
-The [PlayerResume pilot](../PlayerResume/README.md) has two builds from
-one source commit. Both receive 42 s. The first displayed frame differs.
-An activation of the original binary after rollback has its own observations.
+The [PlayerResume pilot](../PlayerResume/README.md) runs two builds from
+one commit. The first activation of A includes two attempts with the same
+42 s target and the same `conditions_sha256`. Only one enters the comparison.
+
+| Plan case (`scenario_id`) | Condition hash prefix | `selected` | Purpose |
+|---|---|---|---|
+| `reference` | `a05dcccc682d` | `true` | Establish the initial result for A |
+| `new-session` | `a05dcccc682d` | `false` | Check that prior playback in another process has no effect |
+
+The hash covers mode, media, API position, prior state and expected target.
+The exporter uses a predefined selection for each activation. For the
+initial activation, `selected_scenario_id` is `reference` regardless of
+either outcome.
 
 ## Export
 
-Use Python 3.10+ from a trusted checkout with the measured commit in its Git
-history. Use a private, immutable format 2 archive. Obtain the expected
-revision and **replay** SHA-256 independently, for example from the
-[R3 and R4 record](../../.specgraph-workspace/docs/reviews/player-resume-outcome.md#replay-and-trust).
-For a fresh run, record both pins at collection. From the repository root run
+Use Python 3.10+ in a trusted checkout with the measured commit in its Git
+history. Start with a private, immutable PlayerResume format 2 archive.
+Obtain the full commit ID and **replay** SHA-256 independently at collection
+or from a [pinned run record](../../.specgraph-workspace/docs/reviews/player-resume-outcome.md#replay-and-trust).
+From the repository root run
 
 ```sh
 python3 -B Experiments/OutcomeHistory/export.py \
@@ -18,59 +28,59 @@ python3 -B Experiments/OutcomeHistory/export.py \
   --replay-sha256 "$REPLAY_SHA256" --output "$PRIVATE/history.json"
 ```
 
-The command creates one new mode 0600 file outside the archive. It prints
-the export SHA-256 for an independent consumer pin. Keep the file private
-under the pilot's one-day retention limit. The exporter calls the existing
-Python replay locally. It never launches archived programs. It rejects
-dirty runs and compares the complete measured source inventory with
-regular blobs at the selected Git commit, including the passport and the
-canonical node. The replay pin covers the program and checker digests.
-This checks local consistency under the operator's pins. It cannot independently
-prove the binary was built from these sources or authenticate the observer.
-The collector accepts both passport revisions 0.1.0 and 0.1.1 with their
-respective source pins. Replay cannot verify the optional live launch echo.
+Choose a new path outside the archive. The exporter creates a mode 0600
+file and prints its **export** SHA-256 for the consumer. Keep the archive
+and export private under the pilot's one-day retention limit.
 
-## Contract · `speclink.outcome_history.v1`
+**Upgrading from v1.** Run the same command on the pinned format 2
+archive with the original revision and replay pins. Pin the new export
+separately. A v1 file alone lacks the case codes. Never backfill them
+from order, outcomes or matching conditions. Re-exporting the same run
+provides no independent observations.
 
-[history.py](history.py) assembles the inventory. [export.py](export.py)
-owns all player-specific paths, target semantics, names and case selection.
-Each document describes one local run, one policy, one specification node,
-one passport shared across builds, and one focused criterion with integer
-readings. Keep separate runs in separate documents.
+## Contract · `speclink.outcome_history.v2`
 
-- `trust=provider_reported`, `scope=local`, `admission=not_evaluated` are fixed.
-  `provenance` pins repository, full Git commit, run, passport, spec bytes,
-  measured sources, policy, plan, checker comparison and replay by digest.
-  The commit and the node's content hash serve different purposes.
-- `criteria` lists every passport criterion ID and acceptance pointer in
-  passport order. For every activation the adapter must supply one row per
-  criterion in `obligations`. The shared projection rejects missing and
-  unexpected rows. When the source explicitly reports no tests or attempts,
-  the adapter passes `{"tests": 0, "attempts": []}`. For example, PlayerResume
-  verifies the expired-token row before exporting that empty record.
-- `builds` pins each unique installed artifact, flags and test bundle.
-  `activations` preserves order, enabled state, artifact and distinct
-  activation identity. An activation can repeat a build. Never add together
-  repeated build tests or infer a new build from an activation.
-- `focus` selects a criterion, roles for the observation sketch, unit and
-  condition digest. Every activation has one selected attempt for that
-  criterion. PlayerResume preselects reference, flag-off, regression and
-  restored. All share the same mode, media, initial state, API input and
-  expected target. Other cases remain available as controls. The controlled
-  dimensions are build and enabled state.
-- Each attempt pins its ID, operation, journal and conditions. IDs are
-  SHA-256 hashes of lowercase UUIDs. Only numeric readings, bounded codes
-  and flags leave the journal. The outcome belongs to the first effect.
-  A later frame cannot replace it. A different received value remains
-  visible even when the effect meets the criterion. A disabled feature
-  is `unavailable`. A missing first observation is `unknown`.
-  A wrong video may have the expected timestamp and still be `violated`.
+One document describes one run with a shared specification node, passport,
+policy and focused criterion. `builds` binds each artifact to its flags and
+test bundle. Activation order, availability and artifact identities survive
+export. Only bounded codes and approved readings leave the journal.
 
-## Check
+- [The exporter](export.py) checks each plan case name against the
+  [experiment matrix](../PlayerResume/pilot.py) and replay. Each attempt,
+  including every control, carries that name as `scenario_id`. It must
+  match `[a-z][a-z0-9_-]{0,63}` in full and be unique within one criterion
+  in one activation. Other criteria, activations and runs may reuse it.
+- Each activation declares `selected_scenario_id` for `focus.criterion`.
+  [The projection](history.py) requires exactly one attempt with
+  `selected=true` for that criterion, matching the declared case and
+  `focus.conditions_sha256`. All other attempts have `selected=false`.
+  PlayerResume selects `reference`, `flag-off`, `regression` and `restored`
+  in activation order. Rollback to A has a fresh activation and attempt.
+- Plan codes are local to the experiment. SpecGraph addresses BDD scenarios
+  separately at the pinned revision. For example, [SPECLINK-RESUME-0052-SCOPE](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml#L72)
+  describes two launches. The export records the node `SPECLINK-SPEC-0052`
+  and criterion pointers such as `/acceptance/0`. It supplies no mapping
+  from a plan case to a BDD scenario.
+- Each activation lists all passport criteria in order. A missing row
+  invalidates the input. Only an explicit observation inventory can supply
+  `{"tests": 0, "attempts": []}` for expired-token handling.
+  Count build tests once even when a build returns. Keep controls in coverage and compare only selected
+  attempts. A different play input can still yield the correct first frame.
+  A missing first reading leaves `unknown` even if a later frame matches.
+  Confirmed disablement gives `unavailable`.
 
-Run `python3 -B -m unittest discover -s Experiments/OutcomeHistory -v`.
-CI uses synthetic input and a temporary Git repository. The local exporter
-also replayed R3, R4 and three [0.1.1 archives](../../.specgraph-workspace/docs/reviews/generic-outcome.md#reproducibility)
-at their respective commits. Each checked 74 measured source files and
-retained all 20 attempts across four activations, including deliberate faults.
-No new player launches count towards those totals.
+## Trust and checks
+
+The exporter rejects dirty runs, checks measured files against Git and
+replays locally without executing archived programs. `provenance` pins the
+repository, commit, sources, node, passport, policy, plan, comparison and
+replay. Run, activation, attempt and operation IDs are SHA-256 hashes of
+lowercase UUIDs. For independent comparisons, keep separate exports and
+pins. Never reuse attempt IDs, operations or journals across runs, even
+for controls. Matching digests cannot authenticate the observer, prove
+the binary's origin or repeat the live launch check. The reader accepts
+passport revisions 0.1.0 and 0.1.1 with their respective source pins.
+
+Results stay `scope=local`, `trust=provider_reported` and
+`admission=not_evaluated`. Run the [synthetic checks](test_export.py)
+with `python3 -B -m unittest discover -s Experiments/OutcomeHistory -v`.

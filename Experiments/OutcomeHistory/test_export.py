@@ -32,7 +32,7 @@ def fixture():
         artifact = digest(build.encode())
         report["builds"][build] = dict(artifact=artifact, testBundle="d"*64, flags=pilot.FLAGS[build])
         activation = key()
-        plan["history"].append(dict(id=activation, cases=cases))
+        plan["history"].append(dict(id=activation, name=name, cases=cases))
         attempts = []
         for case in cases:
             case.update(attempt=key(), expected=pilot.expected(case))
@@ -40,7 +40,8 @@ def fixture():
             row = dict(attempt=case["attempt"], operation=key(), outcome=status)
             evidence["attempts"].append(dict(row, activation=activation, artifact=artifact, journal=digest(encode(row))))
             value = case["expected"]["ms"] if enabled else None
-            attempts.append(dict(row, expected=case["expected"], decisionMS=value, playMS=value, effect=value, executed=enabled,
+            attempts.append(dict(row, name=case["name"], expected=case["expected"], decisionMS=value,
+                                 playMS=value, effect=value, executed=enabled,
                                  decisionCorrect=True if enabled else None, transferEqual=True if enabled else None,
                                  gap=None if enabled else "disabled", last="first_frame" if enabled else "configured"))
         report["history"].append(dict(sequence=index, id=activation, name=name, enabled=enabled,
@@ -51,7 +52,7 @@ def fixture():
 
 
 class ProjectionTests(unittest.TestCase):
-    def test_document_requires_explicit_facts_for_every_criterion_per_activation(self):
+    def document_input(self):
         ids = ["focus", "silent", "additional"]
         passport = dict(metadata=dict(feature_id="feature", passport_id="passport"),
                         spec=dict(intent=dict(acceptance_criteria=[dict(id=k) for k in ids])))
@@ -61,25 +62,51 @@ class ProjectionTests(unittest.TestCase):
         history = []
         for i, build in enumerate(builds):
             facts = {k: dict(tests=0, attempts=[]) for k in ids}
-            selected = dict(selected=True, conditions_sha256=focus["conditions_sha256"])
+            selected = dict(selected=True, scenario_id="target", conditions_sha256=focus["conditions_sha256"])
             facts["focus"] = dict(tests=1, attempts=[selected])
             history.append(dict(build=build["id"], artifact_sha256=build["artifact_sha256"],
-                                sequence=i, id=str(i), obligations=facts))
+                                sequence=i, id=str(i), selected_scenario_id="target", obligations=facts))
 
-        def assemble():
-            return document(passport=passport, pointers=pointers, node="node", builds=builds,
-                            history=history, focus=focus, provenance={})
+        return dict(passport=passport, pointers=pointers, node="node", builds=builds,
+                    history=history, focus=focus, provenance={})
 
-        facts = history[-1]["obligations"]
+    def test_document_requires_explicit_facts_for_every_criterion_per_activation(self):
+        data = self.document_input()
+        facts = data["history"][-1]["obligations"]
         empty = facts.pop("additional")
         with self.assertRaises(ValueError):
-            assemble()
+            document(**data)
         facts["additional"] = empty
-        self.assertEqual(assemble()["activations"][-1]["obligations"][-1],
+        self.assertEqual(document(**data)["activations"][-1]["obligations"][-1],
                          dict(criterion="additional", tests=0, attempts=[]))
         facts["unknown"] = empty
         with self.assertRaises(ValueError):
-            assemble()
+            document(**data)
+
+    def test_scenario_names_are_bounded_and_unique_per_activation_and_criterion(self):
+        data = self.document_input()
+        facts = data["history"][-1]["obligations"]
+        controls = facts["focus"]["attempts"]
+        controls.append(dict(selected=False, scenario_id="a_0-" * 16))
+        facts["additional"]["attempts"].append(dict(selected=False, scenario_id="target"))
+        document(**data)
+        for invalid in ("", "target", "A", "2nd", "_name", "name\n", "a" * 65, "a.b", 3, None):
+            controls[-1]["scenario_id"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                document(**data)
+
+    def test_selection_must_match_independent_scenario_pin(self):
+        data = self.document_input()
+        event = data["history"][0]
+        selected, = event["obligations"]["focus"]["attempts"]
+        control = dict(selected, selected=False, scenario_id="new-session")
+        event["obligations"]["focus"]["attempts"].append(control)
+        for pin, first, second in (("target", False, True), ("target", False, False),
+                                   ("target", True, True), ("", True, False), ("new-session", True, False)):
+            event["selected_scenario_id"] = pin
+            selected["selected"], control["selected"] = first, second
+            with self.subTest(pin=pin, first=first, second=second), self.assertRaises(ValueError):
+                document(**data)
 
     def test_player_report_requires_exact_obligations_on_reactivation(self):
         for criterion in (pilot.POSITION, pilot.SILENT, "unknown"):
@@ -95,7 +122,7 @@ class ProjectionTests(unittest.TestCase):
     def test_inventory_includes_silent_criterion_and_reactivation(self):
         data = fixture()
         doc = project(*data)
-        self.assertEqual(doc["schema"], "speclink.outcome_history.v1")
+        self.assertEqual(doc["schema"], "speclink.outcome_history.v2")
         self.assertEqual(doc["admission"], "not_evaluated")
         self.assertEqual(doc["trust"], "provider_reported")
         activations = doc["activations"]
@@ -103,13 +130,37 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual([a["enabled"] for a in activations], [True, False, True, True])
         self.assertNotEqual(activations[0]["id"], activations[-1]["id"])
         self.assertEqual([len(a["obligations"][0]["attempts"]) for a in activations], [16, 1, 2, 1])
-        for event in activations:
+        for event, (name, _, _, cases) in zip(activations, pilot.matrix(), strict=True):
             measured_row, silent = event["obligations"]
             self.assertEqual(silent, dict(criterion=pilot.SILENT, tests=0, attempts=[]))
             self.assertEqual(sum(a["selected"] for a in measured_row["attempts"]), 1)
+            self.assertEqual(event["selected_scenario_id"], FOCUS[name])
+            self.assertEqual([a["scenario_id"] for a in measured_row["attempts"]], [c["name"] for c in cases])
+            self.assertEqual([a["scenario_id"] for a in measured_row["attempts"] if a["selected"]], [FOCUS[name]])
+        initial = {a["scenario_id"]: a for a in activations[0]["obligations"][0]["attempts"]}
+        self.assertEqual(initial["reference"]["conditions_sha256"], initial["new-session"]["conditions_sha256"])
+        self.assertFalse(initial["new-session"]["selected"])
         raw = encode(doc)
         for redacted in (data[0]["run"], data[3]["attempts"][0]["operation"], "clip-a", "testDelivery"):
             self.assertNotIn(redacted.encode(), raw)
+
+    def test_reject_scenario_substitution_even_with_identical_conditions(self):
+        for source in ("replay", "plan", "both", "journal", "activation"):
+            report, plan, passport, evidence, replay = fixture()
+            rows = report["history"][0]["obligations"][pilot.POSITION]["attempts"]
+            cases = plan["history"][0]["cases"]
+            control = next(i for i, case in enumerate(cases) if case["name"] == "new-session")
+            if source in ("replay", "both"):
+                rows[0]["name"], rows[control]["name"] = rows[control]["name"], rows[0]["name"]
+            if source in ("plan", "both"):
+                cases[0]["name"], cases[control]["name"] = cases[control]["name"], cases[0]["name"]
+            if source == "journal":
+                records = evidence["attempts"]
+                records[0], records[control] = records[control], records[0]
+            if source == "activation":
+                report["history"][0]["name"] = plan["history"][0]["name"] = "rollback"
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                project(report, plan, passport, evidence, replay)
 
     def test_reject_drift_or_ambiguity(self):
         data = fixture()

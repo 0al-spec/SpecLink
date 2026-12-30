@@ -165,9 +165,14 @@ def plan(event, checkout):
         return jobs, base
     commit = checked_code(head, base)
     if commit and not changes(commit, head):
-        # A guide added after the code run cannot have selected a client in that run.
+        # Only guides changed by the original PR and different from its pinned base
+        # could select a client. Exclude later edits and guides changed only on main.
         original_readers = set()
         changes(base, commit, readers=original_readers)
+        if original_readers:
+            branch_readers = set()
+            changes(base, commit, "--merge-base", readers=branch_readers)
+            original_readers.intersection_update(branch_readers)
         if proven(commit, event["number"], base, required(paths, True, original_readers)):
             print(f"Reusing successful checks for {commit} against {base}.")
             return set(), base

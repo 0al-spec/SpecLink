@@ -38,8 +38,9 @@ class PlanTests(unittest.TestCase):
 
     def pr(self, head, before=None, *, stack=None, draft=False, target=None, parent=None):
         target = target or self.base
+        tree = ci.git("merge-tree", "--write-tree", parent or target, head).decode().strip()
         merge = ci.git("-c", "user.name=CI", "-c", "user.email=ci@example.org", "commit-tree",
-                       head + "^{tree}", "-p", parent or target, "-p", head, "-m", "test").decode().strip()
+                       tree, "-p", parent or target, "-p", head, "-m", "test").decode().strip()
         event = dict(number=68, action="synchronize" if before else "opened", before=before,
                      pull_request=dict(base=dict(ref="main" if target == self.base else "code", sha=target),
                                        head=dict(sha=head), stack=stack, draft=draft))
@@ -157,6 +158,23 @@ class PlanTests(unittest.TestCase):
             self.api.side_effect = [dict(total_count=1, workflow_runs=[run]), dict(jobs=results)]
             expected = set() if trace in results else {"catalog", "client-trace-adapter", "client-dispatch", "client-flow"}
             self.assertEqual(ci.plan(*self.pr(docs, code))[0], expected)
+
+    def test_reuse_ignores_base_only_guides_but_requires_the_original_pr_clients(self):
+        fork = self.base
+        self.base = self.commit("Examples/Dispatch/README.md")
+        ci.git("switch", "-q", "-c", "trial", fork)
+        self.commit("Examples/MacroTrial/README.md")
+        code = self.commit("Package.swift")
+        docs = self.commit("README.md")
+        jobs = {"catalog", "client-trace-adapter", "client-macro-trial"}
+        self.assertEqual(ci.plan(*self.pr(code))[0], jobs)
+        run = dict(id=77, run_number=10, run_attempt=1, head_sha=code, event="pull_request", path=ci.WORKFLOW,
+                   display_title=f"Swift PR 68 base {self.base}", status="completed", conclusion="success")
+        for missing in (None, "client-macro-trial", "client-trace-adapter"):
+            with self.subTest(missing=missing):
+                results = [dict(name=name, status="completed", conclusion="success") for name in jobs if name != missing]
+                self.api.side_effect = [dict(total_count=1, workflow_runs=[run]), dict(jobs=results)]
+                self.assertEqual(ci.plan(*self.pr(docs, code))[0], jobs if missing else set())
 
     def test_ordinary_code_pr_cannot_defer(self):
         code = self.commit("Experiments/SymbolBindings/export.py")

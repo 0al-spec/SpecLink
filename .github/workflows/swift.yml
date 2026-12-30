@@ -19,7 +19,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      base: ${{ steps.scope.outputs.base }}
+      clients: ${{ steps.scope.outputs.clients }}
       catalog: ${{ steps.scope.outputs.catalog }}
       static-binding: ${{ steps.scope.outputs.static-binding }}
       binding-receipts: ${{ steps.scope.outputs.binding-receipts }}
@@ -67,38 +67,45 @@ jobs:
         run: sh Tools/check.sh --expect-fixture filtered --filter picksFirstAvailable
       - name: Check compile-time dependency boundaries
         run: sh Tools/check-injection.sh
-      - name: Exercise standalone clients when their trials change
-        if: github.event_name == 'pull_request'
-        env:
-          BASE: ${{ needs.plan.outputs.base }}
+
+  clients:
+    name: ${{ matrix.client }}
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.clients != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        client: ${{ fromJSON(needs.plan.outputs.clients) }}
+    runs-on: ubuntu-latest
+    container: swift:6.4.4@sha256:59c13ac6d7906b5e6ce9a8c2173c561ff8e21b9a0da3273a4953d880b3c89b1e
+    timeout-minutes: 30
+    steps:
+      - name: Install client prerequisites
         run: |
-          trial_files_changed() {
-            if [ -z "$BASE" ]; then return 0; fi
-            if git -c safe.directory="$GITHUB_WORKSPACE" diff --quiet "$BASE" "$GITHUB_SHA" -- "$@"; then
-              return 1
-            fi
-            return 0
-          }
-          if trial_files_changed Examples/Dispatch .github/workflows/swift.yml; then
-            sh Examples/Dispatch/check.sh "$(mktemp -d)/trial"
-          fi
-          if trial_files_changed Experiments/TraceAdapter Sources/SpecLinkRuntime Package.swift .github/workflows/swift.yml; then
-            for package in Experiments/TraceAdapter Experiments/TraceAdapter/TicketGate Experiments/TraceAdapter/DecisionGate; do
-              swift test --package-path "$package" -j 3 --force-resolved-versions --scratch-path "$(mktemp -d)"
-            done
-          fi
-          if trial_files_changed Developer Examples/Lane Tools/check-developer-install.py .github/workflows/swift.yml \
-              Plugins 'Sources/Catalog*' 'Sources/Spec*' Experiments/SupervisorPrompt Design/DecisionUse; then
-            python3 Tools/check-developer-install.py "$(mktemp -d)/adoption"
-          fi
-          if trial_files_changed Examples/MacroTrial Examples/Route Developer Tools/check-macro-trial.py \
-              Plugins 'Sources/Catalog*' 'Sources/Spec*' .github/workflows/swift.yml; then
-            python3 Tools/check-macro-trial.py "$(mktemp -d)/macro-trial"
-          fi
-          if trial_files_changed Examples/RouteObservation Examples/BoundDispatch Examples/Dispatch Developer Tools/check-flow.py \
-              'Sources/Catalog*' 'Sources/Spec*' .github/workflows/swift.yml; then
-            python3 Tools/check-flow.py "$(mktemp -d)/observations"
-          fi
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl git libdigest-sha-perl python3
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exercise standalone client
+        env:
+          CLIENT: ${{ matrix.client }}
+        run: |
+          work="$(mktemp -d)"
+          export GIT_CONFIG_GLOBAL="$work/gitconfig"
+          git config --file "$GIT_CONFIG_GLOBAL" --add safe.directory "$GITHUB_WORKSPACE"
+          case "$CLIENT" in
+            client-dispatch) sh Examples/Dispatch/check.sh "$work/trial" ;;
+            client-trace-adapter)
+              for package in Experiments/TraceAdapter Experiments/TraceAdapter/TicketGate Experiments/TraceAdapter/DecisionGate; do
+                swift test --package-path "$package" -j 3 --force-resolved-versions --scratch-path "$(mktemp -d)"
+              done
+              ;;
+            client-developer-install) python3 Tools/check-developer-install.py "$work/adoption" ;;
+            client-macro-trial) python3 Tools/check-macro-trial.py "$work/macro-trial" ;;
+            client-flow) python3 Tools/check-flow.py "$work/observations" ;;
+            *) echo "Unknown client" >&2; exit 1 ;;
+          esac
 
   static-binding:
     needs: plan

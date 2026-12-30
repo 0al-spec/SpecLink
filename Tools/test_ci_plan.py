@@ -1,5 +1,6 @@
 """Exercise real git histories offline. Only the Actions REST responses are simulated."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -64,11 +65,60 @@ class PlanTests(unittest.TestCase):
                 self.assertIn("catalog", ci.plan({"before": code}, self.commit(path))[0])
         self.assertEqual(ci.required({ci.WORKFLOW}, True), ci.ALL)
 
+    def test_client_paths_and_directory_boundaries(self):
+        developer = {"client-developer-install", "client-macro-trial", "client-flow"}
+        for paths, clients in (
+            (("Examples/Dispatch", "Examples/Dispatch/check.sh"), {"client-dispatch", "client-flow"}),
+            (("Experiments/TraceAdapter/TicketGate/Package.swift", "Package.swift"), {"client-trace-adapter"}),
+            (("Developer/Package.resolved", "Sources/SpecIndex/File.swift", "Sources/CatalogGenerator/tool"), developer),
+            (("Sources/SpecLinkRuntime/Probe.swift",), developer | {"client-trace-adapter"}),
+            (("Plugins/Plugin.swift",), {"client-developer-install", "client-macro-trial"}),
+            (("Examples/Lane/test", "Tools/check-developer-install.py", "Experiments/SupervisorPrompt/test",
+              "Design/DecisionUse/test.json"), {"client-developer-install"}),
+            (("Examples/MacroTrial/test", "Examples/Route/test", "Tools/check-macro-trial.py"), {"client-macro-trial"}),
+            (("Examples/RouteObservation/test", "Examples/BoundDispatch/test", "Tools/check-flow.py"), {"client-flow"}),
+            (("DeveloperKit/test", "Examples/DispatchExtra/test", "Examples/RouteEffects/test", "Package.swift.old",
+              "Experiments/TraceAdapter2/test", "Sources/Other/Spec.swift", "Sources/Other/$(echo bad)"), set()),
+        ):
+            for path in paths:
+                with self.subTest(path=path):
+                    self.assertEqual(ci.required({path}, True), {"catalog"} | clients)
+                    self.assertEqual(ci.required({path}, False), {"catalog"})
+        for path in (ci.WORKFLOW, "Tools/ci_plan.py", "Tools/test_ci_plan.py"):
+            self.assertEqual(ci.required({path}, True), ci.ALL)
+            self.assertEqual(ci.required({path}, False), {"catalog", "static-binding", "binding-receipts"})
+
+    def test_matrix_only_contains_selected_clients(self):
+        self.assertEqual(ci.outputs(set())["clients"], "[]")
+        self.assertEqual(ci.outputs({"catalog"})["clients"], "[]")
+        plan = ci.outputs(ci.required({"Examples/Dispatch/file"}, True))
+        self.assertEqual(json.loads(plan["clients"]), ["client-dispatch", "client-flow"])
+        self.assertEqual(plan["catalog"], "true")
+        self.assertEqual(plan["static-binding"], "false")
+        self.assertEqual(plan["binding-receipts"], "false")
+        self.assertEqual(len(json.loads(ci.outputs(ci.ALL)["clients"])), 5)
+
+    def test_rename_between_clients_selects_both(self):
+        old = Path("Examples/Dispatch/a\nfile")
+        self.base = self.commit(old)
+        new = Path("Examples/MacroTrial/file")
+        new.parent.mkdir(parents=True)
+        old.rename(new)
+        head = self.commit("README.md")
+        self.assertEqual(ci.plan(*self.pr(head))[0], {"catalog", "client-dispatch", "client-flow", "client-macro-trial"})
+
+    def test_client_readmes_only_trigger_trials_in_a_mixed_diff(self):
+        docs = self.commit("Examples/Dispatch/README.md")
+        self.assertEqual(ci.plan(*self.pr(docs))[0], set())
+        code = self.commit("Sources/Other.swift")
+        self.assertEqual(ci.plan(*self.pr(code))[0], {"catalog", "client-dispatch", "client-flow"})
+        self.assertEqual(ci.plan({"before": self.base}, code)[0], {"catalog"})
+
     def test_docs_only_reuse_needs_the_original_successful_code_run(self):
-        code = self.commit("Sources/CatalogModel/Model.swift")
+        code = self.commit(ci.WORKFLOW)
         docs = self.commit("README.md")
         more = self.commit("Design/StackCI.md")
-        jobs = {"catalog", "static-binding"}
+        jobs = ci.ALL
         run = dict(id=77, run_number=10, run_attempt=2, head_sha=code, event="pull_request", path=ci.WORKFLOW,
                    display_title=f"Swift PR 68 base {self.base}", status="completed", conclusion="success")
         results = [dict(name=name, status="completed", conclusion="success") for name in sorted(jobs)]
@@ -88,11 +138,25 @@ class PlanTests(unittest.TestCase):
             with self.subTest(change=change):
                 proof(dict(run, **change))
                 self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
-        for status in ("skipped", "cancelled", "failure"):
-            proof(run, [results[0], dict(results[1], conclusion=status)])
-            self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
-        proof(run, results[:1])
-        self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
+        for job in results:
+            others = [row for row in results if row != job]
+            for change in (None, dict(name=job["name"] + "-other"), dict(status="in_progress"),
+                           dict(conclusion="skipped"), dict(conclusion="cancelled"), dict(conclusion="failure")):
+                with self.subTest(job=job["name"], change=change):
+                    proof(run, others if change is None else others + [dict(job, **change)])
+                    self.assertEqual(ci.plan(*self.pr(more, docs))[0], jobs)
+
+    def test_docs_in_another_client_reuse_only_the_original_trials(self):
+        code = self.commit("Package.swift")
+        docs = self.commit("Examples/Dispatch/README.md")
+        run = dict(id=77, run_number=10, run_attempt=1, head_sha=code, event="pull_request", path=ci.WORKFLOW,
+                   display_title=f"Swift PR 68 base {self.base}", status="completed", conclusion="success")
+        catalog = dict(name="catalog", status="completed", conclusion="success")
+        trace = dict(catalog, name="client-trace-adapter")
+        for results in ([catalog, trace], [catalog]):
+            self.api.side_effect = [dict(total_count=1, workflow_runs=[run]), dict(jobs=results)]
+            expected = set() if trace in results else {"catalog", "client-trace-adapter", "client-dispatch", "client-flow"}
+            self.assertEqual(ci.plan(*self.pr(docs, code))[0], expected)
 
     def test_ordinary_code_pr_cannot_defer(self):
         code = self.commit("Experiments/SymbolBindings/export.py")
@@ -106,14 +170,14 @@ class PlanTests(unittest.TestCase):
     def test_missing_evidence_and_code_edits_run_again(self):
         code = self.commit("Package.swift")
         docs = self.commit("README.md")
-        self.assertEqual(ci.plan(*self.pr(docs, code))[0], {"catalog"})
+        self.assertEqual(ci.plan(*self.pr(docs, code))[0], {"catalog", "client-trace-adapter"})
         self.api.reset_mock()
         updated = self.commit("Package.swift")
-        self.assertEqual(ci.plan(*self.pr(updated, docs))[0], {"catalog"})
+        self.assertEqual(ci.plan(*self.pr(updated, docs))[0], {"catalog", "client-trace-adapter"})
         self.api.assert_not_called()
         self.api.side_effect = subprocess.TimeoutExpired("gh", 12)
         self.assertEqual(ci.select(*self.pr(docs, code))[0], ci.ALL)
-        self.assertEqual(ci.select({"before": "0" * 40}, docs)[0], ci.ALL)
+        self.assertEqual(ci.select({"before": "0" * 40}, docs)[0], {"catalog", "static-binding", "binding-receipts"})
 
     def test_draft_before_native_stack_linking(self):
         lower = self.commit("Package.swift")
@@ -126,6 +190,15 @@ class PlanTests(unittest.TestCase):
         self.api.assert_not_called()
 
     def test_ready_tip_covers_lower_code_even_with_a_docs_only_top(self):
+        lower = self.commit("Examples/RouteObservation/main.swift")
+        head = self.commit("Design/StackCI.md")
+        stack = dict(number=2, position=1, size=2, base=dict(ref="main", sha=self.base))
+        self.assertEqual(ci.plan(*self.pr(lower, stack=stack))[0], set())
+        tip = self.pr(head, lower, target=lower, stack=dict(stack, position=2))
+        self.assertEqual(ci.plan(*tip), ({"catalog", "client-flow"}, self.base))
+        self.api.assert_not_called()
+
+    def test_stack_workflow_change_and_incomplete_metadata(self):
         lower = self.commit(ci.WORKFLOW)
         head = self.commit("Experiments/ObservedFlow/README.md")
         stack = dict(number=2, position=1, size=2, base=dict(ref="main", sha=self.base))

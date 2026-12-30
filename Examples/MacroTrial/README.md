@@ -21,6 +21,12 @@ Optionally append `--cache-path "$swiftpm_cache"` to reuse a SwiftPM cache. By d
 [runner](../../Tools/check-macro-trial.py) puts the cache under the destination.
 Use a new destination for each run.
 
+The tools and three clients build sequentially in one fresh SwiftPM scratch
+directory under `m1/build` so they can reuse compiled dependencies. Each client
+has a separate package root. The demo and both tests check that their compiled
+source paths and the Route library's source path belong to that client.
+The runner prints elapsed time for the tools and for each client with its checks.
+
 The runner uses the same [function](Function.swift) for `@Implements` and
 `@SpecScope`, then builds the [object](Object.swift) separately. Each copy
 has its own catalog. Its passport points to [Roads.swift](Sources/RouteExample/Roads.swift)

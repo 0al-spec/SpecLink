@@ -1,3 +1,13 @@
+import Foundation
+
+// Check the compiled paths of both the shared Route code and its caller.
+package func builtForCurrentTrial(_ caller: String) -> Bool {
+    guard let client = ProcessInfo.processInfo.environment["SPECLINK_M1_CLIENT"] else { return false }
+    return [#filePath, caller].allSatisfy {
+        URL(fileURLWithPath: $0).resolvingSymlinksInPath().path.hasPrefix(client + "/")
+    }
+}
+
 public enum Route: String, Sendable { case hills, coast, valley }
 
 public enum RouteChoice: Equatable, Sendable {

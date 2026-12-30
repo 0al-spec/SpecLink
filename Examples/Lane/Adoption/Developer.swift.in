@@ -5,7 +5,7 @@ let package = Package(
     name: "Lane", platforms: [.macOS(.v13)],
     dependencies: [
         .package(url: "https://github.com/0al-spec/SpecLink.git",
-                 revision: "2ac386163dc62859774ba32367a91325c3641fd2"),
+                 revision: "d2f1b78d021ed47392e5c1f9238ee489efe5ab6d"),
         .package(name: "Tools", path: "Toolchain/Developer")
     ],
     targets: [

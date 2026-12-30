@@ -78,18 +78,20 @@ public struct RouteSelector: Sendable {
 
 ## Установка в приложение
 
-В корневом пакете есть один продукт `SpecLinkRuntime` без внешних зависимостей. Для [примера вызова](Examples/RuntimeClient/Run.swift) достаточно добавить в `Package.swift` зависимость по ревизии и выбрать этот продукт.
+Для отдельного [RuntimeClient с моделью турникета](https://github.com/0al-spec/SpecLink/blob/d2f1b78d021ed47392e5c1f9238ee489efe5ab6d/Examples/RuntimeClient/Run.swift) на Swift 6.4 достаточно корневого продукта `SpecLinkRuntime` без внешних зависимостей. В `Package.swift` укажите ту же ревизию, что и в примере.
 
 ```swift
 // dependencies
 .package(url: "https://github.com/0al-spec/SpecLink.git",
-         revision: "2ac386163dc62859774ba32367a91325c3641fd2")
+         revision: "d2f1b78d021ed47392e5c1f9238ee489efe5ab6d")
 
 // target dependencies
 .product(name: "SpecLinkRuntime", package: "SpecLink")
 ```
 
-Используйте `import SpecLinkRuntime`. Это проверенная ревизия разработки. Для подключения макросов, тестов, генератора и `SpecEvidence` к своему клиенту используйте [Developer](Developer/README.md). Он получает FeaturePassport по закреплённой Git-ревизии. В [Host](Host/Package.swift) дополнительно собраны демонстрационный Route и тесты репозитория.
+В клиенте используйте `import SpecLinkRuntime`. В [примере с OutcomeCheck](Developer/README.md#check-the-first-effect) модель принимает команду на открытие, но при заклинивании защёлка остаётся закрытой.
+
+Для макросов, тестов, генератора и `SpecEvidence` следуйте [инструкции Developer](Developer/README.md#install). Приложение Lane и инструменты Developer используют ту же ревизию `SpecLinkRuntime`, что и отдельный клиент. В [Host](Host/Package.swift) дополнительно собраны демонстрационный Route и тесты репозитория.
 
 ## Как связать решение с его использованием
 

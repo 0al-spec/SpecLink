@@ -1,5 +1,5 @@
 """Independent expectations and detached substitutions for a retained PlayerResume run."""
-from pilot import POSITION, SILENT, matches, read, replay, require
+from pilot import DRAFT, DRAFT_REVISION, POSITION, SILENT, checker_digest, matches, read, replay, require
 
 
 # Expected time, actual play entry, first presentation, outcome. All times in ms.
@@ -123,5 +123,39 @@ def check(directory, report):
            dict(a, frame=dict(a["frame"], presentedTime=0)), "not presented")
     reject("skip count", "initial/reference.json",
            dict(a, frame=dict(a["frame"], droppedBeforePresentation=-1)), "invalid skip count")
+    if "format" in report:
+        plan = read(directory / "plan.json")
+        reject("canonical as draft", "plan.json", {k: v for k, v in plan.items() if k != "format"},
+               "draft mixed")
+        reject("draft as canonical", "plan.json", dict(plan, node=DRAFT, candidate=DRAFT_REVISION),
+               "expected canonical")
+        shipped = [info["artifact"] for info in report["builds"].values()]
+        for label in (*report["builds"], "empty"):
+            payload = b"" if label == "empty" else (directory / label / "PlayerResume").read_bytes()
+            try:
+                checker_digest(payload, shipped)
+            except ValueError as error:
+                require(str(error) == ("ResumeOutcome: empty checker" if label == "empty" else
+                                       "ResumeOutcome: checker equals shipped artifact"), "unexpected checker rejection")
+                rejected[f"{label} as ResumeOutcome"] = str(error)
+            else:
+                raise ValueError(f"accepted {label} as ResumeOutcome")
+        record = read(directory / "outcomes.json")
+        rows = record["attempts"]
+        first, second = rows[:2]
+        for name, replacements, reason in (
+            ("foreign", [dict(first, attempt=a["operation"]), *rows[1:]], "foreign or reordered"),
+            ("foreign operation", [dict(first, operation=second["operation"]), *rows[1:]], "foreign operation"),
+            ("missing", rows[:-1], "incomplete batch"),
+            ("repeated", [first, first, *rows[2:]], "foreign or reordered"),
+            ("swapped", [second, first, *rows[2:]], "foreign or reordered"),
+            ("substituted", [dict(first, outcome="violated"), *rows[1:]], "verdict mismatch"),
+            ("wrong activation", [dict(first, activation=b["activation"]), *rows[1:]], "evidence scope"),
+            ("wrong artifact", [dict(first, artifact=build["artifact"]), *rows[1:]], "evidence scope"),
+            ("wrong journal", [dict(first, journal=second["journal"]), *rows[1:]], "evidence scope"),
+        ):
+            reject("ResumeOutcome " + name, "outcomes.json", dict(record, attempts=replacements), reason)
+        for key in ("plan", "checker"):
+            reject("ResumeOutcome " + key, "outcomes.json", dict(record, **{key: "0" * 64}), "evidence scope")
     require(replay(directory) == report, "replay changed findings")
     return dict(run=report["run"], cases=len(CASES), comparator="passed", rejected=rejected, replay="identical")

@@ -9,9 +9,9 @@ from uuid import uuid4
 
 from passport import verify_passport
 from pilot import (
-    DRAFT, FLAGS, HERE, POLICY, POSITION, Path, REVISION, SILENT, TESTS,
+    FLAGS, HERE, NODE, POLICY, POSITION, Path, REVISION, SILENT, TESTS, agreement,
     check_plan, digest, evaluate, expected, inventory_files, matrix, read, request, require,
-    selector, write
+    selector, unique_object, write
 )
 
 
@@ -35,7 +35,7 @@ def source_files(here):
     yield from (here / "Tests").rglob("*.swift")
     yield here / "Package.resolved"
     yield here / "passport.json"
-    yield repo / DRAFT
+    yield repo / NODE
     yield from here.glob("*.py")
 
 
@@ -50,13 +50,13 @@ def provenance(repo):
 def prepare(root):
     repo = HERE.parents[1]
     verify_passport(repo)
-    shutil.copyfile(repo / DRAFT, root / "candidate.yaml")
+    shutil.copyfile(repo / NODE, root / "candidate.yaml")
     shutil.copyfile(HERE / "passport.json", root / "passport.json")
     history = []
     for name, build, enabled, cases in matrix():
         entries = [dict(case, expected=expected(case), attempt=str(uuid4())) for case in cases]
         history.append(dict(name=name, id=str(uuid4()), build=build, enabled=enabled, cases=entries))
-    plan = dict(run=str(uuid4()), history=history, candidate=REVISION,
+    plan = dict(format=2, node=NODE, run=str(uuid4()), history=history, candidate=REVISION,
                 passport=digest(root / "passport.json"), policy=POLICY,
                 inventory={POSITION: "/acceptance/0", SILENT: "/acceptance/3"},
                 tests=TESTS, flags=FLAGS,
@@ -86,8 +86,10 @@ def build(root, config, plan, label):
             "--disable-automatic-resolution", "-j", "3", *FLAGS[label]]
     capture(["swift", "build", *args, "--product", "PlayerResume"], env)
     products = Path(capture(["swift", "build", *args, "--show-bin-path"], env).strip())
-    require(products.resolve().is_relative_to(scratch.resolve()), "unexpected Swift build output")
+    products = products.resolve(strict=True)
+    require(products.is_relative_to(scratch.resolve()), "unexpected Swift build output")
     executable = products / "PlayerResume"
+    require(executable.is_file() and not executable.is_symlink(), "missing or external PlayerResume executable")
     binary = digest(executable)
     output = capture(["swift", "test", *args, "--disable-swift-testing", "--filter", "PlayerResumeTests"], env)
     passed = re.findall(r"Test Case '-\[PlayerResumeTests\.PlayerResumeTests (\w+)\]' passed", output)
@@ -104,7 +106,54 @@ def build(root, config, plan, label):
         artifact=binary, installed=digest(shipped), passed=passed,
         testBundle=digest(test_binary(products))
     ))
-    return binary
+    if label == "A":
+        capture(["swift", "build", *args, "--product", "ResumeOutcome"], env)
+        checker = products / "ResumeOutcome"
+        require(checker.is_file() and not checker.is_symlink() and checker.resolve().parent == products,
+                "missing or external ResumeOutcome executable")
+        shutil.copyfile(checker, root / "ResumeOutcome")
+        require(digest(root / "ResumeOutcome") == digest(checker), "ResumeOutcome copy changed bytes")
+    return binary, products
+
+
+def invoke(checker, payload):
+    data = capture([checker], os.environ, json.dumps(payload, allow_nan=False).encode())
+    try:
+        return json.loads(data, object_pairs_hook=unique_object)
+    except ValueError as error:
+        raise ValueError(f"ResumeOutcome: invalid batch response: {error}") from error
+
+
+def check_boundaries(checker, reference):
+    """Exercise the numeric comparator independently of any live presentation."""
+    journal = dict(reference["journal"])
+    for key in ("firstError", "laterError", "later"):
+        journal.pop(key, None)
+    # Only a synthetic Swift frame projection. Never put it in the retained batch.
+    position = 42000
+    journal["frame"] = dict(slot="first", operation=journal["operation"],
+                            media=reference["media"], positionMS=position)
+    for offset, outcome in ((-501, "violated"), (-500, "met"), (500, "met"), (501, "violated")):
+        probe = dict(reference, journal=journal, expectedMS=position + offset)
+        target = dict(attempt=reference["attempt"], operation=journal["operation"], outcome=outcome)
+        require(invoke(checker, [probe]) == [target], f"ResumeOutcome: boundary control {offset:+d} ms")
+
+
+def verify_batch(root, checker, plan, attempts):
+    """Run one locally built checker. Its stdin contains no Python findings."""
+    payload = [dict(run=plan["run"], activation=activation["id"], build=activation["build"],
+                    enabled=activation["enabled"], attempt=case["attempt"], media=case["media"],
+                    expectedMS=case["expected"]["ms"], journal=journal)
+               for activation, case, _, journal in attempts]
+    require(checker.is_file() and not checker.is_symlink() and os.access(checker, os.X_OK),
+            "ResumeOutcome product unavailable")
+    require(read(root / "plan.json") == plan, "ResumeOutcome: plan changed before comparison")
+    binary = digest(root / "ResumeOutcome")
+    require(digest(checker) == binary, "ResumeOutcome changed before comparison")
+    result = agreement(root, attempts, invoke(checker, payload))
+    check_boundaries(checker, payload[0])  # The pinned matrix starts with reference.
+    require(digest(checker) == binary, "ResumeOutcome changed while running")
+    write(root / "outcomes.json", result)
 
 
 def collect(config):
@@ -112,7 +161,10 @@ def collect(config):
     os.umask(0o077)
     root.mkdir(parents=True)
     plan, _, seen = prepare(root)
-    artifacts = {label: build(root, config, plan, label) for label in FLAGS}
+    first, host = build(root, config, plan, "A")
+    second, _ = build(root, config, plan, "B")
+    artifacts = {"A": first, "B": second}
+    attempts = []
     require(artifacts["A"] != artifacts["B"], "same artifacts")
     for index, activation in enumerate(plan["history"]):
         label = activation["build"]
@@ -130,13 +182,16 @@ def collect(config):
                           "channel activation changed")
             payload = request(plan, selected, case)
             # One child per attempt. Keep its session ID and verify uniqueness across activations.
-            journal = json.loads(capture([program], os.environ, json.dumps(payload).encode()))
+            journal = json.loads(capture([program], os.environ, json.dumps(payload).encode()),
+                                 object_pairs_hook=unique_object)
             require("freshProcess" not in journal, "parent owns the launch witness")
             journal["freshProcess"] = True
-            evaluate(plan, activation, case, journal, seen)
+            row = evaluate(plan, activation, case, journal, seen)
+            attempts.append((activation, case, row, journal))
             require(digest(program) == artifacts[label] and
                           selected == read(root / "active.json"), "channel changed while running")
             write(directory / (case["name"] + ".json"), journal)
+    verify_batch(root, host / "ResumeOutcome", plan, attempts)
     for key, value in provenance(HERE.parents[1]).items():
         require(plan[key] == value, f"{key} changed while collecting")
     write(root / "seal.json", inventory_files(root))

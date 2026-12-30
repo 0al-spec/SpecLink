@@ -91,7 +91,7 @@
               "module": "GateKit",
               "path": "Sources/GateKit/TicketGate.swift",
               "repository": "TicketGate",
-              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "revision": "4c5955008d6ae97535d1270fbc7df13284b167dc",
               "symbol": "decideAccess"
             }
           ],
@@ -105,7 +105,7 @@
               "module": "GateKit",
               "path": "Sources/GateKit/TicketGate.swift",
               "repository": "TicketGate",
-              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "revision": "4c5955008d6ae97535d1270fbc7df13284b167dc",
               "symbol": "driveGate"
             }
           ],
@@ -125,7 +125,7 @@
               "module": "GateKit",
               "path": "Sources/GateKit/TicketGate.swift",
               "repository": "TicketGate",
-              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "revision": "4c5955008d6ae97535d1270fbc7df13284b167dc",
               "symbol": "resultingState"
             }
           ],
@@ -145,7 +145,7 @@
               "module": "GateKit",
               "path": "Sources/GateKit/TicketGate.swift",
               "repository": "TicketGate",
-              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "revision": "4c5955008d6ae97535d1270fbc7df13284b167dc",
               "symbol": "PrepareGate.callAsFunction"
             }
           ],

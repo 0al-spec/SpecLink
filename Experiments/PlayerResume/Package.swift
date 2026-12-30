@@ -15,6 +15,9 @@ let package = Package(
             .product(name: "SpecLinkTrace", package: "TraceAdapter"),
             .product(name: "SpecificationTrace", package: "SpecificationTrace")
         ]),
+        .executableTarget(name: "ResumeOutcome", dependencies: [
+            .product(name: "SpecLinkRuntime", package: "SpecLink")
+        ]),
         .testTarget(name: "PlayerResumeTests", dependencies: ["PlayerResume"])
     ]
 )

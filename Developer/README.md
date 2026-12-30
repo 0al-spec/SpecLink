@@ -17,20 +17,21 @@ directories and its own manifest and lock. It does not need a Git checkout,
 a sibling repository, `Tools/prepare.sh` or a SpecGraph service.
 
 The following declarations are from the [Lane client](../Examples/Lane/Adoption/Developer.swift.in).
-The direct runtime pin must agree with the [tool package](Package.swift).
-The app and the tool package both select the same remote Git identity.
+The app and the [tool package](Package.swift) use the same Git URL and
+revision for the runtime. Check the pin in the Developer manifest from
+your archive before adding the dependency to your app.
 
 ```swift
 dependencies: [
     .package(url: "https://github.com/0al-spec/SpecLink.git",
-             revision: "2ac386163dc62859774ba32367a91325c3641fd2"),
+             revision: "d2f1b78d021ed47392e5c1f9238ee489efe5ab6d"),
     .package(name: "Tools", path: "Toolchain/Developer")
 ]
 ```
 
 | Consumer | SwiftPM product | Purpose |
 | --- | --- | --- |
-| Application | `SpecLinkRuntime` from `SpecLink` | Record the linked decision, input and return |
+| Application | `SpecLinkRuntime` from `SpecLink` | Record the linked decision, input and return, or check an observed effect |
 | Target opting into macros | `SpecLink` and plugin `GenerateSpecCatalog` from `Tools` | Compile typed references from a reviewed Catalog.json |
 | Swift Testing target | `SpecTesting` from `Tools` | Attach an obligation to a test |
 | Review executable | `SpecEvidence` from `Tools` | Compare a retained operation locally |
@@ -50,6 +51,38 @@ These commands expect a local FeaturePassport, a use plan, a Swift mapping
 and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
 describes generating the initial catalog. Keep compiler outputs and
 recordings separate from the source bundle.
+
+## Check the first effect
+
+The [runtime client](https://github.com/0al-spec/SpecLink/blob/d2f1b78d021ed47392e5c1f9238ee489efe5ab6d/Examples/RuntimeClient/Run.swift)
+models a turnstile that can accept an unlock command while its latch stays
+locked. It uses [`OutcomeCheck`](https://github.com/0al-spec/SpecLink/blob/d2f1b78d021ed47392e5c1f9238ee489efe5ab6d/Sources/SpecLinkRuntime/OutcomeCheck.swift)
+from the same `SpecLinkRuntime` revision as [Lane](#install).
+Fix the expected state before the call and read the latch independently.
+Never infer its state from the command's return value.
+
+```swift
+var normal = Turnstile(operation: 1)
+let opened = OutcomeCheck(scope: normal.operation, target: Turnstile.Latch.open)
+normal.requestPassage()
+let success = try opened.check([normal.observe(.first)]) // .met
+```
+
+The trusted observer assigns each reading its operation scope and slot.
+For a jammed latch, `try blocked.check([first, later])` returns
+`.violated(.locked)` even if the later reading shows an open latch.
+With only `[later]`, the result is `.unknown`. A foreign reading anywhere
+throws `OutcomeError.scopeMismatch`. Use `check([], availability: .disabled)`
+only with independent confirmation that the feature was off. This returns
+`.unavailable`.
+
+For a domain comparison, supply a rule to `OutcomeCheck(scope:target:rule:)`.
+[PlayerResume](../Experiments/PlayerResume/Sources/ResumeOutcome/main.swift)
+requires the first frame to show the requested video within 500 ms of the
+expected media time, inclusive. The caller supplies the frame observation
+and fixes the expected position independently. The
+[comparison with Python](../.specgraph-workspace/docs/reviews/player-resume-outcome.md)
+shows where both readers agree and which inputs they share.
 
 ## Generate a flow around @SpecObject
 

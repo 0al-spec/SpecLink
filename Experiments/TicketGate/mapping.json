@@ -28,10 +28,10 @@
       "field": "gate_state"
     },
     "outputLink": "consumer_event_id",
-    "planDigest": "sha256:75f5b47177d153223173de7f0c3311aff593f9ca91f6734443408aed1bc726e0",
+    "planDigest": "sha256:0c94df62165ee214ea932b9edcf1192db5b50c34a79abfa2f71a2040cc5b408d",
     "profile": "ticket_gate_v1",
     "requires": [],
-    "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+    "revision": "4c5955008d6ae97535d1270fbc7df13284b167dc",
     "testModule": "GateChecks"
   },
   "criterion": "ticket-expiry",

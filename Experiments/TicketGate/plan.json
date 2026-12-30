@@ -14,7 +14,7 @@
     "element_id": "state",
     "probe_id": "demo.gate.state"
   },
-  "passport_digest": "sha256:447b933327b5de251c05321f30aabee8003e34d61523e86fed990e3bceed5d45",
+  "passport_digest": "sha256:3a8520ab2e6152a75a030f8d18807b2588e4cbe2866b2f8a428acd338c579da6",
   "profile": "ticket_gate_v1",
   "schema_version": 1,
   "scope": "observed_use"

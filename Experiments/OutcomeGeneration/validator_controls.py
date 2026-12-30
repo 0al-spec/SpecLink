@@ -27,6 +27,14 @@ def check(generator: Path, work: Path) -> int:
             raise ValueError(f"{label}: generator failed on the baseline: {result.stderr[-500:]}")
 
     generate("baseline", baseline)
+    rendered = (work / "baseline.swift").read_text()
+    if rendered.count("public let Admit = AdmitAction(") != 1 or rendered.count("extension AdmitAction {") != 1:
+        raise ValueError("baseline: expected one public Admit callable")
+    for row in original:
+        invocation = f'{row["owner"]}(PerformDependencies(device: device))(request)'
+        if rendered.count(invocation) != 1:
+            raise ValueError(f'{row["profile"]}: generated command missing or repeated')
+
     for label, index, changes in (
         ("old-digest", 0, {"passportDigest": "sha256:" + "0" * 64}),
         ("decision", 0, {"probe": "demo.gate.choose"}),
@@ -46,14 +54,48 @@ def check(generator: Path, work: Path) -> int:
         ("title-prefix", 0, {"owner": "badName"}),
         ("trailing-newline", 0, {"owner": "Gate\n"}),
         ("external-path", 1, {"path": "../passport.json"}),
+        ("old-admit-owner", 0, {"owner": "Admit"}),
+        ("unreviewed-command", 0, {"owner": "AlternateCommand"}),
+        ("unreviewed-provider", 0, {"device": "CompatibleTicketDevice"}),
+        ("resume-owner-substitution", 1, {"owner": "UnreviewedPlayer"}),
+        ("resume-device-substitution", 1, {"device": "OtherDisplay"}),
+        ("entry-alias", 0, {"owner": "AdmitAction"}),
+        ("device-entry-alias", 0, {"device": "AdmitReport"}),
+        ("missing-opt-in", 0, None),
+        ("disabled-export", 0, {"exportAdmit": False}),
+        ("numeric-export", 0, {"exportAdmit": 1}),
+        ("string-export", 0, {"exportAdmit": "true"}),
+        ("arbitrary-entry-name", 0, {"export": "Permit"}),
+        ("second-export", 1, {"exportAdmit": True}),
+        ("null-export", 1, {"exportAdmit": None}),
+        ("false-export", 1, {"exportAdmit": False}),
+        ("foreign-profile", 0, {"profile": "public"}),
     ):
         rows = [dict(row) for row in original]
-        rows[index].update(changes)
+        if changes is None:
+            del rows[index]["exportAdmit"]
+        else:
+            rows[index].update(changes)
         generate(label, [json.dumps(rows).encode(), *baseline[1:]], reject=True)
         rejected += 1
 
     repeated = baseline[0].replace(b'"profile":', b'"pr\\u006ffile":"gate", "profile":', 1)
     generate("duplicate-key", [repeated, *baseline[1:]], reject=True)
+    rejected += 1
+
+    # Matching hashes alone cannot authorize the other profile's boundary.
+    swapped = [
+        dict(original[1], profile="gate", owner=original[0]["owner"], device=original[0]["device"], exportAdmit=True),
+        dict(original[0], profile="resume", owner=original[1]["owner"], device=original[1]["device"]),
+    ]
+    del swapped[1]["exportAdmit"]
+    generate("crossed-inputs", [json.dumps(swapped).encode(), baseline[2], baseline[1]], reject=True)
+    rejected += 1
+
+    # Preserve the valid passport and adapter pairs, then exchange just their profiles.
+    swapped = [dict(original[1], profile="gate", exportAdmit=True), dict(original[0], profile="resume")]
+    del swapped[1]["exportAdmit"]
+    generate("swapped-profiles", [json.dumps(swapped).encode(), baseline[2], baseline[1]], reject=True)
     rejected += 1
 
     def reject_passport(label, document, rows):

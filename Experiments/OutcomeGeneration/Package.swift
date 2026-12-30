@@ -4,7 +4,10 @@ import PackageDescription
 let package = Package(
     name: "OutcomeGeneration",
     platforms: [.macOS(.v15)],
-    products: [.executable(name: "OutcomeDemo", targets: ["Demo"])],
+    products: [
+        .library(name: "Admission", targets: ["Admission"]),
+        .executable(name: "OutcomeDemo", targets: ["Driver"])
+    ],
     dependencies: [
         .package(name: "Tools", path: "../../Developer"),
         .package(url: "https://github.com/0al-spec/FeaturePassport.git",
@@ -16,8 +19,9 @@ let package = Package(
         ]),
         .plugin(name: "GenerateOutcomes", capability: .buildTool(), dependencies: ["OutcomeGenerator"],
                 path: "Plugins/OutcomeGeneration"),
-        .executableTarget(name: "Demo", dependencies: [
+        .target(name: "Admission", dependencies: [
             .product(name: "SpecLink", package: "Tools")
-        ], plugins: ["GenerateOutcomes"])
+        ], path: "Sources/Demo", plugins: ["GenerateOutcomes"]),
+        .executableTarget(name: "Driver", dependencies: ["Admission"])
     ]
 )

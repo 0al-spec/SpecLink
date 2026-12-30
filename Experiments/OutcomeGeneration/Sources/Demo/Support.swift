@@ -29,17 +29,24 @@ func evaluateOutcome<Device: OutcomeDevice>(
     let entries = try entry.count(at: site)
     let readings = try device.observe(request)
     let verdict = try expectation.check(readings, availability: available)
-    return OutcomeResult(verdict: verdict, returned: returned, criterion: criterion,
+    return OutcomeResult(verdict: verdict, returned: returned, operation: entry.operation, criterion: criterion,
                          digest: digest, obligation: obligation, entries: entries)
 }
 
 struct OutcomeResult<Reason> {
     let verdict: OutcomeVerdict<Reason>
     let returned: Bool
+    let operation: UInt64
     let criterion: String
     let digest: String
     let obligation: TestObligation
     let entries: Int
+}
+
+/// The in-package comparison driver only needs the projected identities.
+package var demoCatalog: (sites: [String: String], gateDigest: String, videoDigest: String) {
+    (["gate": GateBinding.perform.catalogDigest, "resume": ResumePosition.perform.catalogDigest],
+     GateBinding.passportDigest, ResumePosition.passportDigest)
 }
 
 enum AttemptError: Error {

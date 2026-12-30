@@ -1,0 +1,144 @@
+"""Build an ordinary external Admission client once, then probe its module with swiftc."""
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "PlayerResume"))
+from pilot import digest, read, require
+
+HERE = Path(__file__).resolve().parent
+CLIENT = HERE / "Consumer"
+REPO = HERE.parents[1]
+PASSED = "CALL REPEAT PROVIDER JAM RELOCK EARLY LOSS OFF INVALID TRANSFER REPLY"
+
+
+def hidden(name):
+    return rf"cannot find '{name}' in scope|'{name}' is inaccessible due to '(?:private|internal|package)' protection level"
+
+
+DENIED = {
+    "RawCommand": hidden("AdmitCommand"),
+    "Device": hidden("TicketDevice"),
+    "Generated": hidden("GateBinding"),
+    "Dependencies": hidden("GateBinding"),
+    "Entry": hidden("OutcomeEntry"),
+    "Evaluator": hidden("evaluateOutcome"),
+    "ProviderState": hidden("configuration"),
+    "SuppliedScope": "extra argument 'scope' in call",
+    "Report": "'AdmitReport' (?:initializer is inaccessible|cannot be constructed because it has no accessible initializers)",
+    "Boolean": "cannot convert value of type 'AdmitReport' to specified type 'Bool'",
+}
+
+# Protect the callable surface even when a new name isn't in the diagnostic fixtures.
+PUBLIC_ENTRIES = [
+    "swift.init AdmitAction.init(_:)",
+    "swift.init TicketRequest.init(presentedAt:)",
+    "swift.method AdmitAction.callAsFunction(_:)",
+    "swift.var Admit",
+]
+
+
+def audit_graph(directory):
+    path = directory / "Admission.symbols.json"
+    require(list(directory.glob("*.json")) == [path] and not path.is_symlink(),
+            "expected a single Admission graph without external extensions")
+    graph = read(path)
+    require(graph["module"]["name"] == "Admission" and isinstance(graph["symbols"], list),
+            "invalid Admission symbol graph")
+    entries = []
+    for symbol in graph["symbols"]:
+        kind, parts = symbol["kind"]["identifier"], symbol["pathComponents"]
+        require(symbol["accessLevel"] == "public" and parts, "unexpected Admission symbol")
+        if kind in ("swift.struct", "swift.enum", "swift.enum.case", "swift.typealias"):
+            continue
+        if kind == "swift.property" and parts[0] in ("TicketRequest", "TicketReading", "AdmitReport"):
+            continue
+        entries.append(f"{kind} {'.'.join(parts)}")
+    # Keep duplicate paths: two callAsFunction(_:) overloads must fail even with identical labels.
+    entries.sort()
+    require(entries == PUBLIC_ENTRIES, f"unexpected Admission public entry points: {entries}")
+    return entries
+
+
+def public_api(products, scratch):
+    directory = scratch / "public-api"
+    directory.mkdir()
+    sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], cwd=scratch, text=True, timeout=30).strip()
+    require(sdk, "missing macOS SDK")
+    subprocess.run(["xcrun", "swift-symbolgraph-extract", "-module-name", "Admission",
+                    "-target", platform.machine() + "-apple-macosx15.0", "-sdk", sdk,
+                    "-I", products, "-I", products / "Modules", "-module-cache-path", scratch / "modules",
+                    "-output-dir", directory, "-minimum-access-level", "public", "-skip-synthesized-members"],
+                   cwd=scratch, env=dict(os.environ, TMPDIR=str(scratch)), check=True, timeout=90, stdout=sys.stderr)
+    return audit_graph(directory)
+
+
+def stage(root):
+    # Keep the same relative package layout. SwiftPM only gets a disposable root and a frozen lock.
+    host = root / "Experiments" / HERE.name
+    for file in ("Package.swift", "bindings.json", "Consumer/Package.swift", "Consumer/Package.resolved",
+                 "../PlayerResume/passport.json", "../TicketGate/passport.json"):
+        (host / file).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(HERE / file, host / file)
+    for tree in ("Sources", "Plugins", "Consumer/Sources", "Consumer/Negative"):
+        shutil.copytree(HERE / tree, host / tree)
+    (root / "Developer").symlink_to(REPO / "Developer", target_is_directory=True)
+    return host / "Consumer"
+
+
+def access_checks(package, products, scratch):
+    # SwiftPM's native and SwiftBuild backends expose their .swiftmodule files in either search path.
+    compiler = ["swiftc", "-typecheck", "-parse-as-library", "-swift-version", "6",
+                "-I", products, "-I", products / "Modules", "-module-cache-path", scratch / "modules"]
+    if sys.platform == "darwin":
+        compiler += ["-target", platform.machine() + "-apple-macosx15.0"]
+    # Type-check the working client with the very same flags before accepting a single rejection.
+    positive = package / "Sources/Consumer/Client.swift"
+    subprocess.run([*compiler, positive], cwd=scratch, check=True, timeout=90)
+    negatives = package / "Negative"
+    require({path.stem for path in negatives.glob("*.swift")} == DENIED.keys(), "negative fixture inventory")
+    diagnostics = {}
+    for name, expected in DENIED.items():
+        path = negatives / (name + ".swift")
+        result = subprocess.run([*compiler, path], cwd=scratch, capture_output=True, text=True, timeout=60)
+        errors = [line for line in result.stderr.splitlines() if ": error: " in line]
+        require(result.returncode == 1 and len(errors) == 1
+                and re.search(rf"{name}\.swift:5:\d+: error: (?:{expected})", errors[0]),
+                f"{name}: wrong public boundary or diagnostic: {result.stderr[-1500:]}")
+        diagnostics[name] = errors[0].split(": error: ", 1)[1]
+    return diagnostics
+
+
+def check(work, scratch, cache):
+    work, scratch, cache = (item.resolve() for item in (work, scratch, cache))
+    paths = [REPO, work, scratch, cache]
+    for index, path in enumerate(paths):
+        for other in paths[:index]:
+            require(not path.is_relative_to(other) and not other.is_relative_to(path), "overlapping consumer paths")
+    work.mkdir(mode=0o700)
+    scratch.mkdir(mode=0o700)
+    package = stage(scratch / "stage")
+    lock = CLIENT / "Package.resolved"
+    require(read(lock)["pins"] == read(HERE / "Package.resolved")["pins"], "consumer dependency drift")
+    command = ["swift", "build", "--package-path", package, "--scratch-path", scratch / "build",
+               "--cache-path", cache, "--disable-experimental-prebuilts",
+               "--force-resolved-versions", "-j", "4"]
+    subprocess.run(command, cwd=scratch, check=True, stdout=sys.stderr, timeout=1800)
+    path = subprocess.check_output([*command, "--show-bin-path"], cwd=scratch, text=True, timeout=60).strip()
+    products = Path(path).resolve(strict=True)
+    program = products / "Consumer"
+    require(path and products.is_relative_to(scratch / "build") and program.is_file()
+            and not program.is_symlink() and os.access(program, os.X_OK), "missing or external consumer")
+    require((package / "Package.resolved").read_bytes() == lock.read_bytes(), "consumer lock changed")
+    output = subprocess.check_output([program], cwd=work, text=True, timeout=30)
+    criterion = "ticket-expiry"
+    passport = "sha256:" + digest(HERE.parent / "TicketGate/passport.json")
+    require(output == f"{criterion} {passport}\n{PASSED}\n", "wrong public criterion, digest or matrix")
+    rejected = access_checks(package, products, scratch)
+    entries = public_api(products, scratch)
+    return dict(product="Admission", criterion=criterion, passport=passport, lock=digest(lock), executable=digest(program),
+                passed=PASSED.split(), rejected=rejected, publicAPI=entries)

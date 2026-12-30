@@ -1,0 +1,115 @@
+id: SPECLINK-SPEC-0053
+title: Check the first latch response on an ordinary Admit call
+kind: spec
+created_at: '2026-12-30T15:50:04Z'
+updated_at: '2026-12-30T15:52:02Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0050
+- SPECLINK-SPEC-0052
+refines: []
+inputs:
+- docs/proposals/0013-automatic-admit.md
+acceptance:
+- Let a separate Swift client use let report = try Admit(request) to receive a typed verdict and a separate
+  command status. Distinguish no command from a sent command with a Boolean reply. Require no explicit
+  check, target preparation, observation or probe recording at the call site. Keep the raw @SpecObject
+  operation and unchecked command path inaccessible through ordinary public imports.
+- Bind dependencies explicitly once at the application boundary and expose Admit as a local callable without
+  requiring a mutable singleton. Use the selected provider on each call and isolate attempts even for
+  identical requests. Observe one entry per call and one command per enabled attempt in the normal case.
+- Before deciding, derive the target from ticket time and expiry independently of command and reply. Expect
+  open strictly before expiry and closed otherwise. Capture the first latch reaction before the command
+  returns and resolve the public verdict from that reaction even if the latch changes again.
+- Preserve a missing first reaction as unknown and confirmed disablement as unavailable. Reject foreign,
+  duplicated or misordered first readings and observations during disablement with distinct errors.
+- Keep decision transfer and command reply separately testable when the observed effect meets its target.
+  Limit findings to the local model with provider_reported authority and admission not_evaluated.
+specification:
+  objective: Let a Swift caller learn whether the gate responded as intended without remembering a separate
+    verification step.
+  scope:
+    in:
+    - One synchronous Swift gate model, its trusted latch observer and an ordinary importing client.
+    - The checked public surface, injected dependencies and controls for command and observation faults.
+    out:
+    - Privileged imports, hostile clients, physical hardware and full ticket-expiry verification.
+    - Changes to existing passports, playback rules, graph status or release policy.
+  bdd_scenarios:
+  - id: SPECLINK-ADMIT-0053-CALL
+    scenario: Obtain a verdict through the ordinary call
+    steps:
+    - Given a separate client with the gate configured and a valid ticket
+    - When the client evaluates let report = try Admit(request) and the latch opens first
+    - Then the report exposes a typed met verdict and the positive reply separately
+  - id: SPECLINK-ADMIT-0053-ACCESS
+    scenario: Prevent accidental unchecked calls
+    steps:
+    - Given the same client can build and run the checked call
+    - When separate compile controls try to reach the raw owner or issue its command directly
+    - Then each fails because the unchecked path is inaccessible through the public interface
+  - id: SPECLINK-ADMIT-0053-REPEAT
+    scenario: Start a fresh attempt for the same request
+    steps:
+    - Given one configured gate and a valid request
+    - When the client calls Admit twice with that same request
+    - Then each call has its own entry, command and readings with no reuse of the first attempt
+  - id: SPECLINK-ADMIT-0053-PROVIDER
+    scenario: Exercise the configured dependency
+    steps:
+    - Given a normal gate and a jammed gate configured separately
+    - When the same client operation presents a valid ticket to each
+    - Then the normal gate meets the target and the jammed gate violates it
+  - id: SPECLINK-ADMIT-0053-JAM
+    scenario: Acknowledgement hides a blocked gate
+    steps:
+    - Given a valid ticket and a positive command reply
+    - When the latch first stays closed and later opens
+    - Then the verdict identifies a blocked gate
+  - id: SPECLINK-ADMIT-0053-RELOCK
+    scenario: Notice a transient opening
+    steps:
+    - Given a ticket presented after expiry
+    - When the latch opens and closes again before the command returns
+    - Then the verdict identifies an opening after expiry
+  - id: SPECLINK-ADMIT-0053-EARLY
+    scenario: Detect a wrong decision transferred faithfully
+    steps:
+    - Given a ticket presented at 99 with expiry at 100 and an independent target of open
+    - When the gate incorrectly selects deny, the controller receives deny and replies true, and the latch
+      stays closed
+    - Then the verdict is .violated(.blocked) despite faithful transfer and a positive reply
+  - id: SPECLINK-ADMIT-0053-LOSS
+    scenario: Preserve a missing first reaction
+    steps:
+    - Given a valid ticket and an acknowledged command
+    - When only a later opening is observed
+    - Then the outcome remains unknown
+  - id: SPECLINK-ADMIT-0053-OFF
+    scenario: Distinguish confirmed disablement
+    steps:
+    - Given an independently disabled gate
+    - When the client calls Admit
+    - Then the outcome is unavailable and the report marks the command as not sent
+    - And there is no command reply or latch reading
+  - id: SPECLINK-ADMIT-0053-INVALID
+    scenario: Reject malformed observation sequences
+    steps:
+    - Given separate attempts with a foreign first or later reading, two first readings, a first reading
+      after a later one or a reading while disabled
+    - When the public call evaluates each sequence
+    - Then surface the corresponding scope, duplication, ordering or disablement error instead of a verdict
+  - id: SPECLINK-ADMIT-0053-TRANSFER
+    scenario: Preserve a broken denial transfer
+    steps:
+    - Given a ticket presented exactly at expiry and a decision to deny
+    - When the controller receives admit but the interlock keeps the latch closed
+    - Then the effect is met and the transfer mismatch remains detectable
+  - id: SPECLINK-ADMIT-0053-REPLY
+    scenario: Vary the reply alone
+    steps:
+    - Given a valid ticket, faithful transfer and an opening on the first reaction
+    - When the controller receives the command and replies false
+    - Then the report marks the command as sent and preserves the actual false reply and the met verdict

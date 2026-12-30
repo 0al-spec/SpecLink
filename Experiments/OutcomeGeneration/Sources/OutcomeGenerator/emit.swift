@@ -30,7 +30,8 @@ enum OutcomeGenerator {
     }
 
     private static func emit(_ row: OutcomeBinding, digest: String) -> String {
-        """
+        let scope = row.exportAdmit ? "device.scope" : "request.scope"
+        let binding = """
         enum \(row.namespace) {
             static let perform = SpecSite(code: \(row.code), catalogDigest: "\(digest)")
             static let outcome = TestObligation(code: \(row.code), catalogDigest: perform.catalogDigest)
@@ -50,10 +51,26 @@ enum OutcomeGenerator {
             @MainActor
             static func check(_ request: \(row.device).Request,
                               using device: \(row.device)) throws -> OutcomeResult<\(row.device).Reason> {
-                try evaluateOutcome(request, using: device, scope: request.scope, site: perform,
+                try evaluateOutcome(request, using: device, scope: \(scope), site: perform,
                                     criterion: criterion, digest: passportDigest, obligation: outcome) {
                     try \(row.owner)(PerformDependencies(device: device))(request)
                 }
+            }
+        }
+        """
+        guard row.exportAdmit else { return binding }
+        return binding + """
+
+
+        /// Immutable composition only. Each call creates its own attempt and sensor journal.
+        public let Admit = AdmitAction(.normal)
+
+        extension AdmitAction {
+            @MainActor
+            public func callAsFunction(_ request: TicketRequest) throws -> AdmitReport {
+                let device = \(row.device)(configuration)
+                let result = try \(row.namespace).check(request, using: device)
+                return AdmitReport(result: result, device: device)
             }
         }
         """

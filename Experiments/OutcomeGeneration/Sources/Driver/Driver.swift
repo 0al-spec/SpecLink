@@ -1,3 +1,4 @@
+import Admission
 import Foundation
 
 @main
@@ -9,9 +10,7 @@ enum Driver {
         do {
             switch Array(CommandLine.arguments.dropFirst()) {
             case ["catalog"]:
-                let catalog = ["gate": GateBinding.perform.catalogDigest,
-                               "resume": ResumePosition.perform.catalogDigest]
-                FileHandle.standardOutput.write(try JSONEncoder().encode(catalog))
+                FileHandle.standardOutput.write(try JSONEncoder().encode(demoCatalog.sites))
             case ["local"]:
                 struct Matrix: Encodable {
                     let gate, video, videoSequences: Int
@@ -19,7 +18,7 @@ enum Driver {
                 }
                 let matrix = try Matrix(gate: checkGate(), video: checkVideo(),
                                         videoSequences: checkVideoSequence(),
-                                        gateDigest: GateBinding.passportDigest, videoDigest: ResumePosition.passportDigest)
+                                        gateDigest: demoCatalog.gateDigest, videoDigest: demoCatalog.videoDigest)
                 FileHandle.standardOutput.write(try JSONEncoder().encode(matrix))
             case ["attempt"]:
                 try checkAttempt()

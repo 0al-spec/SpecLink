@@ -13,17 +13,15 @@ struct PrintJob {
     var displayed: Service { templateOverride ?? actual }
 }
 
-struct FlowRequest {
+struct ParcelOrder: Decodable {
     let priority: Bool
     let pieces: Int
 }
 
-typealias FlowDecision = Service
-typealias FlowInput = PrintJob
-typealias FlowOutput = Mark
-
+// spec-index --emit-flow reads ParcelOrder and Service from this declaration.
+// binding.json separately chooses the job member to record and the binding's read port.
 @Implements(DispatchSpec.selection)
-func chooseService(_ order: FlowRequest) -> Service {
+func chooseService(_ order: ParcelOrder) -> Service {
     // Deliberate choice fault: a priority shipment with two pieces also requires express.
     order.priority && order.pieces == 1 ? .express : .standard
 }
@@ -48,12 +46,14 @@ extension DispatchSpecFlow.Binding {
     }
 }
 
+// Flow consumer input is the first argument here, before the label override.
 func renderLabel(_ job: PrintJob) -> Service {
     // Test witness reads independent storage at renderer entry, before applying the override.
     Witness.received.withLock { $0.append(job.actual) }
     return job.displayed
 }
 
+// Flow output is the result type here.
 func printMark(_ service: Service) -> Mark {
     let result: Mark = service == .express ? .express : .standard
     Witness.writes.withLock { $0 += 1 }

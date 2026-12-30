@@ -7,9 +7,9 @@ extension CatalogProjection {
     public static func local(passport: Data, plan: Data, mapping: Data) throws -> Data {
         let names = try CheckedJSON.decode(Catalog.Mapping.self, from: mapping)
         try ClientMapping.checkScope(mapping)
-        try Catalog.validateFlowBinding(mapping)
+        let owner = try Catalog.validateFlowBinding(mapping)
         let selection = try CheckedJSON.decode(ClientMapping.self, from: mapping).client
-        let config = try selection.resolve(names: names, passport: passport, plan: plan)
+        let config = try selection.resolve(names: names, passport: passport, plan: plan, owner: owner)
         let selected = config.plan
         func role(_ item: DecisionUsePlan.Role, _ field: String) throws -> Catalog.ClientBinding.Role {
             guard let anchor = config.anchors[item.element_id] else { throw Catalog.Problem("Missing role anchor") }
@@ -19,7 +19,8 @@ extension CatalogProjection {
             mappingDigest: Catalog.sha256(mapping), testModule: selection.testModule,
             decision: role(selected.decision, selection.decision.field),
             consumer: role(selected.consumer, selection.consumer.field),
-            output: role(selected.output, selection.output.field))
+            output: role(selected.output, selection.output.field),
+            owner: Catalog.owner(mapping: mapping, anchors: config.anchors))
         return try Catalog.snapshot(mapping: names, contract: nil, passport: config.passport,
                                     binding: selected.binding_id, probe: client.decision.probe,
                                     anchor: client.decision.anchor, requires: selection.requires, client: client)
@@ -45,7 +46,7 @@ private struct ClientMapping: Decodable {
         let decision, consumer, output: Field
         let requires: [String]
 
-        func resolve(names: Catalog.Mapping, passport: Data, plan: Data) throws -> LocalUsePlan {
+        func resolve(names: Catalog.Mapping, passport: Data, plan: Data, owner: String?) throws -> LocalUsePlan {
             let reserved = ["trace_sequence", inputLink, outputLink]
             let chosen = [decision, consumer, output]
             guard names.element == decision.element, Set(reserved).count == 3,
@@ -56,7 +57,7 @@ private struct ClientMapping: Decodable {
             let resolved = try LocalUsePlan(passport: passport, plan: plan, digest: planDigest,
                 binding: binding, criterion: names.criterion, revision: revision,
                 roles: chosen.map { .init(element: $0.element, fields: [$0.field]) },
-                links: .init(input: inputLink, output: outputLink))
+                links: .init(input: inputLink, output: outputLink), owner: owner)
             guard resolved.plan.profile == profile else { throw Catalog.Problem("Client profile mismatch") }
             return resolved
         }

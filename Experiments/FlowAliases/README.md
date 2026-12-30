@@ -1,12 +1,20 @@
 # Three repeated Swift types in BoundDispatch
 
-M10's [client](../../Examples/BoundDispatch/README.md) has an order, a chooser, a binding object, a renderer and a printer. Three module aliases repeat Swift types already written on free functions. This opt-in experiment asks how much of that work the compiler can take over.
+The original M10 client has an order, a chooser, a binding object, a renderer and a printer. Three module aliases repeat Swift types already written on free functions. This opt-in experiment asks how much of that work the compiler can take over.
 
-Run at the repository root with the same toolchain as Developer. Choose a fresh directory outside the checkout. SwiftPM uses its subdirectories by default. Pass --scratch-path and --cache-path to select existing project-specific locations.
+## Replay the pinned three-way comparison
+
+The current [BoundDispatch](../../Examples/BoundDispatch/README.md) uses the regular source indexer. It reads the request spelling as well as the three formerly repeated types. The historical experiment depends on the hand-authored aliases in #55. Recreate that version in a separate directory using the same toolchain as Developer.
 
 ~~~sh
-python3 -B Experiments/FlowAliases/check.py "$(mktemp -d)/aliases"
+work="$(mktemp -d)"
+mkdir "$work/source"
+git archive cc2171948ad454fc9c2a97cd825f5ebd230a1f93 | tar -x -C "$work/source"
+cd "$work/source"
+python3 -B Experiments/FlowAliases/check.py "$work/aliases"
 ~~~
+
+The command requires a local checkout containing the pinned commit. Pass --scratch-path and --cache-path to select dedicated SwiftPM locations. For the maintained client run the command in [BoundDispatch](../../Examples/BoundDispatch/README.md).
 
 This command runs the repository's Tools/check-flow.py three times. Each run builds both Route adapters, the independent SwiftPM client, its products and the separate Dispatch reviewer. The SDK, manifests in the checkout, shipped macros, runtime, CI and default fixture keep their current behavior. The fixture is local and uses the pinned Developer runtime.
 

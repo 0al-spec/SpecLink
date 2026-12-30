@@ -22,6 +22,18 @@ public struct TestObligation: Hashable, Sendable {
 public macro Implements(_ site: SpecSite) =
     #externalMacro(module: "SpecLinkMacros", type: "ImplementsMacro")
 
+/// Declare the consumer's projection. The compiler checks the role stage and key path.
+/// For a local binding owner, spec-index checks the pinned role, declaration and member.
+@attached(peer)
+public macro Consumes<Input, Value>(_ role: SpecRole<DecisionPoint.Argument>, input: KeyPath<Input, Value>) =
+    #externalMacro(module: "SpecLinkMacros", type: "RoleMacro")
+
+/// Declare the output function. The index checks its Swift anchor against the local catalog.
+/// Both role markers leave the function body and recording policy to the existing flow.
+@attached(peer)
+public macro Produces(_ role: SpecRole<DecisionPoint.Result>) =
+    #externalMacro(module: "SpecLinkMacros", type: "RoleMacro")
+
 /// Record entry. A contract supplied by SpecObject checks the request and returned choice.
 @attached(body)
 public macro SpecScope(_ site: SpecSite, contract: Any.Type = Never.self) =

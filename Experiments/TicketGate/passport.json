@@ -1,0 +1,177 @@
+{
+  "artifact_kind": "feature_passport",
+  "metadata": {
+    "feature_id": "feature.demo.ticket-gate",
+    "issuer": "fixture",
+    "passport_id": "fp.demo.ticket-gate",
+    "status": "draft",
+    "title": "Admit a ticket strictly before expiry",
+    "version": "0.1.0"
+  },
+  "schema_version": 1,
+  "spec": {
+    "evidence": {
+      "probes": [
+        {
+          "attributes": [
+            "trace_sequence",
+            "chosen_access"
+          ],
+          "element_ids": [
+            "choose"
+          ],
+          "event": "fp.feature.code_path.executed",
+          "id": "demo.gate.choose",
+          "level": "L6",
+          "required": true,
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ]
+        },
+        {
+          "attributes": [
+            "trace_sequence",
+            "received_access",
+            "decision_event_id"
+          ],
+          "element_ids": [
+            "drive"
+          ],
+          "event": "fp.feature.code_path.executed",
+          "id": "demo.gate.drive",
+          "level": "L6",
+          "required": true,
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ]
+        },
+        {
+          "attributes": [
+            "trace_sequence",
+            "gate_state",
+            "consumer_event_id"
+          ],
+          "element_ids": [
+            "state"
+          ],
+          "event": "fp.feature.code_path.executed",
+          "id": "demo.gate.state",
+          "level": "L6",
+          "required": true,
+          "required_runtime_fields": [
+            "operation_id",
+            "invocation_id"
+          ]
+        }
+      ],
+      "required_level": "L6"
+    },
+    "implementation": {
+      "bindings": [
+        {
+          "acceptance_criteria_ids": [
+            "ticket-expiry"
+          ],
+          "element_ids": [
+            "choose",
+            "drive",
+            "state",
+            "prepare"
+          ],
+          "id": "gate-binding"
+        }
+      ],
+      "elements": [
+        {
+          "anchors": [
+            {
+              "language": "swift",
+              "module": "GateKit",
+              "path": "Sources/GateKit/TicketGate.swift",
+              "repository": "TicketGate",
+              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "symbol": "decideAccess"
+            }
+          ],
+          "id": "choose",
+          "role": "policy"
+        },
+        {
+          "anchors": [
+            {
+              "language": "swift",
+              "module": "GateKit",
+              "path": "Sources/GateKit/TicketGate.swift",
+              "repository": "TicketGate",
+              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "symbol": "driveGate"
+            }
+          ],
+          "id": "drive",
+          "role": "controller",
+          "uses": [
+            {
+              "element_id": "choose",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "anchors": [
+            {
+              "language": "swift",
+              "module": "GateKit",
+              "path": "Sources/GateKit/TicketGate.swift",
+              "repository": "TicketGate",
+              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "symbol": "resultingState"
+            }
+          ],
+          "id": "state",
+          "role": "composition",
+          "uses": [
+            {
+              "element_id": "drive",
+              "relation": "consumes"
+            }
+          ]
+        },
+        {
+          "anchors": [
+            {
+              "language": "swift",
+              "module": "GateKit",
+              "path": "Sources/GateKit/TicketGate.swift",
+              "repository": "TicketGate",
+              "revision": "2e9e9cbfb5e45622d69d67c11f1a0f04792c0b2e",
+              "symbol": "PrepareGate.callAsFunction"
+            }
+          ],
+          "id": "prepare",
+          "role": "binding"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "TicketGate"
+        }
+      ]
+    },
+    "intent": {
+      "acceptance_criteria": [
+        {
+          "id": "ticket-expiry",
+          "text": "At or after expiry deny access, pass the denial to the gate controller and keep the gate closed. Before expiry admit and open."
+        }
+      ],
+      "summary": "Only a valid ticket opens the gate."
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "raw_payload_storage": false,
+      "retention_days": 1
+    }
+  }
+}

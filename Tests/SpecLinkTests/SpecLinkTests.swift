@@ -9,6 +9,10 @@ private enum Keys {
     static let entry = SpecSite(code: 7, catalogDigest: "test")
     static let other = SpecSite(code: 9, catalogDigest: "test")
     static let caseA = TestObligation(code: 11, catalogDigest: "test")
+    static let consumerRole = SpecRole<DecisionPoint.Argument>(
+        elementID: "receive", probeID: "input", field: "received", catalogDigest: "test")
+    static let outputRole = SpecRole<DecisionPoint.Result>(
+        elementID: "finish", probeID: "output", field: "returned", catalogDigest: "test")
 }
 
 private final class Capture: ProbeSink, @unchecked Sendable {
@@ -23,6 +27,27 @@ private func increment(_ value: Int) -> Int { value + 1 }
 
 @Implements(Keys.other)
 private func linkedOnly() -> Int { 5 }
+
+private struct Payload {
+    let value: Int
+    var projected: Int { preconditionFailure("A direct call must not evaluate the recording projection") }
+}
+
+@Consumes(Keys.consumerRole, input: \Payload.projected)
+private func receive(_ payload: Payload) -> Int { payload.value }
+
+@Produces(Keys.outputRole)
+private func finish(_ value: Int) -> Int { value * 2 }
+
+@Test
+func roleDeclarationsPreserveDirectCallsWithoutProbing() {
+    let sink = Capture()
+    let result = SpecRuntime.withOperation(15, sink: sink) {
+        finish(receive(Payload(value: 21)))
+    }
+    #expect(result == 42)
+    #expect(sink.hits.isEmpty)
+}
 
 private enum Rejection: Error { case expected }
 

@@ -54,6 +54,19 @@ private func declarationSymbol(_ function: FunctionDeclSyntax, context: some Mac
     return (owners + [identifierName(function.name)]).joined(separator: ".")
 }
 
+/// Type-checked arguments only. The plugin has no access to the client's pinned mapping.
+struct RoleMacro: PeerMacro {
+    static func expansion(
+        of node: AttributeSyntax, providingPeersOf declaration: some DeclSyntaxProtocol,
+        in context: some MacroExpansionContext
+    ) throws -> [DeclSyntax] {
+        guard declaration.is(FunctionDeclSyntax.self) else {
+            throw Problem("Attach a flow role to a function.")
+        }
+        return []
+    }
+}
+
 struct ImplementsMacro: PeerMacro {
     static func expansion(
         of node: AttributeSyntax, providingPeersOf declaration: some DeclSyntaxProtocol,
@@ -207,5 +220,5 @@ struct ObjectMacro: MemberMacro, MemberAttributeMacro {
 
 @main
 struct SpecLinkPlugin: CompilerPlugin {
-    let providingMacros: [Macro.Type] = [ScopeMacro.self, ImplementsMacro.self, ObjectMacro.self]
+    let providingMacros: [Macro.Type] = [ScopeMacro.self, ImplementsMacro.self, ObjectMacro.self, RoleMacro.self]
 }

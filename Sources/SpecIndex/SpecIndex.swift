@@ -11,7 +11,9 @@ final class Index: SyntaxVisitor {
     let file: String
     let locations: SourceLocationConverter
     var links: [Link] = []
-    var topLevelFunctions: [String] = []
+    var topLevelFunctions: [(name: String, declaration: FunctionDeclSyntax)] = []
+    var explicitRoles: [ExplicitRole] = []
+    var ownerCalls: [FunctionDeclSyntax] = []
     var problems: [String] = []
 
     init(catalog: Catalog, file: String, tree: SourceFileSyntax) {
@@ -91,22 +93,49 @@ final class Index: SyntaxVisitor {
             guard node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true,
                   calls.count == 1, let call = calls.first,
                   case .argumentList(let args) = attribute.arguments, supportsObject(args, call: call),
-                  let name = referenceName(args.first?.expression),
-                  let site = catalog.sites.first(where: { $0.name == name }) else {
+                  let name = referenceName(args.first?.expression) else {
                 problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
                 continue
             }
             let location = locations.location(for: call.funcKeyword.positionAfterSkippingLeadingTrivia)
-            links.append(Link(kind: "scope", reference: "\(catalog.namespace).\(site.name)",
-                              symbol: "\(identifierName(node.name)).callAsFunction",
-                              path: file, line: location.line, column: location.column, code: site.code))
+            let symbol = "\(identifierName(node.name)).callAsFunction"
+            let reference = "\(catalog.namespace).\(name)"
+            if let owner = catalog.client?.owner, owner.name == name {
+                guard args.count == 1, node.genericParameterClause == nil, node.genericWhereClause == nil,
+                      node.attributes.count == 1, node.modifiers.allSatisfy({ $0.name.text == "internal" }) else {
+                    problems.append("\(file):\(line) expected an internal binding @SpecObject")
+                    continue
+                }
+                ownerCalls.append(call)
+                links.append(Link(kind: "binding", reference: reference, symbol: symbol,
+                                  path: file, line: location.line, column: location.column, code: owner.code))
+            } else if let site = catalog.sites.first(where: { $0.name == name }) {
+                links.append(Link(kind: "scope", reference: reference, symbol: symbol,
+                                  path: file, line: location.line, column: location.column, code: site.code))
+            } else {
+                problems.append("\(file):\(line) unsupported @SpecObject or unknown site")
+            }
+        }
+        return .visitChildren
+    }
+
+    override func visit(_ attribute: AttributeSyntax) -> SyntaxVisitorContinueKind {
+        guard let client = catalog.client, let owner = client.owner,
+              let marker = RoleMarker(attribute) else { return .visitChildren }
+        let location = locations.location(for: attribute.positionAfterSkippingLeadingTrivia)
+        do {
+            let role = try marker.check(attribute, catalog: catalog, client: client,
+                                           inputMember: owner.inputMember, file: file, locations: locations)
+            explicitRoles.append(role)
+        } catch {
+            problems.append("\(file):\(location.line):\(location.column) \(error)")
         }
         return .visitChildren
     }
 
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
         if node.parent?.parent?.parent?.is(SourceFileSyntax.self) == true {
-            topLevelFunctions.append(identifierName(node.name))
+            topLevelFunctions.append((identifierName(node.name), node))
         }
         let location = locations.location(for: node.funcKeyword.positionAfterSkippingLeadingTrivia)
         let line = location.line
@@ -259,7 +288,7 @@ struct SpecIndex {
             arguments.removeSubrange(1...2)
         }
         guard packageFiles == nil ? arguments.count >= 3 : arguments.count == 2 else {
-            throw Catalog.Problem("Usage: spec-index [--root repository] [--xunit results.xml [--entries hits.jsonl]] [--package-description file.json] Catalog.json [file.swift ...]")
+            throw Catalog.Problem("Usage: spec-index --emit-flow --help, or spec-index [--root repository] [--xunit results.xml [--entries hits.jsonl]] [--package-description file.json] Catalog.json [file.swift ...]")
         }
         let catalog = try Catalog.read(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
         guard catalog.client == nil else { throw Catalog.Problem("Use --client-snapshot or --client-report") }

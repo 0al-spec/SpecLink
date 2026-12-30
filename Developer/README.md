@@ -51,6 +51,47 @@ and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
 describes generating the initial catalog. Keep compiler outputs and
 recordings separate from the source bundle.
 
+## Generate a flow around @SpecObject
+
+[SpecObjectFlow](../Experiments/SpecObjectFlow/README.md) declares a binding that prepares
+the consumer input. Use the existing SDK macro on the author's binding. The v7 passport
+adds a distinct implementation element for that method. The mapping assigns its read port.
+The macro supplies private dependencies and records entry. The source indexer generates
+the actual decision, binding, consumer and output calls.
+
+To run just the SDK client from a SpecLink checkout use
+
+~~~sh
+WORK="$(mktemp -d)/flow"
+python3 -B -m Experiments.FlowChecks "$WORK" --suite primary
+~~~
+
+The [full local command](../Experiments/FlowChecks/README.md)
+also builds the indexed reference and two isolated plugin comparisons.
+
+
+Run `"$bin/spec-index" --emit-flow --help` for the invocation. The indexer follows
+the selected catalog roles into the SwiftPM target. The decision function supplies
+the request and decision types. The consumer supplies its argument type. The output
+function supplies its return type. Open the header of `Flow.generated.swift` to find
+each source symbol, then follow the three private function references through the
+call. The author still chooses the input member, read port, provider and expectations.
+[BoundDispatch](../Examples/BoundDispatch/README.md) shows the complete client and
+a type-correct projection that hides a changed argument.
+
+For a local v7 binding owner, [TicketGate](../Experiments/TicketGate/README.md)
+shows when to add `@Consumes` to the consumer or `@Produces` to the output
+function. These optional annotations let the indexer catch a different input
+member or output function even when the types still match. The generated
+flow remains responsible for recording.
+
+For a local v7 client with both markers, run
+`"$bin/spec-index" --emit-consumer-checks --help` to generate tests that
+vary the decision and one additional field independently. The
+[TicketGate replay](../Experiments/TicketGate/README.md#consumer-checks)
+shows a controller that follows the sign instead of the access decision.
+Its ordinary examples pass. The two conflicting inputs expose it.
+
 ## Follow an asynchronous decision
 
 Keep the [producer](../Examples/Lane/Adoption/DeliveryTrial.swift) on

@@ -80,7 +80,9 @@ For a domain comparison, supply a rule to `OutcomeCheck(scope:target:rule:)`.
 [PlayerResume](../Experiments/PlayerResume/Sources/ResumeOutcome/main.swift)
 requires the first frame to show the requested video within 500 ms of the
 expected media time, inclusive. The caller supplies the frame observation
-and fixes the expected position independently.
+and fixes the expected position independently. The
+[comparison with Python](../.specgraph-workspace/docs/reviews/player-resume-outcome.md)
+shows where both readers agree and which inputs they share.
 
 ## Generate a flow around @SpecObject
 

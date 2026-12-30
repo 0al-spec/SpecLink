@@ -1,0 +1,131 @@
+"""Portable checks use synthetic records, temporary Git objects and the checked-in passport."""
+
+from copy import deepcopy
+from pathlib import Path
+import stat
+import subprocess
+import tempfile
+import unittest
+from uuid import UUID
+
+from export import FOCUS, PLAYER, check_directory, measured, pilot, project, write
+from history import digest, encode
+from sources import verify
+
+
+def fixture():
+    def key():
+        nonlocal counter
+        counter += 1
+        return str(UUID(int=counter))
+
+    counter = 0
+    passport = pilot.read(pilot.HERE / "passport.json")
+    plan = dict(sources={pilot.NODE: pilot.REVISION, PLAYER + "passport.json": pilot.PASSPORT_SHA256},
+                inventory={pilot.POSITION: "/acceptance/0", pilot.SILENT: "/acceptance/3"},
+                policy=pilot.POLICY, history=[])
+    report = dict(format=2, authority="provider_reported", admission="not_evaluated", dirty=False,
+                  passport=pilot.PASSPORT_SHA256, revision=pilot.REVISION, commit="b"*40, run=key(),
+                  comparison={"evidence": "c"*64}, policy=pilot.POLICY, builds={}, history=[])
+    evidence = dict(plan="a"*64, attempts=[])
+    for index, (name, build, enabled, cases) in enumerate(pilot.matrix()):
+        artifact = digest(build.encode())
+        report["builds"][build] = dict(artifact=artifact, testBundle="d"*64, flags=pilot.FLAGS[build])
+        activation = key()
+        plan["history"].append(dict(id=activation, cases=cases))
+        attempts = []
+        for case in cases:
+            case.update(attempt=key(), expected=pilot.expected(case))
+            status = "met" if enabled else "unavailable"
+            row = dict(attempt=case["attempt"], operation=key(), outcome=status)
+            evidence["attempts"].append(dict(row, activation=activation, artifact=artifact, journal=digest(encode(row))))
+            value = case["expected"]["ms"] if enabled else None
+            attempts.append(dict(row, expected=case["expected"], decisionMS=value, playMS=value, effect=value, executed=enabled,
+                                 decisionCorrect=True if enabled else None, transferEqual=True if enabled else None,
+                                 gap=None if enabled else "disabled", last="first_frame" if enabled else "configured"))
+        report["history"].append(dict(sequence=index, id=activation, name=name, enabled=enabled,
+                                      plan=evidence["plan"], build=build, artifact=artifact,
+                                      obligations={pilot.POSITION: dict(tests=pilot.TESTS, attempts=attempts),
+                                                   pilot.SILENT: dict(tests=[], attempts=[], outcome="unobserved")}))
+    return report, plan, passport, evidence, "e"*64
+
+
+class ProjectionTests(unittest.TestCase):
+    def test_inventory_includes_silent_criterion_and_reactivation(self):
+        data = fixture()
+        doc = project(*data)
+        self.assertEqual(doc["schema"], "speclink.outcome_history.v1")
+        self.assertEqual(doc["admission"], "not_evaluated")
+        self.assertEqual(doc["trust"], "provider_reported")
+        activations = doc["activations"]
+        self.assertEqual([a["build"] for a in activations], ["A", "B", "B", "A"])
+        self.assertEqual([a["enabled"] for a in activations], [True, False, True, True])
+        self.assertNotEqual(activations[0]["id"], activations[-1]["id"])
+        self.assertEqual([len(a["obligations"][0]["attempts"]) for a in activations], [16, 1, 2, 1])
+        for event in activations:
+            measured_row, silent = event["obligations"]
+            self.assertEqual(silent, dict(criterion=pilot.SILENT, tests=0, attempts=[]))
+            self.assertEqual(sum(a["selected"] for a in measured_row["attempts"]), 1)
+        raw = encode(doc)
+        for redacted in (data[0]["run"], data[3]["attempts"][0]["operation"], "clip-a", "testDelivery"):
+            self.assertNotIn(redacted.encode(), raw)
+
+    def test_reject_drift_or_ambiguity(self):
+        data = fixture()
+        for change in (
+            lambda r, p, fp, e: r.update(dirty=True),
+            lambda r, p, fp, e: r.update(admission="passed"),
+            lambda r, p, fp, e: p["inventory"].pop(pilot.SILENT),
+            lambda r, p, fp, e: r["history"][0]["obligations"][pilot.SILENT].update(tests=["foreign"]),
+            lambda r, p, fp, e: p["inventory"].update({pilot.SILENT: "/acceptance/0"}),
+            lambda r, p, fp, e: fp["spec"]["intent"]["acceptance_criteria"].append({"id": "new"}),
+            lambda r, p, fp, e: e["attempts"][0].update(operation="foreign"),
+            lambda r, p, fp, e: e["attempts"][0].update(artifact="f"*64),
+            lambda r, p, fp, e: p["history"][2]["cases"][0].update(apiMS=0),
+            lambda r, p, fp, e: p["history"][2]["cases"][1].update(name=FOCUS["enabled"]),
+            lambda r, p, fp, e: r["history"][-1].update(sequence=0),
+            lambda r, p, fp, e: p["sources"].update({pilot.NODE: "0"*64}),
+        ):
+            changed = deepcopy(data)
+            change(*changed[:4])
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                project(*changed)
+
+    def test_source_inventory_uses_historical_blobs(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work).resolve()
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", work, *args]).decode().strip()
+
+            git("init", "-q")
+            src = root / "Sources/Rule.swift"
+            src.parent.mkdir()
+            src.write_bytes(b"rule")
+            git("add", ".")
+            git("-c", "user.name=Example", "-c", "user.email=test@example.org",
+                "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+            commit = git("rev-parse", "HEAD")
+            src.write_bytes(b"changed")
+            verify(root, commit, {"Sources/Rule.swift": digest(b"rule")}, measured)
+            for pins in ({}, {"Sources/Rule.swift": digest(b"changed")}):
+                with self.assertRaises(ValueError):
+                    verify(root, commit, pins, measured)
+            with self.assertRaises(ValueError):
+                verify(root, "main", {}, measured)
+
+    def test_archive_and_private_output(self):
+        with tempfile.TemporaryDirectory() as work:
+            parent = Path(work).resolve()
+            root = parent / "archive"
+            root.mkdir()
+            path = parent / "receipt.json"
+            write(root, path, b"{}")
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            with self.assertRaises(FileExistsError):
+                write(root, path, b"{}")
+            with self.assertRaises(ValueError):
+                write(root, root / "receipt.json", b"{}")
+            (root / "link").symlink_to(path)
+            with self.assertRaises(ValueError):
+                check_directory(root)

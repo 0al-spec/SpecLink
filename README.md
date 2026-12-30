@@ -20,6 +20,8 @@ public struct RouteSelector: Sendable {
 
 [Эксперимент с экспортом для ревью](Experiments/SymbolBindings/README.md) сопоставляет привязку Swift-символа к критерию, полученное значение и результат операции. Для проверки нужны сохранённые данные сборки.
 
+[История наблюдений](Experiments/OutcomeHistory/README.md) сопоставляет две сборки одного эксперимента и повторную активацию после отката. В отчёте остаются и обязательства из FeaturePassport без наблюдений.
+
 ## Карта SpecLink в SpecSpace
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.

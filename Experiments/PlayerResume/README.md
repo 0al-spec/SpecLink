@@ -8,6 +8,10 @@ silent expired-token coverage control. The harness reports each attempt
 under its activation. Findings are provider-reported and admission stays
 unevaluated.
 
+For an offline comparison of the two builds see the
+[versioned outcome export](../OutcomeHistory/README.md). It replays a
+sealed format 2 run and checks the measured files against Git.
+
 ## Run once
 
 Use an interactive macOS desktop with an unlocked Metal display, the Swift

@@ -26,6 +26,7 @@ private final class Capture: ProbeSink, @unchecked Sendable {
 @main
 enum Demo {
     static func main() throws {
+        precondition(builtForCurrentTrial(#filePath), "RouteDemo belongs to another client")
         let operation = UInt64.random(in: 1 ... UInt64.max)
         let sink = Capture()
         let candidates: [Route] = [.hills, .coast, .valley]

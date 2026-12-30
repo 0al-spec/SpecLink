@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from time import monotonic
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +30,9 @@ def save(path, value):
 
 
 def run(*args, cwd):
-    result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE)
+    cwd = cwd.resolve()
+    result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE,
+                            env=dict(os.environ, SPECLINK_M1_CLIENT=str(cwd)))
     if result.returncode:
         sys.stderr.buffer.write(result.stdout)
         result.check_returncode()
@@ -37,7 +40,8 @@ def run(*args, cwd):
 
 
 def swift(package, action, *args):
-    build = package.parent / "build"
+    # Replan for each package root while retaining dependency builds for this trial only.
+    build = package.parents[1] / "build"
     return run(
         "swift",
         action,
@@ -47,6 +51,7 @@ def swift(package, action, *args):
         CACHE,
         "--force-resolved-versions",
         "--disable-experimental-prebuilts",
+        "--disable-build-manifest-caching",
         "-j",
         "4",
         *args,
@@ -73,9 +78,14 @@ def install(work):
 
 
 def prepare(folder, style, tools):
+    # Sibling package roots keep the Swift compiler's working directory stable.
+    package = folder.parent / "Toolchain" / style
+    shutil.copytree(TRIAL, package)
+    folder.mkdir()
     app = folder / "Client"
-    shutil.copytree(TRIAL, app)
-    (app / "Toolchain").symlink_to("../../Toolchain", target_is_directory=True)
+    app.symlink_to("../Toolchain/" + style, target_is_directory=True)
+    (app / "Toolchain").mkdir()
+    (app / "Toolchain/Developer").symlink_to("../../Developer", target_is_directory=True)
     shutil.copyfile(ROOT / "Developer/Package.resolved", app / "Package.resolved")
     source = app / "Sources/RouteExample/RouteExample.swift"
     passport = read(ROUTE / "passport.json")
@@ -131,7 +141,7 @@ def attempt(app, tools, selection, expected_hits):
     args = [
         tools / "spec-index",
         "--root",
-        app,
+        app.resolve(),
         "--xunit",
         xml,
         "--entries",
@@ -212,7 +222,7 @@ def reject_foreign(app, tools, identity):
         [
             tools / "spec-index",
             "--root",
-            app,
+            app.resolve(),
             "--xunit",
             full / "tests.xml",
             "--entries",
@@ -235,10 +245,13 @@ def reject_foreign(app, tools, identity):
 
 
 def trial(work):
+    start = monotonic()
     tools = install(work)
+    print(f"Developer tools: {monotonic() - start:.1f}s", flush=True)
     result = {"swift": run("swift", "--version", cwd=work).decode().strip(), "variants": {}}
     for style, hits in (("Implements", 0), ("SpecScope", 1), ("SpecObject", 1)):
         print(f"Building @{style}", flush=True)
+        start = monotonic()
         app = prepare(work / style, style, tools)
         full, report = attempt(app, tools, "full", hits)
         filtered, second = attempt(app, tools, "filtered", hits)
@@ -257,6 +270,7 @@ def trial(work):
         if hits:
             variant["foreign"] = reject_foreign(app, tools, report["identity"])
         result["variants"][style] = variant
+        print(f"@{style} build and checks: {monotonic() - start:.1f}s", flush=True)
     save(work / "report.json", result)
     print(work / "report.json")
 

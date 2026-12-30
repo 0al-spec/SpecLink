@@ -8,7 +8,23 @@ import subprocess
 
 
 WORKFLOW = ".github/workflows/swift.yml"
-ALL = {"catalog", "static-binding", "binding-receipts"}
+MAIN = {"catalog", "static-binding", "binding-receipts"}
+# Keys are the exact Actions job names, both for the matrix and for reuse.
+CLIENTS = {
+    "client-dispatch": {"Examples/Dispatch"},
+    "client-trace-adapter": {"Experiments/TraceAdapter", "Sources/SpecLinkRuntime", "Package.swift"},
+    "client-developer-install": {
+        "Developer", "Examples/Lane", "Tools/check-developer-install.py", "Plugins",
+        "Experiments/SupervisorPrompt", "Design/DecisionUse",
+    },
+    "client-macro-trial": {
+        "Examples/MacroTrial", "Examples/Route", "Developer", "Tools/check-macro-trial.py", "Plugins",
+    },
+    "client-flow": {
+        "Examples/RouteObservation", "Examples/BoundDispatch", "Examples/Dispatch", "Developer", "Tools/check-flow.py",
+    },
+}
+ALL = MAIN | CLIENTS.keys()
 # Experiments/ArchitectureBinding/README.md contains pins checked by XCTest.
 READMES = {
     "README.md", "SpecLink-API.md", "Developer/README.md",
@@ -26,7 +42,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], stderr=subprocess.PIPE)
 
 
-def changes(old, new, *options):
+def changes(old, new, *options, readers=None):
     """Expose deletions and both sides of renames, even with special characters."""
     raw = git("diff", "--no-renames", "--ignore-submodules=none", "--raw", "-z", *options, old, new, "--")
     fields = raw.split(b"\0")
@@ -38,17 +54,27 @@ def changes(old, new, *options):
         modes = header[1:].split()[:2]
         if (all(mode in (b"100644", b"000000") for mode in modes)
                 and (path in READMES or re.fullmatch(r"Design/(?:[\w.-]+/)*[\w.-]+\.md", path))):
+            if readers is not None:
+                readers.add(path)
             continue
         paths.add(path)
     return paths
 
 
-def required(paths, pr):
+def required(paths, pr, readers=()):
     if not paths:
         return set()
     jobs = {"catalog"}
     if paths & {WORKFLOW, "Tools/ci_plan.py", "Tools/test_ci_plan.py"}:
-        return ALL
+        return ALL if pr else MAIN
+    if pr:
+        # A mixed diff still exercises clients whose guides changed alongside code.
+        for path in paths.union(readers):
+            if path.startswith(("Sources/Catalog", "Sources/Spec")):
+                jobs.update({"client-developer-install", "client-macro-trial", "client-flow"})
+            for client, roots in CLIENTS.items():
+                if any(path == root or path.startswith(root + "/") for root in roots):
+                    jobs.add(client)
     for path in paths:
         if path.startswith("Experiments/SymbolBindings/"):
             jobs.add("binding-receipts")
@@ -124,7 +150,9 @@ def plan(event, checkout):
         raise ValueError("unexpected merge")
     print(f"PR {event['number']}: base {base}, head {head}, merge {checkout}.")
     # Include the entire stack, even when only the lower layer changes code.
-    jobs = required(changes(base, checkout) | changes(base, head, "--merge-base"), True)
+    readers = set()
+    paths = changes(base, checkout, readers=readers) | changes(base, head, "--merge-base")
+    jobs = required(paths, True, readers)
     if not jobs:
         print("No changes outside reader documentation.")
         return set(), base
@@ -136,9 +164,18 @@ def plan(event, checkout):
         print("Checking the full code change against the base.")
         return jobs, base
     commit = checked_code(head, base)
-    if commit and not changes(commit, head) and proven(commit, event["number"], base, jobs):
-        print(f"Reusing successful checks for {commit} against {base}.")
-        return set(), base
+    if commit and not changes(commit, head):
+        # Only guides changed by the original PR and different from its pinned base
+        # could select a client. Exclude later edits and guides changed only on main.
+        original_readers = set()
+        changes(base, commit, readers=original_readers)
+        if original_readers:
+            branch_readers = set()
+            changes(base, commit, "--merge-base", readers=branch_readers)
+            original_readers.intersection_update(branch_readers)
+        if proven(commit, event["number"], base, required(paths, True, original_readers)):
+            print(f"Reusing successful checks for {commit} against {base}.")
+            return set(), base
     print("No successful matching code run. Checking the full change.")
     return jobs, base
 
@@ -147,16 +184,22 @@ def select(event, checkout):
     try:
         return plan(event, checkout)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
-        # An empty base also forces every standalone client trial.
         print("Could not establish CI scope. Running all checks.")
-        return ALL, ""
+        return (ALL if "pull_request" in event else MAIN), ""
+
+
+def outputs(selected):
+    clients = sorted(selected.intersection(CLIENTS))
+    return {
+        "clients": json.dumps(clients),
+        **{job: str(job in selected).lower() for job in sorted(MAIN)},
+    }
 
 
 if __name__ == "__main__":
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    selected, base = select(event, os.environ["GITHUB_SHA"])
+    selected, _ = select(event, os.environ["GITHUB_SHA"])
     print("Selected jobs:", ", ".join(sorted(selected)) or "plan only")
     with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-        print(f"base={base}", file=output)
-        for job in sorted(ALL):
-            print(f"{job}={str(job in selected).lower()}", file=output)
+        for key, value in outputs(selected).items():
+            print(f"{key}={value}", file=output)

@@ -12,8 +12,10 @@ from passport import PASSPORT_SHA256
 
 HERE = Path(__file__).resolve().parent
 CANDIDATE = "SPECLINK-SPEC-0052"
+NODE = f".specgraph-workspace/specs/nodes/{CANDIDATE}.yaml"
+REVISION = "2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb"
 DRAFT = f".specgraph-workspace/docs/drafts/0012/{CANDIDATE}.yaml"
-REVISION = "c392903558d408269866bc6bd5f5114904af391a56603b0842733d5d9c715664"
+DRAFT_REVISION = "c392903558d408269866bc6bd5f5114904af391a56603b0842733d5d9c715664"
 POSITION = "player.resume.preserves-position"
 SILENT = "player.resume.handles-expired-token"
 TESTS = ["testPolicy", "testDelivery"]
@@ -42,14 +44,23 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def encoded(data):
+    return (json.dumps(data, allow_nan=False, sort_keys=True, indent=2) + "\n").encode()
+
+
 def write(path, data):
-    with path.open("x") as handle:
-        json.dump(data, handle, allow_nan=False, sort_keys=True, indent=2)
-        handle.write("\n")
+    with path.open("xb") as handle:
+        handle.write(encoded(data))
+
+
+def unique_object(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), "duplicate JSON field")
+    return obj
 
 
 def read(path):
-    return json.loads(path.read_bytes())
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_object)
 
 
 def matrix():
@@ -100,7 +111,17 @@ def check_plan(root, reader=read):
     spec = reader(root / "passport.json")["spec"]
     inventory = [item["id"] for item in spec["intent"]["acceptance_criteria"]]
     require(inventory == [POSITION, SILENT], "passport inventory")
-    require(plan["candidate"] == digest(root / "candidate.yaml") == REVISION, "candidate revision")
+    if "format" in plan:
+        require(type(plan["format"]) is int and plan["format"] == 2 and plan["node"] == NODE,
+                "expected canonical PlayerResume format 2")
+        path, revision = NODE, REVISION
+    else:
+        require("node" not in plan and not (root / "outcomes.json").exists()
+                and not (root / "ResumeOutcome").exists(), "draft mixed with canonical evidence")
+        path, revision = DRAFT, DRAFT_REVISION
+    require(plan["candidate"] == digest(root / "candidate.yaml") == revision, "candidate revision")
+    require(plan["sources"].keys() & {DRAFT, NODE} == {path} and plan["sources"][path] == revision,
+            "candidate source mismatch")
     require(plan["passport"] == digest(root / "passport.json") == PASSPORT_SHA256, "passport revision")
     require(plan["policy"] == POLICY and plan["tests"] == TESTS and plan["flags"] == FLAGS,
             "policy or test selection")
@@ -240,6 +261,25 @@ def selector(root, activation, index, artifact):
                 artifact=artifact)
 
 
+def agreement(root, attempts, responses):
+    """Check the ordered batch and retain the installation scope of each comparison."""
+    require(type(responses) is list and len(responses) == len(attempts), "ResumeOutcome: incomplete batch")
+    artifacts = {label: digest(root / label / "PlayerResume") for label in FLAGS}
+    scoped = []
+    for (activation, case, result, journal), reply in zip(attempts, responses, strict=True):
+        require(type(reply) is dict and set(reply) == {"attempt", "operation", "outcome"},
+                "ResumeOutcome: unexpected response fields")
+        require(reply["attempt"] == case["attempt"], f"ResumeOutcome: foreign or reordered attempt {case['name']}")
+        require(reply["operation"] == result["operation"], f"ResumeOutcome: foreign operation {case['name']}")
+        require(reply["outcome"] == result["outcome"], f"ResumeOutcome: verdict mismatch {case['name']}")
+        path = root / activation["name"] / (case["name"] + ".json")
+        projection = encoded(journal)
+        require(path.read_bytes() == projection, f"ResumeOutcome: changed journal {case['name']}")
+        scoped.append(dict(reply, activation=activation["id"],
+                           artifact=artifacts[activation["build"]], journal=hashlib.sha256(projection).hexdigest()))
+    return dict(plan=digest(root / "plan.json"), checker=digest(root / "ResumeOutcome"), attempts=scoped)
+
+
 def replay(root, reader=read):
     require(reader(root / "seal.json") == inventory_files(root), "changed or incomplete archive")
     plan, inventory, seen = check_plan(root, reader)
@@ -252,7 +292,7 @@ def replay(root, reader=read):
     require({anchor["symbol"] for anchor in anchors} ==
             {f"PlayerResumeTests.{test}()" for test in TESTS}, "test symbol mismatch")
     report = dict(run=plan["run"], commit=plan["commit"], dirty=plan["dirty"], authority="provider_reported",
-                  admission="not_evaluated", candidate=DRAFT, revision=REVISION,
+                  admission="not_evaluated", candidate=plan.get("node", DRAFT), revision=plan["candidate"],
                   feature=passport["metadata"]["feature_id"], passport=plan["passport"],
                   policy=plan["policy"], builds={}, history=[])
     for label in FLAGS:
@@ -264,6 +304,7 @@ def replay(root, reader=read):
                 re.fullmatch("[0-9a-f]{64}", info["testBundle"]), "test gap")
         report["builds"][label] = info
     require(report["builds"]["A"]["artifact"] != report["builds"]["B"]["artifact"], "same binary")
+    attempts = []
     for index, activation in enumerate(plan["history"]):
         directory = root / activation["name"]
         build = report["builds"][activation["build"]]
@@ -283,7 +324,19 @@ def replay(root, reader=read):
             except (ValueError, KeyError) as error:
                 raise ValueError(f"{case['name']}: {error}") from error
             bound["attempts"].append(row)
+            attempts.append((activation, case, row, journal))
     require(reader(root / "active.json") == active, "current channel differs from last activation")
+    if "format" in plan:
+        require((root / "outcomes.json").is_file() and (root / "ResumeOutcome").is_file(),
+                "ResumeOutcome: missing comparison or checker")
+        recorded = reader(root / "outcomes.json")
+        require(type(recorded) is dict and type(recorded.get("attempts")) is list, "ResumeOutcome: invalid record")
+        responses = [dict(attempt=item["attempt"], operation=item["operation"], outcome=item["outcome"])
+                     for item in recorded["attempts"]]
+        require(recorded == agreement(root, attempts, responses), "ResumeOutcome: evidence scope mismatch")
+        report["format"] = plan["format"]
+        report["comparison"] = dict(checker=recorded["checker"], attempts=len(responses),
+                                    matched=True, evidence=digest(root / "outcomes.json"))
     report["current"] = active
     return report
 
@@ -292,6 +345,9 @@ def render(report):
     print(report["feature"], report["candidate"], report["revision"])
     print("HEAD", report["commit"], "dirty" if report["dirty"] else "clean", "run", report["run"])
     print("provider_reported | admission not_evaluated | play argument unrestricted | ±500ms inclusive")
+    if "comparison" in report:
+        comparison = report["comparison"]
+        print(f"ResumeOutcome matched {comparison['attempts']} attempts | {comparison['checker']}")
     for label, build in report["builds"].items():
         print(label, "installed", build["installed"], "passed", ", ".join(build["passed"]))
     for activation in report["history"]:

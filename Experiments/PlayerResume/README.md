@@ -2,7 +2,7 @@
 
 This local [0012 experiment](../../.specgraph-workspace/docs/proposals/0012-player-resume.md)
 asks what appeared first after resume. The
-[pre-canonical draft](../../.specgraph-workspace/docs/drafts/0012/SPECLINK-SPEC-0052.yaml)
+[outlined node](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml)
 and [FeaturePassport](passport.json) declare the position criterion and a
 silent expired-token coverage control. The harness reports each attempt
 under its activation. Findings are provider-reported and admission stays
@@ -28,17 +28,19 @@ python3 -B pilot.py controls "$run"
 
 The run command also accepts `--json`. Progress goes to stderr. Replay and
 controls are read-only and need only the matching scripts and the complete
-retained directory. Keep the entire directory private, including both installed
-executables. The passport retention period is one day. A failed collection
-leaves its partial directory for diagnosis. Choose another directory for a
-fresh run. A missing seal or inconsistent identity blocks replay.
+retained directory. Keep all retained files private for at most one day,
+including the installed executables and checker. A failed collection leaves
+its partial directory for diagnosis. Choose another directory for a fresh
+run. A missing seal or inconsistent identity blocks replay.
 
 ## Read the evidence
 
 1. Before building, `plan.json` pins the candidate bytes, passport, source
    digests, cases, rule, activation order, test selection, flags and allowed
-   fields. `commit` identifies the checkout HEAD and `dirty` concerns the measured
-   sources. The same video in this session gets its known position, including
+   fields. New runs require format 2 and the pinned canonical node.
+   The plan stores its repository path and the SHA-256 of the retained
+   `candidate.yaml`. `commit` identifies the checkout HEAD. `dirty` covers
+   the measured sources. The same video in this session gets its known position, including
    zero. Otherwise the saved API value applies. The inclusive tolerance is
    500 ms of media time.
 2. Separate SwiftPM builds produce A and B. B forces the first start to zero.
@@ -64,6 +66,36 @@ fresh run. A missing seal or inconsistent identity blocks replay.
    cannot establish viewer attention or production exposure. The local
    observer, slot assignment and producer are trusted. The seal detects
    changes under the retained inventory and supplies no external attestation.
+
+## Compare two readers
+
+The collector explicitly builds [ResumeOutcome](Sources/ResumeOutcome) from
+the same package in A's host scratch directory. SwiftPM may build another
+copy during B's tests. The collector invokes only the checked A product.
+It sends all 20 validated journals in one batch in plan order,
+including the disabled attempt. For each journal it supplies the run,
+activation, build, attempt, flag, requested video and expected media time
+fixed before launch. The Swift checker sees no Python verdicts. Python's
+original rule and the independent controls still apply.
+
+Before sealing, four separate numeric checks use an in-memory copy of the
+reference request with a synthetic 42 s projection, even if the actual
+first presentation was wrong or unobserved. Moving the target by ±500 and
+±501 ms must make Swift accept both limits and reject both values just
+outside. These checks add zero player launches and zero journal entries.
+
+`outcomes.json` records the plan and checker digests. Each Swift answer
+returns the attempt ID, observed operation ID and outcome. Python checks all
+three before attaching the activation, shipped artifact and journal digest.
+Missing, foreign, repeated, reordered or disagreeing answers stop collection
+before the seal. Offline replay recomputes the
+Python findings and compares them with the retained Swift answers.
+It only hashes the private copy of `ResumeOutcome`. The producer and inputs
+are shared, so agreement establishes local consistency.
+
+Historical archives without a format field keep their original draft
+revision and output. A replay rejects archives mixing draft data with
+format 2 evidence. A new run always uses the canonical node.
 
 Compare A's reference with enabled B's regression and rollback A. A later
 matching presentation leaves a wrong first frame violated. A missing first

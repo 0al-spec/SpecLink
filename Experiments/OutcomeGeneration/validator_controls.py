@@ -39,7 +39,12 @@ def check(generator: Path, work: Path) -> int:
         ("repeated-profile", 1, {"profile": "gate"}),
         ("injected-site", 0, {"owner": "Gate {}\nimport Darwin"}),
         ("reserved-type", 0, {"device": "Self"}),
-        ("aliased-type", 1, {"namespace": original[0]["namespace"]}),
+        ("aliased-type", 1, {"device": original[0]["device"]}),
+        ("name-shadows-site", 1, {"owner": "GateBinding"}),
+        ("namespace-field", 0, {"namespace": "Injected"}),
+        ("non-ascii-type", 0, {"owner": "TícketGate"}),
+        ("title-prefix", 0, {"owner": "badName"}),
+        ("trailing-newline", 0, {"owner": "Gate\n"}),
         ("external-path", 1, {"path": "../passport.json"}),
     ):
         rows = [dict(row) for row in original]
@@ -51,19 +56,42 @@ def check(generator: Path, work: Path) -> int:
     generate("duplicate-key", [repeated, *baseline[1:]], reject=True)
     rejected += 1
 
+    def reject_passport(label, document, rows):
+        data = json.dumps(document).encode()
+        rows[1]["passportDigest"] = "sha256:" + hashlib.sha256(data).hexdigest()
+        generate(label, [json.dumps(rows).encode(), baseline[1], data], reject=True)
+
+    # Rename a real binding on both sides to isolate naming checks from lookup and digest failures.
+    for name, identifier in (
+        ("dot", "resume.position"), ("empty", "resume--position"), ("uppercase", "Resume-position"),
+        ("prefix", "-resume-position"), ("suffix", "resume-position-"), ("digit", "resume-1position"),
+        ("reserved", "self"), ("collision", original[0]["binding"]), ("type-collision", "video-device"),
+    ):
+        doc = json.loads(baseline[2])
+        doc["spec"]["implementation"]["bindings"][0]["id"] = identifier
+        reject_passport(name, doc, [original[0], dict(original[1], binding=identifier)])
+        rejected += 1
+
+    def first_frame(spec):
+        return next(item for item in spec["evidence"]["probes"] if item["id"] == original[1]["probe"])
+
+    def swap_role(spec):
+        record = next(item for item in spec["implementation"]["elements"] if item["role"] == "recorder")
+        record["role"] = "consumer"
+
     for label, change in (
         ("invalid-schema", lambda doc: doc.pop("privacy")),
-        ("duplicate-probe", lambda doc: doc["evidence"]["probes"].append(doc["evidence"]["probes"][-1])),
-        ("lost-recorder", lambda doc: doc["evidence"]["probes"][-1].update(element_ids=["present"])),
-        ("optional", lambda doc: doc["evidence"]["probes"][-1].update(required=False)),
-        ("level-promotion", lambda doc: doc["evidence"]["probes"][-1].update(level="L8")),
-        ("recorder-as-input", lambda doc: doc["implementation"]["elements"][4].update(role="consumer")),
-        ("foreign-event", lambda doc: doc["evidence"]["probes"][-1].update(event="player.play.received")),
+        ("duplicate-probe", lambda doc: doc["evidence"]["probes"].append(first_frame(doc))),
+        ("lost-recorder", lambda doc: first_frame(doc).update(element_ids=["present"])),
+        ("optional", lambda doc: first_frame(doc).update(required=False)),
+        ("level-promotion", lambda doc: first_frame(doc).update(level="L8")),
+        ("recorder-as-input", swap_role),
+        ("foreign-event", lambda doc: first_frame(doc).update(event="player.play.received")),
+        ("wire-alias", lambda doc: first_frame(doc).update(element_ids=["present"], elementIds=["present", "record"])),
+        ("required-alias", lambda doc: doc["evidence"].update(required_level="L7", requiredLevel="L8")),
     ):
         document = json.loads(baseline[2])
         change(document["spec"])
-        data = json.dumps(document).encode()
-        rows = [original[0], dict(original[1], passportDigest="sha256:" + hashlib.sha256(data).hexdigest())]
-        generate(label, [json.dumps(rows).encode(), baseline[1], data], reject=True)
+        reject_passport(label, document, [original[0], dict(original[1])])
         rejected += 1
     return rejected

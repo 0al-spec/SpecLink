@@ -10,7 +10,7 @@ struct TicketTarget { let shouldOpen: Bool }
 enum TicketEffect { case closed, open }
 enum TicketReason: Equatable { case blocked, openedAfterExpiry }
 
-@SpecObject(TicketCheck.perform)
+@SpecObject(GateBinding.perform)
 struct Admit {
     @MainActor
     func callAsFunction(_ request: TicketRequest) throws -> Bool {
@@ -19,14 +19,14 @@ struct Admit {
 }
 
 private enum Access { case admit, deny }
-private enum Fact: Equatable { case selected(Access), received(Access) }
+private enum Fact: Equatable { case selected(Access), received(Access), returned(Bool) }
 
 // Local turnstile model. Read the latch independently of command acceptance.
 // Only the first latch state is compared here. Denial and transfer are checked separately.
 @MainActor
-final class TicketDevice {
+final class TicketDevice: OutcomeDevice {
     enum Fault {
-        case none, jam, missingFirst, earlyExpiry, changedInput, falseReply, off
+        case none, jam, missingFirst, stuckOpen, earlyExpiry, changedInput, falseReply, off
         case foreignFirst, foreignLater, duplicateFirst, reversed, offWithReading
     }
 
@@ -59,14 +59,16 @@ final class TicketDevice {
             },
             bind: { fault == .changedInput ? .admit : $0 },
             consume: { access in
-                // The local interlock can keep the latch closed despite a substituted admit.
-                if access == .admit && request.presentedAt < request.validUntil
-                    && fault != .jam && fault != .missingFirst { latch = .open }
+                // The interlock independently checks expiry, even for a substituted admit.
+                let unlock = access == .admit && request.presentedAt < request.validUntil
+                if fault == .stuckOpen || (unlock && fault != .jam && fault != .missingFirst) {
+                    latch = .open
+                }
                 return fault != .falseReply
             },
             onDecision: { facts.append(.selected($0)) },
             onInput: { command, _ in facts.append(.received(command)) },
-            onReturn: { _, _ in })
+            onReturn: { reply, _ in facts.append(.returned(reply)) })
     }
 
     typealias Reading = EffectObservation<String, TicketEffect>
@@ -101,18 +103,20 @@ private typealias Finding = Result<OutcomeVerdict<TicketReason>, OutcomeError>
 @MainActor
 func checkGate() throws -> Int {
     typealias Trial = (time: Int, fault: TicketDevice.Fault, facts: [Fact], reply: Bool, result: Finding)
-    let granted: [Fact] = [.selected(.admit), .received(.admit)]
-    let denied: [Fact] = [.selected(.deny), .received(.deny)]
+    let granted: [Fact] = [.selected(.admit), .received(.admit), .returned(true)]
+    let denied: [Fact] = [.selected(.deny), .received(.deny), .returned(true)]
     let cases: [Trial] = [
         (99, .none, granted, true, .success(.met)),
         (100, .none, denied, true, .success(.met)),
         (101, .none, denied, true, .success(.met)),
+        (101, .stuckOpen, denied, true, .success(.violated(.openedAfterExpiry))),
         (99, .jam, granted, true, .success(.violated(.blocked))),
         (99, .missingFirst, granted, true, .success(.unknown)),
         (99, .off, [], false, .success(.unavailable)),
         (99, .earlyExpiry, denied, true, .success(.violated(.blocked))),
-        (100, .changedInput, [.selected(.deny), .received(.admit)], true, .success(.met)),
-        (99, .falseReply, granted, false, .success(.met)),
+        // A closed first latch meets the effect rule despite a broken denial transfer.
+        (100, .changedInput, [.selected(.deny), .received(.admit), .returned(true)], true, .success(.met)),
+        (99, .falseReply, [.selected(.admit), .received(.admit), .returned(false)], false, .success(.met)),
         (99, .foreignFirst, granted, true, .failure(.scopeMismatch)),
         (99, .foreignLater, granted, true, .failure(.scopeMismatch)),
         (99, .duplicateFirst, granted, true, .failure(.duplicateFirst)),
@@ -135,11 +139,11 @@ func checkGate() throws -> Int {
 
         let generated = TicketDevice(test.fault)
         do {
-            let report = try TicketCheck.check(request, using: generated, availability: available)
+            let report = try GateBinding.check(request, using: generated)
             precondition(Finding.success(report.verdict) == baseline && report.returned == returned)
             precondition(report.entries == 1 && report.criterion == "ticket-expiry")
-            precondition(report.digest == TicketCheck.passportDigest)
-            precondition(report.obligation == TestObligation(code: 1, catalogDigest: TicketCheck.perform.catalogDigest))
+            precondition(report.digest == GateBinding.passportDigest)
+            precondition(report.obligation == TestObligation(code: 1, catalogDigest: GateBinding.perform.catalogDigest))
         } catch let error as OutcomeError {
             precondition(Finding.failure(error) == baseline, "generated \(test.fault)")
         }

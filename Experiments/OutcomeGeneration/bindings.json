@@ -5,11 +5,8 @@
     "criterion": "ticket-expiry",
     "binding": "gate-binding",
     "probe": "demo.gate.state",
-    "namespace": "TicketCheck",
     "owner": "Admit",
-    "request": "TicketRequest",
-    "device": "TicketDevice",
-    "reason": "TicketReason"
+    "device": "TicketDevice"
   },
   {
     "profile": "resume",
@@ -17,10 +14,7 @@
     "criterion": "player.resume.preserves-position",
     "binding": "resume-position",
     "probe": "present",
-    "namespace": "VideoCheck",
     "owner": "Resume",
-    "request": "VideoRequest",
-    "device": "VideoDevice",
-    "reason": "VideoReason"
+    "device": "VideoDevice"
   }
 ]

@@ -1,5 +1,6 @@
 """Compare generated Swift clients locally or around fresh PlayerResume captures."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,17 @@ def passports():
     return pins
 
 
+def verify_catalog(demo, bindings, pins):
+    # Match the generator's ordered raw input digests to BOTH compiled sites.
+    inputs = (bindings, pins["gate"], pins["resume"])
+    raw = b"".join(bytes.fromhex(item.removeprefix("sha256:")) for item in inputs)
+    expected = "sha256:" + hashlib.sha256(raw).hexdigest()
+    response = subprocess.check_output([demo, "catalog"], timeout=15)
+    sites = json.loads(response, object_pairs_hook=unique_object)
+    require(sites == dict(gate=expected, resume=expected), "stale OutcomeDemo catalog; rebuild with current inputs")
+    return expected
+
+
 def local(args, pins):
     import process_controls
     import validator_controls
@@ -37,11 +49,14 @@ def local(args, pins):
     counts = json.loads(subprocess.check_output([args.demo, "local"], timeout=60), object_pairs_hook=unique_object)
     require(counts.pop("gateDigest") == pins["gate"] and counts.pop("videoDigest") == pins["resume"],
             "generated passport drift")
-    require(counts == {"gate": 14, "video": 4}, "incomplete local matrix")
+    require(counts == {"gate": 15, "video": 4}, "incomplete local matrix")
     area = args.work / "validation"
     area.mkdir()
-    return dict(cases=counts, generator=digest(generator), rejected=validator_controls.check(generator, area),
-                foreign=process_controls.check(args.demo))
+    rejected = validator_controls.check(generator, area)
+    foreign = process_controls.check(args.demo)
+    process_controls.reject_stale(args.demo, generator, area, verify_catalog, pins)
+    return dict(cases=counts, generator=digest(generator), rejected=rejected, foreign=foreign,
+                staleCatalogRejected=True)
 
 
 def barrier(stream):
@@ -75,7 +90,16 @@ def exchange(demo, request, expected, capture):
                 child.kill()
 
 
-def live(args, pins):
+def finding(row):
+    if row["outcome"] != "violated":
+        return row["outcome"]
+    if row["effectMedia"] != row["media"]:
+        return "media"
+    require(abs(row["effect"] - row["expected"]["ms"]) > 500, "violation inside tolerance")
+    return "position"
+
+
+def live(args, pins, catalog):
     directory = args.work / "evidence"
     config = argparse.Namespace(directory=directory, scratch_path=args.scratch_path, cache_path=args.cache_path)
     programs = {directory / label / "PlayerResume" for label in pilot.FLAGS}
@@ -103,7 +127,8 @@ def live(args, pins):
                                lambda: original(command, env, payload))
         journal = json.loads(raw, object_pairs_hook=unique_object)
         projected = dict(target, operation=journal["operation"], outcome=answer["outcome"],
-                         calls=1, criterion=pilot.POSITION, digest=pins["resume"])
+                         calls=1, criterion=pilot.POSITION, digest=pins["resume"],
+                         catalogDigest=catalog, finding=answer["finding"])
         require(encoded(answer) == encoded(projected),
                 f"{case['name']}: generated scope, target or passport mismatch")
         attempts.append(dict(name=case["name"], activation=activation["id"], **answer))
@@ -119,6 +144,7 @@ def live(args, pins):
     for item, row, recorded in zip(attempts, python, swift, strict=True):
         for key in ("attempt", "operation", "outcome"):
             require(item[key] == row[key] == recorded[key], f"{item['name']}: mismatch in {key}")
+        require(item["finding"] == finding(row), f"{item['name']}: finding disagrees with the first frame")
         require(item["activation"] == recorded["activation"] and item["expectedMS"] == row["expected"]["ms"],
                 "mismatched target or activation")
     return dict(run=report["run"], seal=digest(directory / "seal.json"), comparison=report["comparison"],
@@ -151,11 +177,12 @@ def main():
     os.umask(0o077)
     args.work.mkdir(parents=True)
     pins, binary, bindings = passports(), digest(args.demo), digest(HERE / "bindings.json")
-    result = local(args, pins) if args.local else live(args, pins)
+    catalog = verify_catalog(args.demo, bindings, pins)
+    result = local(args, pins) if args.local else live(args, pins, catalog)
     require(digest(args.demo) == binary and passports() == pins and digest(HERE / "bindings.json") == bindings,
             "inputs changed during comparison")
     report = dict(mode="local" if args.local else "live", demo=binary, passports=pins,
-                  bindings=bindings, **result)
+                  bindings=bindings, catalogDigest=catalog, **result)
     write(args.work / "report.json", report)
     print(json.dumps(report, sort_keys=True, indent=2))
 

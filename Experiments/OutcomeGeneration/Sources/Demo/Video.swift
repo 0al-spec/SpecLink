@@ -25,11 +25,11 @@ struct VideoEffect {
     let positionMS: Int
 }
 
-enum VideoReason { case media, position }
+enum VideoReason: String { case media, position }
 enum VideoError: Error { case scopeMismatch, invalidFlow, state, boundary }
 
 @MainActor
-@SpecObject(VideoCheck.perform)
+@SpecObject(ResumePosition.perform)
 struct Resume {
     func callAsFunction(_ request: VideoRequest) throws -> Bool {
         try deps.device.perform(request)
@@ -37,42 +37,47 @@ struct Resume {
 }
 
 @MainActor
-final class VideoDevice {
-    private(set) var target: VideoTarget?
-    private(set) var operation: String?
-    private(set) var calls = 0
+final class VideoDevice: OutcomeDevice {
+    enum State {
+        case initial
+        case pinned(VideoTarget)
+        case requested(VideoTarget)
+        case observed(VideoTarget, operation: String)
+    }
+    private(set) var state = State.initial
 
     func availability(_ request: VideoRequest) -> OutcomeAvailability {
         request.enabled ? .enabled : .disabled
     }
 
     func expected(_ request: VideoRequest) throws -> VideoTarget {
-        guard target == nil else { throw VideoError.state }
+        guard case .initial = state else { throw VideoError.state }
         let expected: VideoTarget
         if let prior = request.prior, prior.media == request.media, let time = prior.positionMS {
             expected = VideoTarget(media: request.media, expectedSource: "player", expectedMS: time)
         } else {
             expected = VideoTarget(media: request.media, expectedSource: "api", expectedMS: request.apiMS)
         }
-        target = expected
+        state = .pinned(expected)
         return expected
     }
 
     // Release the collector only once the target is fixed. The collector owns
     // process launch and sends the captured journal separately on the next line.
     func perform(_ request: VideoRequest) throws -> Bool {
-        guard let target, calls == 0 else { throw VideoError.state }
-        calls += 1
+        guard case let .pinned(target) = state else { throw VideoError.state }
+        state = .requested(target)
         try send(Ready(attempt: request.attempt, media: target.media,
                        expectedMS: target.expectedMS, expectedSource: target.expectedSource))
         return true
     }
 
     func observe(_ request: VideoRequest) throws -> [EffectObservation<String, VideoEffect>] {
-        guard calls == 1, operation == nil else { throw VideoError.state }
+        guard case let .requested(target) = state else { throw VideoError.state }
         let journal = try VideoJournal(readMessage(), for: request)
-        operation = journal.operation
-        return try journal.observations()
+        let effects = try journal.observations()
+        state = .observed(target, operation: journal.operation)
+        return effects
     }
 
     nonisolated static func compare(_ target: VideoTarget, _ actual: VideoEffect) -> EffectMatch<VideoReason> {
@@ -91,11 +96,11 @@ private struct Ready: Encodable {
 }
 
 private struct CheckedVideo: Encodable {
-    let attempt, operation, outcome: String
+    let attempt, operation, outcome, finding: String
     let expectedMS: Int
     let expectedSource, media: String
     let calls: Int
-    let criterion, digest: String
+    let criterion, digest, catalogDigest: String
 }
 
 private func readMessage() throws -> Data {
@@ -113,12 +118,18 @@ private func send(_ message: some Encodable) throws {
 func checkAttempt() throws {
     let request = try JSONDecoder().decode(VideoRequest.self, from: readMessage())
     let device = VideoDevice()
-    let result = try VideoCheck.check(request, using: device, availability: device.availability(request))
-    guard let target = device.target, let operation = device.operation else { throw VideoError.state }
+    let result = try ResumePosition.check(request, using: device)
+    guard case let .observed(target, operation) = device.state else { throw VideoError.state }
+    let finding: String
+    switch result.verdict {
+    case .violated(let reason): finding = reason.rawValue
+    default: finding = result.verdict.status
+    }
     try send(CheckedVideo(
-        attempt: request.attempt, operation: operation, outcome: result.verdict.status,
+        attempt: request.attempt, operation: operation, outcome: result.verdict.status, finding: finding,
         expectedMS: target.expectedMS, expectedSource: target.expectedSource, media: target.media,
-        calls: device.calls, criterion: result.criterion, digest: result.digest
+        calls: result.entries, criterion: result.criterion, digest: result.digest,
+        catalogDigest: ResumePosition.perform.catalogDigest
     ))
 }
 

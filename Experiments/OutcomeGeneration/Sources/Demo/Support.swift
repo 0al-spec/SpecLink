@@ -1,6 +1,38 @@
 import SpecLink
 import Synchronization
 
+@MainActor
+protocol OutcomeDevice: AnyObject, Sendable {
+    associatedtype Request
+    associatedtype Target
+    associatedtype Effect
+    associatedtype Reason
+
+    func availability(_ request: Request) -> OutcomeAvailability
+    func expected(_ request: Request) throws -> Target
+    func perform(_ request: Request) throws -> Bool
+    func observe(_ request: Request) throws -> [EffectObservation<String, Effect>]
+    nonisolated static func compare(_ target: Target, _ effect: Effect) -> EffectMatch<Reason>
+}
+
+@MainActor
+func evaluateOutcome<Device: OutcomeDevice>(
+    _ request: Device.Request, using device: Device, scope: String, site: SpecSite,
+    criterion: String, digest: String, obligation: TestObligation, invoke: () throws -> Bool
+) throws -> OutcomeResult<Device.Reason> {
+    guard !scope.isEmpty else { throw AttemptError.emptyScope }
+    let available = device.availability(request)
+    let target = try device.expected(request)
+    let expectation = OutcomeCheck(scope: scope, target: target, rule: Device.compare)
+    let entry = OutcomeEntry()
+    let returned = try SpecRuntime.withOperation(entry.operation, sink: entry, perform: invoke)
+    let entries = try entry.count(at: site)
+    let readings = try device.observe(request)
+    let verdict = try expectation.check(readings, availability: available)
+    return OutcomeResult(verdict: verdict, returned: returned, criterion: criterion,
+                         digest: digest, obligation: obligation, entries: entries)
+}
+
 struct OutcomeResult<Reason> {
     let verdict: OutcomeVerdict<Reason>
     let returned: Bool
@@ -11,7 +43,7 @@ struct OutcomeResult<Reason> {
 }
 
 enum AttemptError: Error {
-    case emptyScope, availabilityMismatch, invalidEntry
+    case emptyScope, invalidEntry
 }
 
 /// The probe sees entry into the request wrapper, including on a disabled

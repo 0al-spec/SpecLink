@@ -2,7 +2,8 @@ import Admission
 
 // The resume binding in Experiments/OutcomeGeneration links the command marked
 // @SpecObject(ResumePosition.perform) to the generated, checked Player.resume().
-// This public Admission client uses the local playback model.
+// This public Admission client uses the local playback model. Its reports name
+// the criterion. The test target binds scenarios to individual checks.
 @main
 struct Current {
     @MainActor

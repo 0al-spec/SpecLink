@@ -128,7 +128,7 @@ private func send(_ message: some Encodable) throws {
 }
 
 @MainActor
-func checkAttempt() throws {
+package func checkAttempt() throws {
     let request = try JSONDecoder().decode(VideoRequest.self, from: readMessage())
     let device = VideoDevice()
     let result = try ResumePosition.check(request, using: device)
@@ -147,7 +147,7 @@ func checkAttempt() throws {
 }
 
 // Numeric controls, independent of the 100 ms granularity of the rendered fixture.
-func checkVideo() throws -> Int {
+package func checkVideo() throws -> Int {
     let target = VideoTarget(media: "clip-a", expectedSource: "api", expectedMS: 42_000)
     let cases = [(-501, false), (-500, true), (500, true), (501, false)]
     for (offset, allowed) in cases {

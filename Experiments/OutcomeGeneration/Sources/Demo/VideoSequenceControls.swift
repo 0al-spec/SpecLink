@@ -3,7 +3,7 @@ import SpecLink
 // Typed model only. The live journal has fixed first/later fields and cannot
 // represent duplicate or out-of-order slots. Never feed this model to the wire decoder.
 @MainActor
-func checkVideoSequence() throws -> Int {
+package func checkVideoSequence() throws -> Int {
     typealias Reading = EffectObservation<String, VideoEffect>
     typealias Finding = Result<OutcomeVerdict<VideoReason>, OutcomeError>
     let effect = VideoEffect(media: "clip-a", positionMS: 42_000)

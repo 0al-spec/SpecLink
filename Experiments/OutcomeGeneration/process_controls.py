@@ -7,25 +7,22 @@ from uuid import uuid4
 
 
 def reject_stale(demo, generator, area, verify_catalog, pins):
-    # The generator accepts a fresh owner name. A client built with the old catalog must refuse it.
+    # Keep the same valid bindings but change the bytes pinned by the catalog.
     here = Path(__file__).resolve().parent
-    rows = json.loads((here / "bindings.json").read_bytes())
-    gate, = (row for row in rows if row["profile"] == "gate")
-    gate["owner"] = "Alternate" + gate["owner"]
-    config = area / "renamed.json"
-    config.write_text(json.dumps(rows, indent=2) + "\n")
-    output = area / "Renamed.swift"
+    config = area / "reformatted.json"
+    config.write_bytes((here / "bindings.json").read_bytes() + b"\n")
+    output = area / "Reformatted.swift"
     subprocess.run([generator, config, here.parent / "TicketGate/passport.json",
                     here.parent / "PlayerResume/passport.json", output], check=True, timeout=15)
     if not output.is_file() or not output.stat().st_size:
-        raise ValueError("expected successful generation for renamed owner")
+        raise ValueError("expected successful generation for reformatted bindings")
     try:
         verify_catalog(demo, hashlib.sha256(config.read_bytes()).hexdigest(), pins)
     except ValueError as error:
         if "stale OutcomeDemo catalog" in str(error):
             return
         raise
-    raise ValueError("accepted a demo built for a different owner")
+    raise ValueError("accepted a demo built for different binding bytes")
 
 
 def check(demo):

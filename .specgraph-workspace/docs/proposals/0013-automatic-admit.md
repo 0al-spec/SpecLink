@@ -26,7 +26,7 @@ return. A trusted local sensor assigns the attempt and order.
 | Case | Decision → controller | First response → later | Effect |
 | --- | --- | --- | --- |
 | Valid ticket, jam | admit → admit | closed → open | violated |
-| Presented at 99, expires at 100 | deny → deny (reply `true`) | closed | `.violated(.blocked)` |
+| Injected early denial at 99, expires at 100 | deny → deny (reply `true`) | closed | `.violated(.blocked)` |
 | Expired ticket, fast relock | deny → deny | open → closed | violated |
 | Expired ticket, changed input | deny → admit | closed | met, transfer failed |
 | Valid ticket, lost first reading | admit → admit | missing → open | unknown |

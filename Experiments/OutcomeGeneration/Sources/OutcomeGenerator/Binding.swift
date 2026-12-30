@@ -2,7 +2,28 @@ import CryptoKit
 import FeaturePassport
 import Foundation
 
-private enum Profile: String, CaseIterable { case gate, resume }
+private enum Profile: String, CaseIterable, Decodable { case gate, resume }
+
+private struct Selection: Decodable {
+    let profile: Profile
+    let passportDigest, criterion, binding, probe, owner, device: String
+    let exportAdmit: Bool?
+
+    // The exported façade has one reviewed operator. A different adapter
+    // needs review even when its type has a compatible call signature.
+    func validateAdapter() throws {
+        switch profile {
+        case .gate:
+            guard exportAdmit == true, owner == "AdmitCommand", device == "TicketDevice" else {
+                throw Problem("Admit requires the opted-in gate command and ticket device")
+            }
+        case .resume:
+            guard exportAdmit == nil, owner == "Resume", device == "VideoDevice" else {
+                throw Problem("Resume requires its video adapter and cannot export Admit")
+            }
+        }
+    }
+}
 
 /// Only the reviewed sidecar names Swift types. Passport content is data, never source code.
 struct OutcomeBinding {
@@ -10,40 +31,42 @@ struct OutcomeBinding {
     let passportDigest, criterion, binding, probe, level: String
 
     let namespace, owner, device: String
+    let exportAdmit: Bool
 
     static func load(bindings: Data, gate: Data, resume: Data) throws -> [Self] {
-        try checkMembers(bindings)
-        let rows = try JSONDecoder().decode([[String: String]].self, from: bindings)
         let fields: Set<String> = ["profile", "passportDigest", "criterion", "binding", "probe", "owner", "device"]
-        guard rows.count == Profile.allCases.count, rows.allSatisfy({ Set($0.keys) == fields }) else {
-            throw Problem("Expected exactly two outcome bindings with only the supported fields")
+        guard let objects = try checkMembers(bindings) as? [[String: Any]], objects.count == Profile.allCases.count else {
+            throw Problem("Expected two outcome bindings")
         }
-        var names = Set<String>()
+        let rows = try JSONDecoder().decode([Selection].self, from: bindings)
+        for (row, object) in zip(rows, objects) {
+            let expected = row.profile == .gate ? fields.union(["exportAdmit"]) : fields
+            guard Set(object.keys) == expected else { throw Problem("Unsupported or missing binding fields") }
+        }
+        var names = Set(["Admit", "AdmitAction", "AdmitReport", "TicketRequest"])
         return try Profile.allCases.enumerated().map { index, profile in
-            let row = try only(rows, where: { $0["profile"] == profile.rawValue }, label: "profile \(profile.rawValue)")
-            guard let owner = row["owner"], let device = row["device"], let id = row["binding"] else {
-                throw Problem("Missing owner, device or binding ID")
-            }
-            let namespace = try swiftNamespace(id)
-            for name in [namespace, owner, device] {
+            let row = try only(rows, where: { $0.profile == profile }, label: "profile \(profile.rawValue)")
+            let namespace = try swiftNamespace(row.binding)
+            for name in [namespace, row.owner, row.device] {
                 guard validType(name), names.insert(name).inserted else {
                     throw Problem("Unsafe or duplicate Swift type name")
                 }
             }
-            guard ["criterion", "probe"].compactMap({ row[$0] }).allSatisfy(validID) else {
+            try row.validateAdapter()
+            guard validID(row.criterion), validID(row.probe) else {
                 throw Problem("Invalid local criterion or probe ID")
             }
             let bytes = profile == .gate ? gate : resume
             try checkMembers(bytes)
             guard try PassportValidator().validate(bytes).isEmpty else { throw Problem("Invalid FeaturePassport") }
             let digest = "sha256:" + SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            guard row["passportDigest"] == digest else { throw Problem("Stale passport digest") }
+            guard row.passportDigest == digest else { throw Problem("Stale passport digest") }
             let passport = try JSONDecoder().decode(Passport.self, from: bytes)
             let spec = passport.spec
             let implementation = spec.implementation
-            let criterion = try only(spec.intent.acceptance_criteria, where: { $0.id == row["criterion"] }, label: "criterion")
-            let binding = try only(implementation.bindings, where: { $0.id == row["binding"] }, label: "binding")
-            let probe = try only(spec.evidence.probes, where: { $0.id == row["probe"] }, label: "probe")
+            let criterion = try only(spec.intent.acceptance_criteria, where: { $0.id == row.criterion }, label: "criterion")
+            let binding = try only(implementation.bindings, where: { $0.id == row.binding }, label: "binding")
+            let probe = try only(spec.evidence.probes, where: { $0.id == row.probe }, label: "probe")
             guard binding.acceptance_criteria_ids == [criterion.id], probe.required,
                   Set(binding.element_ids).count == binding.element_ids.count,
                   Set(probe.element_ids).isSubset(of: binding.element_ids) else {
@@ -73,7 +96,8 @@ struct OutcomeBinding {
                 }
             }
             return Self(code: UInt32(index + 1), passportDigest: digest, criterion: criterion.id, binding: binding.id,
-                        probe: probe.id, level: probe.level, namespace: namespace, owner: owner, device: device)
+                        probe: probe.id, level: probe.level, namespace: namespace, owner: row.owner, device: row.device,
+                        exportAdmit: row.exportAdmit == true)
         }
     }
 }
@@ -130,7 +154,8 @@ private struct Passport: Decodable {
 
 // Foundation collapses duplicate keys. Every object member contributes exactly
 // one colon outside JSON strings, even if an escaped spelling aliases another key.
-private func checkMembers(_ data: Data) throws {
+@discardableResult
+private func checkMembers(_ data: Data) throws -> Any {
     func count(_ value: Any) -> Int {
         if let object = value as? [String: Any] { return object.count + object.values.map(count).reduce(0, +) }
         if let array = value as? [Any] { return array.map(count).reduce(0, +) }
@@ -145,4 +170,5 @@ private func checkMembers(_ data: Data) throws {
         else if !quoted && byte == 58 { members += 1 }
     }
     guard members == count(decoded) else { throw Problem("Duplicate JSON member") }
+    return decoded
 }

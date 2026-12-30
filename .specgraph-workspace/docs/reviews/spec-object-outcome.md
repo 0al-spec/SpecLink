@@ -1,5 +1,9 @@
 # Can a Swift author describe an effect once?
 
+**Historical API.** The V4 prototype in #78 used an explicit
+`GateBinding.check` call. See the [current README](../../../Experiments/OutcomeGeneration/README.md)
+and [proposal 0013](../proposals/0013-automatic-admit.md) for `Admit(request)`.
+
 **Research protocol.** Starting from SpecLink `3f8b23b`, compare explicit
 [OutcomeCheck](../../../Sources/SpecLinkRuntime/OutcomeCheck.swift) calls
 with generated Swift for two models. Can a developer keep the domain code

@@ -12,6 +12,7 @@ import sys
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / "PlayerResume"))
 import collect
 import pilot
@@ -35,10 +36,12 @@ def prepare_paths(args):
 
 def sources():
     developer = HERE.parents[1] / "Developer"
+    consumer = HERE / "Consumer"
     files = [HERE / "Package.swift", HERE / "Package.resolved", developer / "Package.swift",
+             consumer / "Package.swift", consumer / "Package.resolved",
              *HERE.glob("*.py"), *pilot.HERE.glob("*.py")]
-    for tree in (HERE / "Sources", HERE / "Plugins", developer / "Sources/SpecLink",
-                 developer / "Sources/SpecLinkMacros"):
+    for tree in (HERE / "Sources", HERE / "Plugins", consumer / "Sources", consumer / "Negative",
+                 developer / "Sources/SpecLink", developer / "Sources/SpecLinkMacros"):
         files.extend(tree.rglob("*.swift"))
     return {str(file.resolve(strict=True).relative_to(HERE.parents[1])): (digest(file), file.stat().st_mtime_ns)
             for file in files}
@@ -82,6 +85,7 @@ def verify_catalog(demo, bindings, pins):
 
 def local(args, pins):
     import process_controls
+    import public_client
     import validator_controls
 
     counts = json.loads(subprocess.check_output([args.demo, "local"], timeout=60), object_pairs_hook=unique_object)
@@ -93,7 +97,9 @@ def local(args, pins):
     rejected = validator_controls.check(args.generator, area)
     foreign = process_controls.check(args.demo)
     process_controls.reject_stale(args.demo, args.generator, area, verify_catalog, pins)
-    return dict(cases=counts, rejected=rejected, foreign=foreign,
+    consumer = public_client.check(args.work / "consumer", args.scratch_path / "consumer", args.cache_path)
+    require(isinstance(consumer, dict) and consumer, "missing public consumer results")
+    return dict(cases=counts, rejected=rejected, foreign=foreign, consumer=consumer,
                 staleCatalogRejected=True)
 
 

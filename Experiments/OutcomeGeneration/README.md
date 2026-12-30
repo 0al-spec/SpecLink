@@ -1,61 +1,83 @@
-# Generate an outcome check for two Swift clients
+# Check the gate on an ordinary Swift call
 
-A turnstile can accept a command while the latch stays closed. In
-[Gate.swift](Sources/Demo/Gate.swift) the author gives the wrapper one
-device and asks for both the return value and the observed outcome.
+A turnstile can acknowledge a command while its latch stays closed.
+The [external client](Consumer/Sources/Consumer/Client.swift) imports
+`Admission`. In a throwing `@MainActor` function, use the immutable
+default action for a normal gate.
 
 ```swift
-@SpecObject(GateBinding.perform)
-struct Admit {
-    @MainActor
-    func callAsFunction(_ request: TicketRequest) throws -> Bool {
-        try deps.device.perform(request)
-    }
+import Admission
+
+@MainActor
+func scan() throws -> AdmitReport {
+    let request = TicketRequest(presentedAt: 99)
+    let report = try Admit(request)
+    return report
 }
 ```
 
-`Admit.callAsFunction` returns a `Bool`.
-[`@SpecObject`](../../Sources/SpecLinkMacros/SpecLinkMacros.swift) adds
-dependencies, initializers and an entry probe. The generated
-`GateBinding.check` calls the handwritten [`evaluateOutcome`](Sources/Demo/Support.swift).
-It fixes the target before invoking `Admit`, checks entry and produces the
-verdict from sensor readings. `TicketDevice` requires a target before it
-can perform the command.
-
-From a throwing `@MainActor` function in the demo target, try a jammed latch.
+To inject a jammed gate, bind the action once in a local scope. Both
+calls use that configuration. Each gets a fresh device, scope and journal.
 
 ```swift
-let request = TicketRequest(scope: "trial", presentedAt: 99)
-let turnstile = TicketDevice(.jam)
-let report = try GateBinding.check(request, using: turnstile)
-// report.returned == true, report.verdict == .violated(.blocked)
+@MainActor
+func checkJam() throws {
+    let Admit = AdmitAction(.jam)
+    let request = TicketRequest(presentedAt: 99)
+    let report = try Admit(request)
+    let second = try Admit(request)
+    precondition(report.scope != second.scope)
+    precondition(report.receipt == .sent(true))
+    precondition(report.verdict == .violated(.blocked))
+}
 ```
 
-## What produces the call?
+The ticket expires at 100. The local binding leaves the default action
+unchanged. Neither caller prepares a target, records probes or invokes
+a separate check.
 
-1. The SwiftPM [build tool plugin](Plugins/OutcomeGeneration/plugin.swift)
-   runs [OutcomeGenerator](Sources/OutcomeGenerator/emit.swift) on the
-   [bindings sidecar](bindings.json) and two passports. It checks digests,
-   criterion and probe IDs, element roles and Swift anchor language.
-2. The sidecar names two Swift types per binding. The owner receives the
-   call and the device implements [OutcomeDevice](Sources/Demo/Support.swift),
-   including its `Request` and `Reason` types. The binding ID supplies the
-   namespace (`gate-binding` → `GateBinding`, `resume-position` → `ResumePosition`).
-3. The generator connects these types in `Outcome.generated.swift` under
-   the build scratch directory. It emits the site, dependency type and
-   `check` method. The device author supplies the target rule, sensor
-   and comparison.
+## Diagnose a result
 
-Both passports stay unchanged. Each sidecar row has seven fields. Five
-select the profile, passport digest, criterion, binding and probe. Two
-name Swift types, down from five in V1. Each adapter still needs an
-`@SpecObject` owner, an `OutcomeDevice` conformance and a typed `check` call.
+[AdmitReport](Sources/Demo/Gate.swift) separates the first latch response
+(`first`) from the most recent one (`last`). The verdict uses the first.
+Inspect `transfer` to compare `decision` and `input`, and `receipt` for the reply.
 
-The [TicketGate](../TicketGate/passport.json) L6 probe references
-`GateKit.resultingState`. The sidecar connects a separate local model,
-`TicketDevice`. The generator cannot discover that declaration from the
-passport. The [player](../PlayerResume/passport.json) presentation probe
-is L7 and the passport requires L8.
+| Model input | Transfer | Receipt | Expected verdict |
+| --- | --- | --- | --- |
+| `.jam` at 99, closed then open | aligned | `.sent(true)` | `.violated(.blocked)` |
+| `.changedInput` at 100, deny → admit but interlock stays closed | changed | `.sent(true)` | `.met` |
+| `.falseReply` at 99, opens | aligned | `.sent(false)` | `.met` |
+| `.off`, no command | not sent | `.notSent` | `.unavailable` |
+| `.missingFirst` at 99, later opening only | aligned | `.sent(true)` | `.unknown` |
+
+Malformed readings throw an `AdmissionError`. For example, a reading
+from another attempt produces `.scopeMismatch`.
+
+## What makes the call checked?
+
+The [#78 prototype](../../.specgraph-workspace/docs/reviews/spec-object-outcome.md)
+required a separate `GateBinding.check` call. The [SwiftPM plugin](Plugins/OutcomeGeneration/plugin.swift)
+now runs the [generator](Sources/OutcomeGenerator/emit.swift) with
+`exportAdmit` enabled only for the gate in [bindings.json](bindings.json).
+It emits the default `Admit` value and `AdmitAction.callAsFunction`.
+`AdmitCommand`, `TicketDevice` and `GateBinding` stay internal. The
+[raw command](Consumer/Negative/RawCommand.swift) and
+[Boolean-only result](Consumer/Negative/Boolean.swift) examples should
+fail to compile with an ordinary import.
+
+The handwritten [evaluateOutcome](Sources/Demo/Support.swift) fixes the
+target before invoking `AdmitCommand`. [`@SpecObject`](../../Sources/SpecLinkMacros/SpecLinkMacros.swift)
+supplies dependencies and an entry probe. The device records the first
+latch response before the command returns. The evaluator checks the
+readings and the public call returns the typed report.
+
+The [binding checks](Sources/OutcomeGenerator/Binding.swift) cover two
+specific adapters. The [TicketGate](../TicketGate/passport.json) L6 probe
+references `GateKit.resultingState`. The sidecar selects the separate
+`TicketDevice` model. This tests only part of `ticket-expiry`.
+The [player](../PlayerResume/passport.json) presentation probe is L7 and
+the passport requires L8. Local findings remain `provider_reported` with
+admission `not_evaluated`.
 
 ## Run from the repository root
 
@@ -77,14 +99,6 @@ The work and scratch directories must be new. The cache can be reused.
 Read `report.json` under `--work`. Keep live artifacts private for at most
 one day.
 
-## Read the result
-
-**Turnstile.** An expired ticket can produce `deny` while the controller
-receives `admit`. The interlock keeps the latch closed. The effect is
-`met` even though decision transfer failed. Conversely, opening and then
-relocking before return violates the rule. The device records the first
-reaction as it happens. This tests only part of `ticket-expiry`.
-
 **Live video.** [VideoDevice.perform](Sources/Demo/Video.swift) sends
 `Ready` with the fixed target, then returns `true` before receiving a
 [PlayerResume](../PlayerResume/README.md) response. The wrapper runs
@@ -92,12 +106,3 @@ outside the player. Even with the feature off, it records one entry.
 The [journal reader](Sources/Demo/VideoObservations.swift) checks the
 actual `play` count and receipt separately. With the feature off it
 expects zero calls and no receipt or frames.
-
-**[V4 results](../../.specgraph-workspace/docs/reviews/spec-object-outcome.md).**
-At `c6fb577`, the local checks covered 16 gate cases, four numeric limits
-and seven [typed video sequences](Sources/Demo/VideoSequenceControls.swift).
-Two live runs, including a clean clone, produced identical generated Swift
-and normalized readings. In each run, 19 of 20 launches reached `play` and
-18 had an observed first frame. Three readers shared the trusted journal
-and agreed on 12 met, 6 violated, 1 unavailable and 1 unknown.
-Findings remain `provider_reported` with admission `not_evaluated`.

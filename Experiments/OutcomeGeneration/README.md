@@ -1,5 +1,31 @@
 # Generate an `@SpecObject` command and check its first effect
 
+## Inspect a binding from the repository root
+
+On macOS 15+ with Swift 6.4, run the generator directly. Use a temporary
+directory outside the checkout for the build and cache.
+
+```sh
+pkg="$PWD/Experiments/OutcomeGeneration"
+base="$(mktemp -d)"
+swift run --package-path "$pkg" --scratch-path "$base/explain" \
+  --cache-path "$base/cache" --disable-experimental-prebuilts --force-resolved-versions \
+  OutcomeGenerator --explain "$pkg/bindings.json" "$pkg/contracts.json" \
+  "$pkg/../TicketGate/passport.json" "$pkg/../PlayerResume/passport.json"
+```
+
+Supply one passport per contract in contract order. `--explain` validates
+the inputs and prints deterministic JSON to stdout. It writes no Swift
+file and runs no application command.
+
+In `bindings`, find `resume`. Its `command` is `forwarded` and its
+`annotation` is `@SpecObject(ResumePosition.perform)`. The `present` probe
+has `level` L7 and the passport sets `requiredLevel` L8. `authorSupplies`
+lists the calls your code must support. `catalogDigest` identifies the
+ordered inputs. Swift still has to check the types.
+
+## Who writes `@SpecObject`?
+
 In the [printer build](Proof/Sources/Driver/Client.swift), the queue
 accepts cyan ink but the first sheet comes out magenta. One call
 reports both facts.
@@ -16,8 +42,6 @@ func printPage() throws {
     precondition(report.verdict == .violated(.wrongInk))
 }
 ```
-
-## Who writes `@SpecObject`?
 
 With `"command": "forwarded"`, the [SwiftPM plugin](Plugins/OutcomeGeneration/plugin.swift)
 runs the [generator](Sources/OutcomeGenerator/emit.swift) to write this
@@ -42,16 +66,18 @@ In both modes the [macro](../../Developer/Sources/SpecLinkMacros/SpecLinkMacros.
 supplies dependencies and records entry. The generated method runs the
 [evaluator](Sources/Demo/Support.swift), which fixes the target before
 the command and checks the first observation afterward. It requires one
-entry with the expected site, owner symbol and a source location. An
-invalid entry blocks the report after the command has run.
+entry with the expected operation, site and owner symbol, a nonempty path
+and positive line and column numbers. This integrity check trusts the
+author. It cannot authenticate the entry's origin. An invalid entry
+blocks the report after the command has run.
 
 ## Run from the repository root
 
-Use a Git checkout, Swift 6.4, macOS 15+ and Python 3.10+. Choose fresh
-work and scratch directories outside the checkout. The cache can be reused.
+The full checks also need Git and Python 3.10+. Use fresh work and scratch
+directories outside the checkout. The cache can be reused.
 
 ```sh
-pkg=Experiments/OutcomeGeneration
+pkg="$PWD/Experiments/OutcomeGeneration"
 base="$(mktemp -d)"
 python3 -B "$pkg/check.py" --local \
   --work "$base/work" --scratch-path "$base/scratch" --cache-path "$base/cache"
@@ -62,28 +88,6 @@ The [harness](check.py) tests `Admit(request)`, `player.resume()`,
 In `$base/work/report.json`, check `third.customExecuted` and
 `third.wrongReplyRejected`. Swift must reject an incompatible reply
 in a separate build.
-
-## Inspect a binding without running the command
-
-Reuse the generator built above. Supply one passport per contract, in
-contract order. `--explain` validates the same inputs as generation and
-prints deterministic JSON to stdout. It writes no Swift file.
-
-```sh
-bin="$(swift build --package-path "$pkg" --scratch-path "$base/scratch/client" \
-  --cache-path "$base/cache" --show-bin-path)"
-"$bin/OutcomeGenerator" --explain "$pkg/bindings.json" "$pkg/contracts.json" \
-  Experiments/TicketGate/passport.json Experiments/PlayerResume/passport.json
-"$bin/OutcomeGenerator" --explain "$pkg/Proof/bindings.json" "$pkg/Proof/contracts.json" \
-  "$pkg/Proof/Printer/passport.json"
-```
-
-In `bindings`, follow `print-first-sheet` through `print-delivery` to the
-`tray` probe. Compare `command`, `annotation`, `request` and `reply` with
-the Swift above. `authorSupplies` lists the calls your code must support,
-including the custom owner when selected. `catalogDigest` identifies the
-ordered inputs. Swift still has to check the types and the adapter has
-to observe the effect.
 
 ## Add and run your own profile
 
@@ -124,8 +128,10 @@ Confirmed disablement yields `.unavailable` without a play command.
 
 The [player guide](../PlayerResume/README.md) covers the ±500 ms rule,
 replay and trusted local observer. Keep live artifacts private for at most
-one day. In `--explain`, compare the probe's `level` (L7) with
-`requiredLevel` (L8). Local results remain `provider_reported` with
+one day. Local results remain `provider_reported` with
 admission `not_evaluated`.
 The [experiment](../../.specgraph-workspace/docs/proposals/0015-derive-adapters.md)
 leaves the public SpecLink SDK unchanged.
+
+See the [experiment results](../../.specgraph-workspace/docs/reviews/derive-adapters.md)
+for the reduction in repeated fields and the two live playback runs.

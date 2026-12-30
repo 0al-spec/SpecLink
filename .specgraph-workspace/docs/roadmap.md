@@ -40,7 +40,7 @@ The [M10 adoption record](reviews/m10-adoption.md) confirms [Executable Intent �
 
 **Admit · Can a caller skip the check?** [Proposal 0013](proposals/0013-automatic-admit.md) and [draft 0053](drafts/0013/SPECLINK-SPEC-0053.yaml) describe a local turnstile experiment where an ordinary Swift call returns the first latch verdict and the command receipt separately. The [public client report](reviews/automatic-admit.md) shows which bypasses the compiler and symbol graph checks detected.
 
-**Generated calls · What changes for another domain?** [Proposal 0014](proposals/0014-generic-outcome.md) and [draft 0054](drafts/0014/SPECLINK-SPEC-0054.yaml) connect the [gate and player calls](../../Experiments/OutcomeGeneration/README.md) to the same generator. A separate print desk tests a non-Boolean reply.
+**Generated calls · What changes for another domain?** [Proposal 0014](proposals/0014-generic-outcome.md) and [draft 0054](drafts/0014/SPECLINK-SPEC-0054.yaml) connect the [gate and player calls](../../Experiments/OutcomeGeneration/README.md) to the same generator. The [experiment report](reviews/generic-outcome.md) compares the first frames and a third operation with a non-Boolean reply.
 
 ## Choose a branch
 

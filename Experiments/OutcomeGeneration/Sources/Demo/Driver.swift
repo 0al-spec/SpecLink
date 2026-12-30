@@ -14,10 +14,11 @@ enum Driver {
                 FileHandle.standardOutput.write(try JSONEncoder().encode(catalog))
             case ["local"]:
                 struct Matrix: Encodable {
-                    let gate, video: Int
+                    let gate, video, videoSequences: Int
                     let gateDigest, videoDigest: String
                 }
                 let matrix = try Matrix(gate: checkGate(), video: checkVideo(),
+                                        videoSequences: checkVideoSequence(),
                                         gateDigest: GateBinding.passportDigest, videoDigest: ResumePosition.passportDigest)
                 FileHandle.standardOutput.write(try JSONEncoder().encode(matrix))
             case ["attempt"]:

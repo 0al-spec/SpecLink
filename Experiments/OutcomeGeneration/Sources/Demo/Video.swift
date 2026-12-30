@@ -38,6 +38,14 @@ struct Resume {
 
 @MainActor
 final class VideoDevice: OutcomeDevice {
+    enum Channel {
+        case live
+        case model([EffectObservation<String, VideoEffect>])
+    }
+    private let channel: Channel
+
+    init(_ channel: Channel = .live) { self.channel = channel }
+
     enum State {
         case initial
         case pinned(VideoTarget)
@@ -67,6 +75,7 @@ final class VideoDevice: OutcomeDevice {
     func perform(_ request: VideoRequest) throws -> Bool {
         guard case let .pinned(target) = state else { throw VideoError.state }
         state = .requested(target)
+        if case .model = channel { return request.enabled }
         try send(Ready(attempt: request.attempt, media: target.media,
                        expectedMS: target.expectedMS, expectedSource: target.expectedSource))
         return true
@@ -74,6 +83,10 @@ final class VideoDevice: OutcomeDevice {
 
     func observe(_ request: VideoRequest) throws -> [EffectObservation<String, VideoEffect>] {
         guard case let .requested(target) = state else { throw VideoError.state }
+        if case let .model(readings) = channel {
+            state = .observed(target, operation: "model")
+            return readings
+        }
         let journal = try VideoJournal(readMessage(), for: request)
         let effects = try journal.observations()
         state = .observed(target, operation: journal.operation)

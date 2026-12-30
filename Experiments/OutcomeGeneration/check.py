@@ -87,7 +87,7 @@ def local(args, pins):
     counts = json.loads(subprocess.check_output([args.demo, "local"], timeout=60), object_pairs_hook=unique_object)
     require(counts.pop("gateDigest") == pins["gate"] and counts.pop("videoDigest") == pins["resume"],
             "generated passport drift")
-    require(counts == {"gate": 16, "video": 4}, "incomplete local matrix")
+    require(counts == {"gate": 16, "video": 4, "videoSequences": 7}, "incomplete local matrix")
     area = args.work / "validation"
     area.mkdir()
     rejected = validator_controls.check(args.generator, area)

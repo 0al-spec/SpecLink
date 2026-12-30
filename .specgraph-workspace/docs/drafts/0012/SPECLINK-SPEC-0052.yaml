@@ -1,0 +1,140 @@
+id: SPECLINK-SPEC-0052
+title: Check the first frame shown after Player.resume() across two builds
+kind: spec
+created_at: '2026-12-30T11:59:10Z'
+updated_at: '2026-12-30T12:04:35Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0031
+- SPECLINK-SPEC-0033
+- SPECLINK-SPEC-0042
+- SPECLINK-SPEC-0050
+- SPECLINK-SPEC-0051
+refines:
+- SPECLINK-SPEC-0030
+inputs:
+- docs/proposals/0012-player-resume.md
+acceptance:
+- For player.resume.preserves-position, the first frame shown after resume of the same video must be within
+  0.5 seconds inclusive of the expected media time. Fix the expectation independently before resume. Use
+  a known player position, including zero, for this video in the current app session. If this video has
+  no known player position in this session, use the saved API position.
+- Observe the actual play argument and the first displayed frame independently for one resume attempt.
+  Detect a wrong start despite correct transfer. Recognize a correct start despite a different argument.
+  Neither a return nor a later matching frame can establish the first presentation.
+- Deliver and activate distinct builds A and B in an isolated channel. Bind observations to the selected
+  criterion revision, artifact, configuration, activation and operation. Reject a foreign journal even
+  when the values agree. Distinguish observed disablement from an unobserved outcome.
+- Start with all properties declared for each build. Keep player.resume.handles-expired-token visible
+  as a control with no observations. Separate test, delivery, availability, execution, effect, outcome
+  and admission. Identify the last supported step and first gap or contradiction for each attempt.
+- Return to A in a new activation with fresh observations. Retain the original A and B findings. Replay
+  the comparison from pinned inputs and approved projections without counting replay as execution. Keep
+  local findings provider_reported and admission not_evaluated.
+specification:
+  objective: Let a reviewer determine which build resumed at the expected position, where a regression
+    appeared and which promises still lack observations.
+  scope:
+    in:
+    - One local Swift pilot with a known saved API position and a video identified within an app session.
+    - Two build artifacts, an isolated delivery channel and an independent presentation observer with
+      an explicit observation boundary.
+    out:
+    - Choosing where to compute the play argument, handling missing API state or implementing token renewal.
+    - Production exposure, proof of physical display from a simulated surface, canonical adoption and
+      release admission.
+  bdd_scenarios:
+  - id: SPECLINK-RESUME-0052-UNKNOWN
+    scenario: Use the saved position before first playback
+    steps:
+    - Given the API reports 42 seconds and this video has unknown player time in the current app session
+    - When the viewer resumes the video
+    - Then the expected position is 42 seconds
+    - And if the test changes the play argument to zero the player has no position to restore and a first
+      frame at zero violates the criterion
+  - id: SPECLINK-RESUME-0052-KNOWN
+    scenario: Prefer a known position even at the beginning
+    steps:
+    - Given the API reports 42 seconds and the player remembers 10 seconds for this video in this session
+    - When the viewer resumes it
+    - Then observe the first displayed frame against the independent expectation of 10 seconds
+    - And repeat with a known zero and observe the first displayed frame against an expectation of zero
+    - And both presentations must meet the tolerance while a comparator control at 42 seconds against
+      10 must fail
+  - id: SPECLINK-RESUME-0052-SCOPE
+    scenario: Exclude state outside the video and app session
+    steps:
+    - Given the player remembers 10 seconds for one video and the API reports 42 seconds for both videos
+    - When the viewer first resumes the other video in that app session
+    - Then observe its first displayed frame within tolerance of 42 seconds
+    - And after the first process exits launch a second process and resume the original video with the
+      same API position
+    - And independently bind each launch to its process and session and observe the original video's first
+      frame within tolerance of 42 seconds in the second process
+  - id: SPECLINK-RESUME-0052-BOUNDARY
+    scenario: Include both half-second limits
+    steps:
+    - Given an independent expectation of 42 seconds
+    - When separate attempts on a 10 fps clip show first frames at 41.5, 42.5, 41.4 and 42.6 seconds
+    - Then both half-second offsets meet the criterion and both larger offsets violate it
+    - And a separate numeric comparator test rejects 41.499 and 42.501 seconds without claiming frame
+      observations
+  - id: SPECLINK-RESUME-0052-REGRESSION
+    scenario: Expose a wrong first frame behind a passing argument test
+    steps:
+    - Given both enabled builds should start at 42 seconds and both pass 42 to play
+    - When A shows 42 first and B shows zero first
+    - Then A meets the criterion and B violates it even if the argument test passes on both
+    - And a later frame at 42 in B cannot repair the finding
+    - And showing a different video at 42 seconds in the selected operation also violates the criterion
+  - id: SPECLINK-RESUME-0052-RECOVERY
+    scenario: Allow the player to restore the expected position
+    steps:
+    - Given the player already remembers 42 seconds for this video in the current session and the API
+      reports 42 seconds
+    - When the test deliberately changes the play argument to zero and the player restores its known position
+    - Then the observed first frame at 42 seconds meets the criterion and the observed input remains zero
+    - And repeat with the same player history and an API position of 17 seconds and observe the same result
+  - id: SPECLINK-RESUME-0052-OFF
+    scenario: Distinguish delivery from availability
+    steps:
+    - Given B is active and its configuration independently confirms resume is disabled
+    - When the reviewer inspects the release
+    - Then the report shows delivery and unavailability without assigning a playback result
+  - id: SPECLINK-RESUME-0052-FOREIGN
+    scenario: Reject a matching journal from another build
+    steps:
+    - Given the reviewer selected an enabled operation on B
+    - When a journal from A supplies the expected numbers
+    - Then the report identifies the scope mismatch and withholds that evidence from B
+    - And a frame from a different operation in B also yields a scope mismatch even at the expected time
+  - id: SPECLINK-RESUME-0052-LOSS
+    scenario: Lose the first frame observation
+    steps:
+    - Given a confirmed resume call on B with an observed argument of 42 seconds
+    - When the first frame observation is missing
+    - Then the outcome remains unknown and the call is still visible
+    - And silence alone establishes neither disabled playback nor why the observation is missing
+  - id: SPECLINK-RESUME-0052-INVENTORY
+    scenario: Show a declared property with no events
+    steps:
+    - Given both builds declare position preservation and expired token handling
+    - When only position preservation has observations
+    - Then each build still shows the token property with no observed outcome
+    - And no conclusion about usage or success follows from that gap
+  - id: SPECLINK-RESUME-0052-ROLLBACK
+    scenario: Activate A again after the regression
+    steps:
+    - Given the channel previously ran A and now runs B
+    - When the channel confirms a new activation of A
+    - Then only a fresh attempt can establish the current result
+    - And the first A result and the B regression remain visible in their original activations
+  - id: SPECLINK-RESUME-0052-REPLAY
+    scenario: Reproduce the release comparison
+    steps:
+    - Given retained inputs and scoped observations for both builds and the rollback
+    - When the reviewer repeats the evaluation without launching a player
+    - Then the same findings and gaps point to the same attempts without adding executions
+    - And all findings remain provider_reported with admission not_evaluated

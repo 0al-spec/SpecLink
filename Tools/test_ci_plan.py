@@ -89,6 +89,12 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(ci.required({path}, True), ci.ALL)
             self.assertEqual(ci.required({path}, False), {"catalog", "static-binding", "binding-receipts"})
 
+    def test_outcome_export_and_player_inputs_run_receipt_tests(self):
+        for path in ("Experiments/OutcomeHistory/export.py", "Experiments/PlayerResume/pilot.py",
+                     ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"):
+            for pr in (True, False):
+                self.assertEqual(ci.required({path}, pr), {"catalog", "binding-receipts"})
+
     def test_matrix_only_contains_selected_clients(self):
         self.assertEqual(ci.outputs(set())["clients"], "[]")
         self.assertEqual(ci.outputs({"catalog"})["clients"], "[]")

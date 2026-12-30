@@ -1,5 +1,5 @@
-// DESIGN ONLY · excluded from SwiftPM. The scenario key, policy-to-player
-// wiring and display fixture are proposed. See Current.swift for today's API.
+// DESIGN ONLY · excluded from SwiftPM. The scenario key exists in the example
+// tests. The policy-to-player wiring and display fixture below are proposed.
 import SpecLink
 import SpecTesting
 import Testing
@@ -44,8 +44,8 @@ func resumeTapped(on player: Player) throws -> PlaybackReport {
     try player.resume()
 }
 
-// Proposed test. The planned regression key links SPECLINK-RESUME-0052-REGRESSION
-// to ResumePosition.outcome. Fix 42 s before play, independently of startMS.
+// SPECLINK-RESUME-0052-REGRESSION checks the transfer and first presentation.
+// Fix 42 s before play, independently of startMS.
 // The observer reads the clip and timestamp from the first confirmed drawable
 // of this attempt. The rule requires the same clip within ±500 ms inclusive.
 @MainActor

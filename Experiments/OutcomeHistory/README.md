@@ -59,8 +59,8 @@ export. Only bounded codes and approved readings leave the journal.
 - Plan codes are local to the experiment. SpecGraph addresses BDD scenarios
   separately at the pinned revision. For example, [SPECLINK-RESUME-0052-SCOPE](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml#L72)
   describes two launches. The export records the node `SPECLINK-SPEC-0052`
-  and criterion pointers such as `/acceptance/0`. It supplies no mapping
-  from a plan case to a BDD scenario.
+  and criterion pointers such as `/acceptance/0`. The optional [BDD
+  projection](#bdd-scenarios) joins those cases without changing v2.
 - Each activation lists all passport criteria in order. A missing row
   invalidates the input. Only an explicit observation inventory can supply
   `{"tests": 0, "attempts": []}` for expired-token handling.
@@ -68,6 +68,42 @@ export. Only bounded codes and approved readings leave the journal.
   attempts. A different play input can still yield the correct first frame.
   A missing first reading leaves `unknown` even if a later frame matches.
   Confirmed disablement gives `unavailable`.
+
+## BDD scenarios
+
+For the pinned PlayerResume passport 0.1.1, the [Swift generator](../../Examples/PlayerResume/Sources/ScenarioGenerator)
+reads the native SpecGraph scenarios and [case map](../../Examples/PlayerResume/scenarios.json).
+Use the same trusted checkout as the [Swift tests](../../Examples/PlayerResume/README.md).
+Use a fresh archive from the [generated Player run](../OutcomeGeneration/README.md).
+The earlier R3 and R4 pins support history v2 only. Their passport and
+plan source differ from the revisions in this map. Build the tool outside
+the archive and give [the reader](scenarios.py) its absolute path.
+
+```sh
+swift build --package-path Examples/PlayerResume --product ScenarioGenerator
+BIN=$(swift build --package-path Examples/PlayerResume --show-bin-path)
+python3 -B Experiments/OutcomeHistory/scenarios.py \
+  --archive "$RUN" --revision "$MEASURED_COMMIT" \
+  --replay-sha256 "$REPLAY_SHA256" --generator "$BIN/ScenarioGenerator" \
+  --output "$PRIVATE/scenarios.json"
+```
+
+This replays the verified inputs for v2 and writes a separate
+`speclink.outcome_scenarios.v1` document under the same retention limit.
+The node, passport and plan source must match the measured run. The map
+and generator inputs are pinned separately at read time. Use
+`history_sha256` to match the v2 export and `catalog_sha256` to match
+the bytes of `ScenarioGenerator --explain`.
+
+Each row names the canonical scenario in `id` and its test key in `key`.
+Each observation retains its local case code in `scenario_id`. For example,
+`REGRESSION` addresses `/acceptance/1`, while the position measurement
+addresses `/acceptance/0`. The same attempt can inform both `REGRESSION`
+and `ROLLBACK`. Count distinct attempts using `attempt_count`.
+`other-api` stays in `unmapped`. `FOREIGN`, `INVENTORY` and `REPLAY`
+need checks beyond individual attempts, so their observation lists stay
+empty. The expired-token criterion remains unobserved. The projection
+reports `bdd_verdict=not_evaluated` and `admission=not_evaluated`.
 
 ## Trust and checks
 

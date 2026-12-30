@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "nodeID": "SPECLINK-SPEC-0052",
+  "nodeDigest": "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb",
+  "status": "outlined",
+  "gate": "none",
+  "passportID": "fp.speclink.player.resume",
+  "passportDigest": "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289",
+  "planDigest": "sha256:57ba174a81da89b0ea9c0c48314c3cb9963fe313b0a87e69ef2bd671435308f4",
+  "scenarios": [
+    {
+      "id": "SPECLINK-RESUME-0052-UNKNOWN",
+      "acceptance": "/acceptance/0",
+      "cases": ["cold", "unknown-time"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-KNOWN",
+      "acceptance": "/acceptance/0",
+      "cases": ["known-ten", "wrong-source", "known-zero"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-SCOPE",
+      "acceptance": "/acceptance/0",
+      "cases": ["other-video", "new-session"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-BOUNDARY",
+      "acceptance": "/acceptance/0",
+      "cases": ["plus-limit", "plus-outside", "minus-limit", "minus-outside"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-REGRESSION",
+      "acceptance": "/acceptance/1",
+      "cases": ["reference", "regression", "wrong-video"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-RECOVERY",
+      "acceptance": "/acceptance/1",
+      "cases": ["recovery", "recovery-17"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-OFF",
+      "acceptance": "/acceptance/2",
+      "cases": ["flag-off"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-FOREIGN",
+      "acceptance": "/acceptance/2",
+      "cases": [],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-LOSS",
+      "acceptance": "/acceptance/3",
+      "cases": ["no-witness"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-INVENTORY",
+      "acceptance": "/acceptance/3",
+      "cases": [],
+      "criteria": ["player.resume.preserves-position", "player.resume.handles-expired-token"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-ROLLBACK",
+      "acceptance": "/acceptance/4",
+      "cases": ["reference", "flag-off", "regression", "restored"],
+      "criteria": ["player.resume.preserves-position"]
+    },
+    {
+      "id": "SPECLINK-RESUME-0052-REPLAY",
+      "acceptance": "/acceptance/4",
+      "cases": [],
+      "criteria": ["player.resume.preserves-position"]
+    }
+  ]
+}

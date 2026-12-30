@@ -56,6 +56,7 @@ swift test --package-path Examples/PlayerResume
 | Описать обещание | [SpecGraph](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) задаёт критерий и BDD-сценарии. [FeaturePassport](../../Experiments/PlayerResume/passport.json) связывает критерий с кодом и наблюдателем. | Тот же критерий даёт типизированный адрес операции и теста. |
 | Реализовать правило | Автор задаёт [привязки](../../Experiments/OutcomeGeneration/bindings.json) и пишет [адаптер](../../Experiments/OutcomeGeneration/Sources/Demo/Video.swift). | Автор пишет правило выбора позиции и действие. Зависимости разрешают чтение снимка сессии и вызов плеера. |
 | Вызвать | [Плагин](../../Experiments/OutcomeGeneration/Plugins/OutcomeGeneration/plugin.swift) запускает [генератор](../../Experiments/OutcomeGeneration/Sources/OutcomeGenerator/emit.swift). Он создаёт метод `Player.resume()`. Макрос `@SpecObject` добавляет зависимости и регистрирует вход. | Вызов остаётся тем же. Генератор выводит больше связей из каталога и сигнатур. |
+| Связать тест | [Плагин тестов](Plugins/GenerateResumeScenarios/plugin.swift) читает узел и [карту привязок](scenarios.json). Автор выбирает сгенерированный ключ в `@Test`. | Генератор даёт ключи для каждого поддержанного профиля. |
 | Проверить | [Проверяющий код](../../Experiments/OutcomeGeneration/Sources/Demo/Support.swift) фиксирует цель, вызывает команду и сверяет [наблюдение](../../Experiments/OutcomeGeneration/Sources/Demo/VideoObservations.swift). | По привязке теста инструменты подключают независимое ожидание и наблюдателя. Реальный источник наблюдений предоставляет приложение. |
 
 ## Как распознать сценарий
@@ -66,10 +67,44 @@ swift test --package-path Examples/PlayerResume
 Отдельный случай `new-session` совпадает с `reference` по входам, но проверяет
 границу сессии. По числу 42 выбрать правильное наблюдение нельзя.
 
-В эталоне `ResumePosition.scenarios.regression` — предлагаемый ключ теста.
-Сегодня генератор выдаёт ключ обязательства `ResumePosition.outcome`.
-Привязка сценария к этому ключу и `MarkedClipScene` остаются частью замысла.
-[Конкретный план запуска](../../Experiments/PlayerResume/README.md) хранится отдельно.
+В [тесте](Tests/PlayerResumeTests/PlayerResumeTests.swift) уже работает запись
+
+```swift
+@Test(.verifies(ResumePosition.scenarios.regression))
+```
+
+При `swift test` [генератор](Sources/ScenarioGenerator/Projection.swift)
+создаёт ключи всех 12 сценариев в модуле тестов. Каждому ключу соответствуют
+ID, заголовок и шаги из `specification.bdd_scenarios`. Автор [карты](scenarios.json)
+указывает, какие случаи из плана и какие критерии паспорта относятся к сценарию.
+Генератор сверяет ревизии узла, паспорта, плана и карты, а также привязку
+к `Player.resume` и наблюдателю `present`. Посмотреть результат из корня репозитория
+можно без запуска плеера.
+
+```sh
+swift run --package-path Examples/PlayerResume ScenarioGenerator --explain
+```
+
+| Что ищем в этом тесте | Адрес |
+|---|---|
+| Обязательство о позиции первого кадра | `player.resume.preserves-position` → `/acceptance/0` |
+| Проверка регрессии между сборками | `SPECLINK-RESUME-0052-REGRESSION` → `/acceptance/1` |
+| Случаи из плана | `reference`, `regression`, `wrong-video` |
+
+При изменении узла, паспорта или плана сначала сверьте случаи с
+[таблицей в proposal 0012](../../.specgraph-workspace/docs/proposals/0012-player-resume.md).
+В карте обновите связи и SHA-256 нужных файлов. После проверки самой карты
+обновите `reviewedMap` в [генераторе](Sources/ScenarioGenerator/Projection.swift).
+Так перестановка двух существующих кодов потребует явного изменения
+привязки. Swift-файл с ключами пересоберёт плагин.
+
+Через `Test.current` тест читает собственную привязку, сверяет критерий и
+SHA-256 паспорта с отчётом плеера и проверяет первый кадр. Это локальная
+проверка модели. Для сравнения двух сборок есть [план прогона](../../Experiments/PlayerResume/README.md)
+и [привязка наблюдений](../../Experiments/OutcomeHistory/README.md#bdd-scenarios).
+Узел остаётся `outlined`. Само наличие ключа не подтверждает выполнение
+всех шагов. В эталоне ещё предстоит подключить `MarkedClipScene` и
+автоматическую передачу зависимостей из правила.
 
 Открывайте оба Swift-файла рядом. При изменении публичного API обновляйте
 `Current.swift` вместе с тестами. Меняйте `Target.swift` при пересмотре

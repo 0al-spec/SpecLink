@@ -1,0 +1,127 @@
+id: SPECLINK-SPEC-0054
+title: Generate checked calls for typed @SpecObject operations across domains
+kind: spec
+created_at: '2026-12-30T16:46:41Z'
+updated_at: '2026-12-30T16:50:49Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0050
+- SPECLINK-SPEC-0052
+refines: []
+inputs:
+- docs/proposals/0014-generic-outcome.md
+acceptance:
+- With dependencies configured once, let an ordinary external Swift client use try Admit(request) and
+  try player.resume() to obtain typed reports. Keep raw commands internal. Require no explicit check,
+  probe, observation or supplied verdict at either call site.
+- For Admit, Player.resume and PrintDesk.submit, generate each binding from a validated passport, criterion,
+  observation point and typed declaration. Keep domain names, types and rules out of the shared generator
+  and evaluator. Reject invalid bindings before issuing a command.
+- Fix the target independently before deciding. For all three operations require one actual @SpecObject
+  entry at the bound site and observations scoped to that attempt. Exercise the same public resume call
+  on builds A and B and evaluate each live capture before returning its report.
+- Apply the first-frame rule in SPECLINK-SPEC-0052 to the requested video. Distinguish the decision, actual
+  play input, command receipt and first presentation even when they disagree. Preserve a changed input
+  independently of the verdict.
+- Report confirmed disablement as unavailable and a missing first reading as unknown. Reject mismatched
+  or inconsistent evidence. State the observer boundary and keep local findings provider_reported with
+  admission not_evaluated.
+specification:
+  objective: Let a Swift author add a checked operation by declaring its binding and domain behavior while
+    keeping the ordinary application call.
+  scope:
+    in:
+    - One synchronous typed request passed to a callable or bound to a receiver with a no-argument method.
+    - The existing gate model, a live local player adapter and a print desk with a non-Boolean command
+      reply.
+    out:
+    - General Swift signature inference, arbitrary overloads and automatic discovery of trusted sensors.
+    - Authenticating the source of a local capture, production SDK integration, physical access, human
+      perception and release decisions.
+  bdd_scenarios:
+  - id: SPECLINK-GENERIC-0054-CLIENT
+    scenario: Use ordinary public calls
+    steps:
+    - Given a separate Swift client with explicitly configured dependencies
+    - When it calls Admit(request) and player.resume() through ordinary imports
+    - Then each returns its typed report and direct access to the raw commands fails to compile
+  - id: SPECLINK-GENERIC-0054-GATE
+    scenario: Preserve the checked gate call
+    steps:
+    - Given the same valid ticket and separately configured normal and jammed gates
+    - When both commands receive positive replies
+    - Then the normal opening meets the target and the jam violates it despite a later opening
+  - id: SPECLINK-GENERIC-0054-THIRD
+    scenario: Extend by declaration
+    steps:
+    - Given PrintDesk.submit with its own request, non-Boolean reply, effect and reason types
+    - When the author adds its declaration, passport and adapter without modifying the generator or evaluator
+    - Then the generated call preserves the reply and reports a match and a typed violation on separate
+      trials
+  - id: SPECLINK-GENERIC-0054-BINDING
+    scenario: Reject incorrect wiring
+    steps:
+    - Given a valid passport digest and compatible Swift types
+    - When a control substitutes a different criterion or a different observation point for the binding
+    - Then reject each substitution before issuing a command
+    - And separately reject a stale digest, ambiguous binding and incompatible binding type
+  - id: SPECLINK-GENERIC-0054-ATTEMPT
+    scenario: Isolate repeated calls
+    steps:
+    - Given one configured operation and identical requests
+    - When the client invokes it twice
+    - Then each attempt has its own scope and exactly one entry at its declared site
+    - And a matching reading from the other attempt fails the scope check
+  - id: SPECLINK-GENERIC-0054-LIVE
+    scenario: Connect resume to presentation
+    steps:
+    - Given a target of 42 seconds for the same video on the existing PlayerResume builds A and B
+    - When try player.resume() triggers each launch with a fresh launch value created beforehand in Swift
+    - Then observe 42 seconds at the actual play entry on both builds and require the player process to
+      return the matching launch value with its capture
+    - And link each capture to the build, activation, attempt, session and player operation
+    - And the first frame shown at 42 seconds on A meets the target while zero on B violates it
+    - And reject a foreign response or an old capture for an identical request
+    - And count neither numeric controls nor synthetic journals as live observations
+  - id: SPECLINK-GENERIC-0054-SOURCE
+    scenario: Select the position before play
+    steps:
+    - Given an API position of 42 seconds
+    - When this video has a known position of 10 seconds or zero in the current app session
+    - Then compare the first presented frame with that known position in each case
+    - And use 42 seconds for unknown time, history of another video or history from a prior session
+  - id: SPECLINK-GENERIC-0054-LIMIT
+    scenario: Check the first video and media time
+    steps:
+    - Given the requested video and a fixed target
+    - When numeric controls compare offsets of 500 and 501 milliseconds in both directions
+    - Then accept only the inclusive 500 millisecond boundary
+    - And a different video shown at the target time in this operation violates the rule
+  - id: SPECLINK-GENERIC-0054-TRANSFER
+    scenario: Distinguish a command from its effect
+    steps:
+    - Given a target of 42 seconds and an observed play receipt
+    - When the player receives 42 but shows zero first
+    - Then the outcome violates the rule even after a later matching frame
+    - And a separate attempt with 42 known in session, input changed to zero and 42 shown first meets
+      the rule while retaining the changed input
+  - id: SPECLINK-GENERIC-0054-OFF
+    scenario: Confirm disablement
+    steps:
+    - Given independent confirmation that playback is disabled
+    - When the client calls resume
+    - Then report unavailable with no play command, command receipt or frame
+  - id: SPECLINK-GENERIC-0054-LOSS
+    scenario: Retain an observation gap
+    steps:
+    - Given an enabled call with a play receipt
+    - When the first frame record is lost
+    - Then report unknown even if a later reading matches the target
+  - id: SPECLINK-GENERIC-0054-INVALID
+    scenario: Refuse invalid evidence
+    steps:
+    - Given a foreign operation, duplicate first reading, reversed slots or readings during disablement
+    - When the adapter or shared evaluator checks each input
+    - Then surface the corresponding error without assigning an outcome

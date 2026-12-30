@@ -7,15 +7,20 @@
     "probe": "demo.gate.state",
     "owner": "AdmitCommand",
     "device": "TicketDevice",
-    "exportAdmit": true
+    "host": "AdmitAction",
+    "member": "callAsFunction",
+    "shape": "request"
   },
   {
     "profile": "resume",
-    "passportDigest": "sha256:81c43cf5640d7618acbee010b0e1beb086629c3ec094619bd23beeef3f598ce1",
+    "passportDigest": "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289",
     "criterion": "player.resume.preserves-position",
     "binding": "resume-position",
     "probe": "present",
     "owner": "Resume",
-    "device": "VideoDevice"
+    "device": "VideoDevice",
+    "host": "Player",
+    "member": "resume",
+    "shape": "bound"
   }
 ]

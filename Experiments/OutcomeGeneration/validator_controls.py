@@ -1,58 +1,142 @@
-"""Exercise the host generator on disposable inputs. Re-pin mutations that target the semantic checks."""
+"""Run the host generator against disposable, independently mutated input sets."""
 import hashlib
 import json
-import subprocess
+import os
 from pathlib import Path
+import re
+import subprocess
 
 HERE = Path(__file__).resolve().parent
 
 
-def check(generator: Path, work: Path) -> int:
-    config = HERE / "bindings.json"
-    gate, player = (HERE.parent / name / "passport.json" for name in ("TicketGate", "PlayerResume"))
-    original = json.loads(config.read_bytes())
-    files = [work / name for name in ("bindings.json", "gate.json", "resume.json")]
-    baseline = [source.read_bytes() for source in (config, gate, player)]
-    rejected = 0
+def encoded(value):
+    return json.dumps(value, ensure_ascii=False).encode()
 
-    def generate(label, inputs, *, reject=False):
-        for path, data in zip(files, inputs, strict=True):
+
+def pin(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def verify_paths(source, rows, inputs):
+    # Check each extension together with its own operation, not just two matching totals.
+    digest = pin(b"".join(hashlib.sha256(data).digest() for data in inputs))
+    compact = "".join(source.split())
+    if compact.count("tryevaluateOutcome(") != len(rows) or compact.count("publicfunc") != len(rows):
+        raise ValueError("expected one generated evaluator and one public entry per binding")
+    for row, passport in zip(rows, inputs[2:], strict=True):
+        namespace = "".join(part.capitalize() for part in row["binding"].split("-"))
+        device = row["device"]
+        argument = "input" if row["shape"] == "request" else ""
+        parameter = "_input:Input" if argument else ""
+        path = (
+            f"enum{namespace}{{",
+            f'SpecSite(code:{row["code"]},catalogDigest:"{digest}")',
+            f'staticletpassportDigest="{pin(passport)}"',
+            f'staticletcriterion="{row["criterion"]}"',
+            f'letdependencies:{row["owner"]}.Dependencies=PerformDependencies(device:device)',
+            f'letowner={row["owner"]}(dependencies)',
+            f"letinvoke:@MainActor({device}.Request)throws->{device}.Reply=owner.callAsFunction",
+            "returntryevaluateOutcome(request,using:device,site:perform,"
+            f'ownerSymbol:"{row["owner"]}.callAsFunction",criterion:criterion,'
+            "digest:passportDigest,obligation:outcome,invoke:invoke)",
+            f'extension{row["host"]}{{@MainActorpublicfunc{row["member"]}({parameter})throws->Output{{',
+            f"let(request,device)=tryprepare({argument})",
+            f"letresult=try{namespace}.check(request,using:device)",
+            f"letreport:(OutcomeResult<{device}.Reason,{device}.Reply>,{device})throws->Output=Output.init(result:device:)",
+            "returntryreport(result,device)",
+        )
+        # Keep the test local to the generated declaration. Disallow a swapped owner, host or device.
+        body = compact.split(path[0], 1)[-1].split("enum", 1)[0]
+        if compact.count(path[0]) != 1 or any(body.count(token) != 1 for token in path[1:]):
+            raise ValueError(f'{row["profile"]}: incorrect generated invocation or catalog')
+
+
+def check(generator: Path, work: Path) -> int:
+    config = (HERE / "bindings.json").read_bytes()
+    policy = (HERE / "contracts.json").read_bytes()
+    rows, rules = json.loads(config), json.loads(policy)
+    passports = [(HERE.parent / item["passport"]).read_bytes() for item in rules]
+    original = [config, policy, *passports]
+    rejected = set()
+
+    def generate(label, inputs, error=None, *, env=None):
+        paths = [work / "selections.json", work / "policy.json",
+                 *(work / f"passport-{i}.json" for i in range(len(inputs) - 2))]
+        for path, data in zip(paths, inputs, strict=True):
             path.write_bytes(data)
         out = work / (label + ".swift")
-        result = subprocess.run([generator, *files, out], capture_output=True, text=True, timeout=30)
-        if reject:
-            if result.returncode <= 0 or out.exists() or not result.stderr.strip():
-                raise ValueError(f"{label}: expected refusal with a diagnostic and no generated code")
-        elif result.returncode or not out.is_file() or not out.stat().st_size:
-            raise ValueError(f"{label}: generator failed on the baseline: {result.stderr[-500:]}")
+        result = subprocess.run([generator, *paths, out], capture_output=True, text=True, env=env, timeout=30)
+        if error:
+            if result.returncode != 1 or out.exists() or result.stdout or not re.fullmatch(
+                    r"OutcomeGenerator: (?:" + error + r")[^\n]*\n", result.stderr):
+                raise ValueError(f"{label}: expected {error}, exit 1 and no generated code; "
+                                 f"got {result.returncode}: {result.stderr[-500:]}")
+            if label in rejected:
+                raise ValueError(f"repeated negative control: {label}")
+            rejected.add(label)
+            return
+        if result.returncode or not out.is_file() or not out.stat().st_size:
+            raise ValueError(f"{label}: generator failed on valid inputs: {result.stderr[-500:]}")
+        source = out.read_text()
+        verify_paths(source, json.loads(inputs[1]), inputs)
+        return source
 
-    generate("baseline", baseline)
-    rendered = (work / "baseline.swift").read_text()
-    if rendered.count("public let Admit = AdmitAction(") != 1 or rendered.count("extension AdmitAction {") != 1:
-        raise ValueError("baseline: expected one public Admit callable")
-    for row in original:
-        invocation = f'{row["owner"]}(PerformDependencies(device: device))(request)'
-        if rendered.count(invocation) != 1:
-            raise ValueError(f'{row["profile"]}: generated command missing or repeated')
+    generate("baseline", original)
+    # Positive controls: both Swift adapters and profiles can be renamed by declaration alone.
+    aliases = [dict(profile="north", owner="NorthCommand", device="NorthDevice", host="NorthAction", member="enter"),
+               dict(profile="south", owner="SouthCommand", device="SouthDevice", host="SouthAction", member="start")]
+    renamed = [[dict(item, **names) for item, names in zip(table, aliases, strict=True)] for table in (rows, rules)]
+    projection = generate("renamed", [*map(encoded, renamed), *passports])
+    generate("one-bound", [encoded([rows[1]]), encoded([rules[1]]), passports[1]])
+    generate("unordered-selection", [encoded(rows[::-1]), policy, *passports])
+
+    # Add the independent adapter without replacing either of the original entries.
+    proof = HERE / "Proof"
+    extra = json.loads((proof / "bindings.json").read_bytes())
+    additional = json.loads((proof / "contracts.json").read_bytes())
+    evidence = [(proof / item["passport"]).read_bytes() for item in additional]
+    combined = [*extra, *rows[::-1]]
+    reviewed = [encoded([*rules, *additional]), *passports, *evidence]
+    generate("three-operations", [encoded(combined), *reviewed])
+    # Keep the same three contracts, adapters and pinned passports. Cross exactly one reference.
+    for index, row in enumerate(combined):
+        neighbor = combined[(index + 1) % len(combined)]
+        for field in ("criterion", "probe"):
+            mutated = combined.copy()
+            mutated[index] = dict(row, **{field: neighbor[field]})
+            generate(f'crossed-{row["profile"]}-{field}', [encoded(mutated), *reviewed], "Contract mismatch")
+
+    generator_source = "\n".join(path.read_text() for path in (HERE / "Sources/OutcomeGenerator").rglob("*.swift"))
+    if re.search(r'"(?:gate|resume|gate-binding|resume-position|TicketGate|PlayerResume)"', generator_source):
+        raise ValueError("domain branch in shared generator")
+    for name in ("Admit", "AdmitAction", "TicketRequest", "AdmitReport", "TicketDevice", "AdmitCommand",
+                 "VideoDevice", "VideoRequest", "Player", "Resume", "VideoReason"):
+        if re.search(rf"\b{name}\b", generator_source + "\n" + projection):
+            raise ValueError(f"hard-coded domain symbol in generic path: {name}")
+
+    def reject(label, index, *, selection=None, contract=None, both=None, error):
+        selected, declared = dict(rows[index]), dict(rules[index])
+        for item, changes in ((selected, selection), (declared, contract), (selected, both), (declared, both)):
+            for field, value in (changes or {}).items():
+                if value is ...:
+                    del item[field]
+                else:
+                    item[field] = value
+        bindings, contracts = rows.copy(), rules.copy()
+        bindings[index], contracts[index] = selected, declared
+        generate(label, [encoded(bindings), encoded(contracts), *passports], error)
 
     for label, index, changes in (
         ("old-digest", 0, {"passportDigest": "sha256:" + "0" * 64}),
         ("decision", 0, {"probe": "demo.gate.choose"}),
         ("controller", 0, {"probe": "demo.gate.drive"}),
-        ("foreign-passport", 0, {"passportDigest": original[1]["passportDigest"]}),
+        ("foreign-passport", 0, {"passportDigest": rows[1]["passportDigest"]}),
         ("play-argument", 1, {"probe": "play"}),
-        ("foreign-criterion", 1, {"criterion": original[0]["criterion"]}),
+        ("foreign-criterion", 1, {"criterion": rows[0]["criterion"]}),
         ("silent-criterion", 1, {"criterion": "player.resume.handles-expired-token"}),
-        ("foreign-binding", 0, {"binding": original[1]["binding"]}),
-        ("repeated-profile", 1, {"profile": "gate"}),
-        ("injected-site", 0, {"owner": "Gate {}\nimport Darwin"}),
-        ("reserved-type", 0, {"device": "Self"}),
-        ("aliased-type", 1, {"device": original[0]["device"]}),
-        ("name-shadows-site", 1, {"owner": "GateBinding"}),
+        ("foreign-binding", 0, {"binding": rows[1]["binding"]}),
+        ("repeated-profile", 1, {"profile": rows[0]["profile"]}),
         ("namespace-field", 0, {"namespace": "Injected"}),
-        ("non-ascii-type", 0, {"owner": "TícketGate"}),
-        ("title-prefix", 0, {"owner": "badName"}),
-        ("trailing-newline", 0, {"owner": "Gate\n"}),
         ("external-path", 1, {"path": "../passport.json"}),
         ("old-admit-owner", 0, {"owner": "Admit"}),
         ("unreviewed-command", 0, {"owner": "AlternateCommand"}),
@@ -61,79 +145,179 @@ def check(generator: Path, work: Path) -> int:
         ("resume-device-substitution", 1, {"device": "OtherDisplay"}),
         ("entry-alias", 0, {"owner": "AdmitAction"}),
         ("device-entry-alias", 0, {"device": "AdmitReport"}),
-        ("missing-opt-in", 0, None),
-        ("disabled-export", 0, {"exportAdmit": False}),
-        ("numeric-export", 0, {"exportAdmit": 1}),
-        ("string-export", 0, {"exportAdmit": "true"}),
-        ("arbitrary-entry-name", 0, {"export": "Permit"}),
-        ("second-export", 1, {"exportAdmit": True}),
-        ("null-export", 1, {"exportAdmit": None}),
-        ("false-export", 1, {"exportAdmit": False}),
         ("foreign-profile", 0, {"profile": "public"}),
+        ("missing-host", 0, {"host": ...}),
+        ("changed-host", 0, {"host": "OtherHost"}),
+        ("changed-member", 1, {"member": "play"}),
+        ("changed-shape", 0, {"shape": "bound"}),
+        ("arbitrary-entry-name", 0, {"export": "Permit"}),
     ):
-        rows = [dict(row) for row in original]
-        if changes is None:
-            del rows[index]["exportAdmit"]
+        field, = changes
+        if field == "passportDigest":
+            error = "Stale passport digest"
+        elif field == "profile":
+            error = "Expected exactly one profile"
+        elif field not in rows[index] or changes[field] is ...:
+            error = "Unsupported or missing"
+        elif field in ("probe", "criterion", "binding"):
+            error = "Contract mismatch"
         else:
-            rows[index].update(changes)
-        generate(label, [json.dumps(rows).encode(), *baseline[1:]], reject=True)
-        rejected += 1
+            error = "Adapter mismatch"
+        reject(label, index, selection=changes, error=error)
+    for index, value in ((0, False), (0, 1), (0, "true"), (1, True), (1, None), (1, False)):
+        reject(f"obsolete-export-{index}-{value!r}", index, selection={"exportAdmit": value},
+               error="Unsupported or missing")
+    for field in ("member", "shape", "owner", "device"):
+        reject("missing-" + field, 1, selection={field: ...}, error="Unsupported or missing")
 
-    repeated = baseline[0].replace(b'"profile":', b'"pr\\u006ffile":"gate", "profile":', 1)
-    generate("duplicate-key", [repeated, *baseline[1:]], reject=True)
-    rejected += 1
+    reject("null-host", 1, selection={"host": None}, error="Invalid outcome declaration type")
+    reject("numeric-member", 1, selection={"member": 1}, error="Invalid outcome declaration type")
+    reject("boolean-code", 0, contract={"code": True}, error="Invalid outcome declaration type")
 
-    # Matching hashes alone cannot authorize the other profile's boundary.
-    swapped = [
-        dict(original[1], profile="gate", owner=original[0]["owner"], device=original[0]["device"], exportAdmit=True),
-        dict(original[0], profile="resume", owner=original[1]["owner"], device=original[1]["device"]),
-    ]
-    del swapped[1]["exportAdmit"]
-    generate("crossed-inputs", [json.dumps(swapped).encode(), baseline[2], baseline[1]], reject=True)
-    rejected += 1
+    # Rewriting both sides exercises source safety independently of adapter correspondence.
+    for label, index, changes in (
+        ("injected-site", 0, {"owner": "Gate {}\nimport Darwin"}),
+        ("reserved-type", 0, {"device": "Self"}),
+        ("aliased-type", 1, {"device": rows[0]["device"]}),
+        ("name-shadows-site", 1, {"owner": "GateBinding"}),
+        ("non-ascii-type", 0, {"owner": "TícketGate"}),
+        ("title-prefix", 0, {"owner": "badName"}),
+        ("trailing-newline", 0, {"owner": "Gate\n"}),
+        ("injected-host", 0, {"host": "Action {} //"}),
+        ("host-is-command", 0, {"host": rows[0]["owner"]}),
+        ("foreign-host", 0, {"host": rows[1]["host"]}),
+        ("host-is-site", 1, {"host": "ResumePosition"}),
+        ("entry-injection", 1, {"member": "resume() {} //"}),
+        ("entry-dot", 1, {"member": "video.resume"}),
+        ("entry-newline", 1, {"member": "resume\n"}),
+        ("entry-keyword", 1, {"member": "init"}),
+        ("entry-preparation", 1, {"member": "prepare"}),
+        ("entry-recursion", 1, {"member": "check"}),
+        ("entry-perform", 1, {"member": "perform"}),
+        ("member-collision", 1, {"member": "class"}),
+        ("foreign-syntax", 0, {"member": "`class`"}),
+        ("invalid-shape", 1, {"shape": "replay"}),
+        ("injected-binding", 0, {"binding": "gate {}\nimport Darwin"}),
+    ):
+        if "binding" in changes:
+            error = "Expected an ASCII"
+        elif "shape" in changes or "member" in changes:
+            error = "Adapter mismatch"
+        else:
+            error = "Unsafe or duplicate"
+        reject(label, index, both=changes, error=error)
 
-    # Preserve the valid passport and adapter pairs, then exchange just their profiles.
-    swapped = [dict(original[1], profile="gate", exportAdmit=True), dict(original[0], profile="resume")]
-    del swapped[1]["exportAdmit"]
-    generate("swapped-profiles", [json.dumps(swapped).encode(), baseline[2], baseline[1]], reject=True)
-    rejected += 1
+    for label, changes in (
+        ("zero-code", {"code": 0}),
+        ("reserved-field", {"passportDigest": rows[1]["passportDigest"]}),
+        ("duplicate-code", {"code": rules[0]["code"]}),
+        ("duplicate-id", {"passportID": rules[0]["passportID"]}),
+        ("duplicate-path", {"passport": rules[0]["passport"]}),
+        ("case-path", {"passport": rules[0]["passport"].lower()}),
+        ("traversal", {"passport": "../PlayerResume/passport.json"}),
+        ("nested-path", {"passport": "Data/PlayerResume/passport.json"}),
+        ("external-passport", {"passport": "/PlayerResume/passport.json"}),
+        ("missing-role-list", {"roles": ...}),
+        ("empty-roles", {"roles": {}}),
+        ("substituted-policy", {"roles": {"record": "consumer", "present": "observer"}}),
+        ("substituted-event", {"event": "player.play.received"}),
+        ("promoted-probe", {"level": "L8"}),
+        ("lowered-target", {"requiredLevel": "L7"}),
+        ("false-attribute", {"attributes": ["play_receipt"]}),
+        ("policy-export", {"exportAdmit": True}),
+        ("unreviewed-path", {"sourcePath": "/tmp/Proxy.swift"}),
+    ):
+        field, = changes
+        if field not in rules[1] or changes[field] is ...:
+            error = "Unsupported or missing"
+        elif field in ("passport", "code", "passportID"):
+            error = "Invalid or duplicate"
+        else:
+            error = "Wrong evidence|Wrong effect role"
+        reject(label, 1, contract=changes, error=error)
 
-    def reject_passport(label, document, rows):
-        data = json.dumps(document).encode()
-        rows[1]["passportDigest"] = "sha256:" + hashlib.sha256(data).hexdigest()
-        generate(label, [json.dumps(rows).encode(), baseline[1], data], reject=True)
+    reject("foreign-policy-id", 0, contract={"passportID": "fp.demo.other"}, error="Foreign passport")
+    reject("repeated-attribute", 0, contract={"attributes": ["gate_state", "gate_state"]}, error="Wrong evidence")
+    for label, index, changes in (
+        ("confirmed-controller", 0, {"probe": "demo.gate.drive"}),
+        ("confirmed-play", 1, {"probe": "play"}),
+        ("confirmed-criterion", 1, {"criterion": "player.resume.handles-expired-token"}),
+    ):
+        reject(label, index, both=changes, error="Expected a required|Wrong evidence")
 
-    # Rename a real binding on both sides to isolate naming checks from lookup and digest failures.
-    for name, identifier in (
+    # A duplicate key must not disappear during decoding, even with an escaped spelling.
+    for index, name in enumerate(("binding", "contract")):
+        inputs = original.copy()
+        inputs[index] = inputs[index].replace(b'"profile":', b'"pr\\u006ffile":"gate","profile":', 1)
+        generate("duplicate-" + name, inputs, "Duplicate JSON member")
+    generate("repeated-contract", [config, encoded([rules[0], rules[0]]), *passports], "Expected one binding")
+    generate("empty-selections", [b"[]", policy, *passports], "Unsupported or missing")
+    generate("swapped-passports", [config, policy, *reversed(passports)], "Stale passport digest")
+    generate("missing-passport", original[:-1], "Expected one binding")
+    generate("extra-passport", [*original, passports[0]], "Expected one binding")
+    generate("swapped-profiles", [encoded([dict(rows[0], profile="resume"), dict(rows[1], profile="gate")]),
+                                  policy, *passports], "Adapter mismatch")
+    generate("crossed-inputs", [encoded([dict(rows[0], passportDigest=rows[1]["passportDigest"]),
+                                       dict(rows[1], passportDigest=rows[0]["passportDigest"])]),
+                                policy, *reversed(passports)], "Foreign passport")
+
+    generate("stale-plan", original, "contracts changed after planning",
+             env=dict(os.environ, OUTCOME_PLUGIN_CONTRACTS="stale"))
+    schema_error = "Invalid FeaturePassport|Expected exactly one|Expected a required|Wrong evidence|Wrong effect role"
+
+    def reject_passport(label, index, document, changes=None, error=schema_error):
+        data = encoded(document)
+        selections, policies = rows.copy(), rules.copy()
+        selections[index] = dict(rows[index], passportDigest=pin(data), **(changes or {}))
+        policies[index] = dict(rules[index], **(changes or {}))
+        documents = passports.copy()
+        documents[index] = data
+        generate(label, [encoded(selections), encoded(policies), *documents], error)
+
+    # Rename the real binding in all three declarations and re-pin the document.
+    for label, identifier in (
         ("dot", "resume.position"), ("empty", "resume--position"), ("uppercase", "Resume-position"),
         ("prefix", "-resume-position"), ("suffix", "resume-position-"), ("digit", "resume-1position"),
-        ("reserved", "self"), ("collision", original[0]["binding"]), ("type-collision", "video-device"),
+        ("reserved", "self"), ("collision", rows[0]["binding"]), ("type-collision", "video-device"),
     ):
-        doc = json.loads(baseline[2])
-        doc["spec"]["implementation"]["bindings"][0]["id"] = identifier
-        reject_passport(name, doc, [original[0], dict(original[1], binding=identifier)])
-        rejected += 1
+        document = json.loads(passports[1])
+        document["spec"]["implementation"]["bindings"][0]["id"] = identifier
+        reject_passport(label, 1, document, dict(binding=identifier), "Expected an ASCII|Unsafe or duplicate")
 
     def first_frame(spec):
-        return next(item for item in spec["evidence"]["probes"] if item["id"] == original[1]["probe"])
+        return next(item for item in spec["evidence"]["probes"] if item["id"] == rows[1]["probe"])
 
     def swap_role(spec):
         record = next(item for item in spec["implementation"]["elements"] if item["role"] == "recorder")
         record["role"] = "consumer"
 
     for label, change in (
-        ("invalid-schema", lambda doc: doc.pop("privacy")),
-        ("duplicate-probe", lambda doc: doc["evidence"]["probes"].append(first_frame(doc))),
-        ("lost-recorder", lambda doc: first_frame(doc).update(element_ids=["present"])),
-        ("optional", lambda doc: first_frame(doc).update(required=False)),
-        ("level-promotion", lambda doc: first_frame(doc).update(level="L8")),
+        ("invalid-schema", lambda spec: spec.pop("privacy")),
+        ("duplicate-probe", lambda spec: spec["evidence"]["probes"].append(first_frame(spec))),
+        ("lost-recorder", lambda spec: first_frame(spec).update(element_ids=["present"])),
+        ("optional", lambda spec: first_frame(spec).update(required=False)),
+        ("level-promotion", lambda spec: first_frame(spec).update(level="L8")),
+        ("target-downgrade", lambda spec: spec["evidence"].update(required_level="L7")),
         ("recorder-as-input", swap_role),
-        ("foreign-event", lambda doc: first_frame(doc).update(event="player.play.received")),
-        ("wire-alias", lambda doc: first_frame(doc).update(element_ids=["present"], elementIds=["present", "record"])),
-        ("required-alias", lambda doc: doc["evidence"].update(required_level="L7", requiredLevel="L8")),
+        ("foreign-event", lambda spec: first_frame(spec).update(event="player.play.received")),
+        ("duplicate-source", lambda spec: first_frame(spec).update(element_ids=["present", "record", "record"])),
+        ("wire-alias", lambda spec: first_frame(spec).update(element_ids=["present"], elementIds=["present", "record"])),
+        ("required-alias", lambda spec: spec["evidence"].update(required_level="L7", requiredLevel="L8")),
+        ("ambiguous-passport-binding", lambda spec: spec["implementation"]["bindings"].append(spec["implementation"]["bindings"][0])),
+        ("unbound-probe", lambda spec: spec["implementation"]["bindings"][0]["element_ids"].remove("present")),
+        ("wrong-criterion", lambda spec: spec["implementation"]["bindings"][0].update(
+            acceptance_criteria_ids=["player.resume.handles-expired-token"])),
     ):
-        document = json.loads(baseline[2])
+        document = json.loads(passports[1])
         change(document["spec"])
-        reject_passport(label, document, [original[0], dict(original[1])])
-        rejected += 1
-    return rejected
+        reject_passport(label, 1, document)
+
+    # Exercise duplicate-member detection inside a re-pinned passport as well.
+    repeated = passports[1].replace(b'"required_level":', b'"required_level":"L8","required_level":', 1)
+    generate("duplicate-passport", [encoded([rows[0], dict(rows[1], passportDigest=pin(repeated))]),
+                                    policy, passports[0], repeated], "Duplicate JSON member")
+    gate = json.loads(passports[0])
+    state = next(item for item in gate["spec"]["evidence"]["probes"] if item["id"] == rows[0]["probe"])
+    state["attributes"].remove("gate_state")
+    reject_passport("missing-state", 0, gate)
+    return len(rejected)

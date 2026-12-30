@@ -2,110 +2,147 @@ import CryptoKit
 import FeaturePassport
 import Foundation
 
-private enum Profile: String, CaseIterable, Decodable { case gate, resume }
-
-private struct Selection: Decodable {
-    let profile: Profile
-    let passportDigest, criterion, binding, probe, owner, device: String
-    let exportAdmit: Bool?
-
-    // The exported façade has one reviewed operator. A different adapter
-    // needs review even when its type has a compatible call signature.
-    func validateAdapter() throws {
-        switch profile {
-        case .gate:
-            guard exportAdmit == true, owner == "AdmitCommand", device == "TicketDevice" else {
-                throw Problem("Admit requires the opted-in gate command and ticket device")
-            }
-        case .resume:
-            guard exportAdmit == nil, owner == "Resume", device == "VideoDevice" else {
-                throw Problem("Resume requires its video adapter and cannot export Admit")
-            }
-        }
-    }
+/// The reviewed contract authorizes the adapter and the observation boundary.
+/// A digest in the selection only pins the bytes chosen for that contract.
+private struct Contract: Decodable {
+    let profile, passport, passportID, criterion, binding, probe: String
+    let code: UInt32
+    let owner, device, host, member, shape: String
+    let requiredLevel, level, event: String
+    let attributes: [String]
+    let roles: [String: String]
 }
 
-/// Only the reviewed sidecar names Swift types. Passport content is data, never source code.
+private let selectionKeys: Set<String> = [
+    "profile", "passportDigest", "criterion", "binding", "probe", "owner", "device", "host", "member", "shape"
+]
+private let contractKeys = selectionKeys.subtracting(["passportDigest"]).union([
+    "passport", "passportID", "code", "requiredLevel", "level", "event", "attributes", "roles"
+])
+
+private func rows<T: Decodable>(_ type: T.Type, data: Data, keys: Set<String>) throws -> [T] {
+    guard let objects = try checkMembers(data) as? [[String: Any]], !objects.isEmpty,
+          objects.allSatisfy({ Set($0.keys) == keys }) else {
+        throw Problem("Unsupported or missing outcome declaration fields")
+    }
+    do { return try JSONDecoder().decode([T].self, from: data) }
+    catch { throw Problem("Invalid outcome declaration type") }
+}
+
 struct OutcomeBinding {
     let code: UInt32
     let passportDigest, criterion, binding, probe, level: String
+    let namespace, owner, device, host, member: String
+    let bound: Bool
 
-    let namespace, owner, device: String
-    let exportAdmit: Bool
-
-    static func load(bindings: Data, gate: Data, resume: Data) throws -> [Self] {
-        let fields: Set<String> = ["profile", "passportDigest", "criterion", "binding", "probe", "owner", "device"]
-        guard let objects = try checkMembers(bindings) as? [[String: Any]], objects.count == Profile.allCases.count else {
-            throw Problem("Expected two outcome bindings")
+    static func load(bindings: Data, contracts: Data, passports: [Data]) throws -> [Self] {
+        let selections = try rows([String: String].self, data: bindings, keys: selectionKeys)
+        let reviewed = try rows(Contract.self, data: contracts, keys: contractKeys)
+        guard reviewed.count == selections.count, passports.count == reviewed.count,
+              Set(reviewed.map(\.profile)).count == reviewed.count else {
+            throw Problem("Expected one binding and passport per reviewed contract")
         }
-        let rows = try JSONDecoder().decode([Selection].self, from: bindings)
-        for (row, object) in zip(rows, objects) {
-            let expected = row.profile == .gate ? fields.union(["exportAdmit"]) : fields
-            guard Set(object.keys) == expected else { throw Problem("Unsupported or missing binding fields") }
-        }
-        var names = Set(["Admit", "AdmitAction", "AdmitReport", "TicketRequest"])
-        return try Profile.allCases.enumerated().map { index, profile in
-            let row = try only(rows, where: { $0.profile == profile }, label: "profile \(profile.rawValue)")
-            let namespace = try swiftNamespace(row.binding)
-            for name in [namespace, row.owner, row.device] {
+        var names = reservedTypes
+        var codes = Set<UInt32>(), paths = Set<String>(), ids = Set<String>()
+        return try zip(reviewed, passports).map { contract, bytes in
+            let row = try only(selections, where: { $0["profile"] == contract.profile }, label: "profile")
+            guard validKebab(contract.profile), contract.code > 0, codes.insert(contract.code).inserted,
+                  contract.passport.range(of: #"^[A-Za-z0-9_-]+/passport\.json\z"#, options: .regularExpression) != nil,
+                  paths.insert(contract.passport.lowercased()).inserted,
+                  ids.insert(contract.passportID).inserted else {
+                throw Problem("Invalid or duplicate contract profile, site code, passport path or identity")
+            }
+            let namespace = try swiftNamespace(contract.binding)
+            for name in [namespace, contract.owner, contract.device, contract.host] {
                 guard validType(name), names.insert(name).inserted else {
                     throw Problem("Unsafe or duplicate Swift type name")
                 }
             }
-            try row.validateAdapter()
-            guard validID(row.criterion), validID(row.probe) else {
-                throw Problem("Invalid local criterion or probe ID")
+            guard validMember(contract.member), ["request", "bound"].contains(contract.shape),
+                  row["owner"] == contract.owner, row["device"] == contract.device, row["host"] == contract.host,
+                  row["member"] == contract.member, row["shape"] == contract.shape else {
+                throw Problem("Adapter mismatch or unsupported entry")
             }
-            let bytes = profile == .gate ? gate : resume
+            guard validID(contract.criterion), validID(contract.probe),
+                  row["criterion"] == contract.criterion, row["binding"] == contract.binding,
+                  row["probe"] == contract.probe else { throw Problem("Contract mismatch") }
+            let digest = "sha256:" + SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+            guard row["passportDigest"] == digest else { throw Problem("Stale passport digest") }
             try checkMembers(bytes)
             guard try PassportValidator().validate(bytes).isEmpty else { throw Problem("Invalid FeaturePassport") }
-            let digest = "sha256:" + SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            guard row.passportDigest == digest else { throw Problem("Stale passport digest") }
             let passport = try JSONDecoder().decode(Passport.self, from: bytes)
-            let spec = passport.spec
-            let implementation = spec.implementation
-            let criterion = try only(spec.intent.acceptance_criteria, where: { $0.id == row.criterion }, label: "criterion")
-            let binding = try only(implementation.bindings, where: { $0.id == row.binding }, label: "binding")
-            let probe = try only(spec.evidence.probes, where: { $0.id == row.probe }, label: "probe")
-            guard binding.acceptance_criteria_ids == [criterion.id], probe.required,
-                  Set(binding.element_ids).count == binding.element_ids.count,
-                  Set(probe.element_ids).isSubset(of: binding.element_ids) else {
-                throw Problem("Expected a required probe bound to the selected criterion")
-            }
-            // A projection may use less evidence than the declared outcome requires.
-            // These are the only boundaries understood by the two hand-written observers.
-            let roles: [String: String]
-            switch profile {
-            case .gate:
-                guard passport.metadata.passport_id == "fp.demo.ticket-gate", probe.level == "L6",
-                      spec.evidence.required_level == "L6", probe.event == "fp.feature.code_path.executed",
-                      probe.attributes?.contains("gate_state") == true else { throw Problem("Expected the gate state probe") }
-                roles = ["state": "composition"]
-            case .resume:
-                guard passport.metadata.passport_id == "fp.speclink.player.resume", probe.level == "L7",
-                      spec.evidence.required_level == "L8", probe.event == "player.first-frame.presented" else {
-                    throw Problem("Expected the first presentation probe")
-                }
-                roles = ["present": "observer", "record": "recorder"]
-            }
-            guard probe.element_ids.sorted() == roles.keys.sorted() else { throw Problem("Wrong effect elements") }
-            for id in probe.element_ids {
-                let element = try only(implementation.elements, where: { $0.id == id }, label: "element \(id)")
-                guard element.role == roles[id], element.anchors.count == 1, element.anchors[0].language == "swift" else {
-                    throw Problem("Wrong effect role or Swift anchor for \(id)")
-                }
-            }
-            return Self(code: UInt32(index + 1), passportDigest: digest, criterion: criterion.id, binding: binding.id,
-                        probe: probe.id, level: probe.level, namespace: namespace, owner: row.owner, device: row.device,
-                        exportAdmit: row.exportAdmit == true)
+            try passport.validate(contract)
+            return Self(code: contract.code, passportDigest: digest, criterion: contract.criterion,
+                        binding: contract.binding, probe: contract.probe, level: contract.level,
+                        namespace: namespace, owner: contract.owner, device: contract.device,
+                        host: contract.host, member: contract.member, bound: contract.shape == "bound")
         }
     }
 }
 
+private extension Passport {
+    func validate(_ contract: Contract) throws {
+        guard metadata.passport_id == contract.passportID else { throw Problem("Foreign passport") }
+        let implementation = spec.implementation
+        let criterion = try only(spec.intent.acceptance_criteria, where: { $0.id == contract.criterion }, label: "criterion")
+        let binding = try only(implementation.bindings, where: { $0.id == contract.binding }, label: "binding")
+        let probe = try only(spec.evidence.probes, where: { $0.id == contract.probe }, label: "probe")
+        guard binding.acceptance_criteria_ids == [criterion.id], probe.required,
+              Set(binding.element_ids).count == binding.element_ids.count,
+              Set(probe.element_ids).isSubset(of: binding.element_ids) else {
+            throw Problem("Expected a required probe bound to the selected criterion")
+        }
+        // A probe can be weaker than the target. Never substitute one level for the other.
+        guard spec.evidence.required_level == contract.requiredLevel, probe.level == contract.level,
+              probe.event == contract.event, !contract.roles.isEmpty,
+              probe.element_ids.sorted() == contract.roles.keys.sorted(),
+              Set(contract.attributes).count == contract.attributes.count,
+              Set(contract.attributes).isSubset(of: probe.attributes ?? []) else {
+            throw Problem("Wrong evidence level, event, attributes or effect elements")
+        }
+        var declarations = Set<String>()
+        for id in probe.element_ids {
+            let element = try only(implementation.elements, where: { $0.id == id }, label: "element \(id)")
+            guard element.role == contract.roles[id], element.anchors.count == 1,
+                  let anchor = element.anchors.first, anchor.language == "swift",
+                  implementation.repositories.contains(where: { $0.name == anchor.repository }),
+                  !anchor.module.isEmpty, !anchor.revision.isEmpty, !anchor.repository.isEmpty,
+                  anchor.path.hasSuffix(".swift"), !anchor.symbol.isEmpty,
+                  declarations.insert([anchor.repository, anchor.path, anchor.symbol].joined(separator: "\0")).inserted else {
+                throw Problem("Wrong effect role or Swift anchor for \(id)")
+            }
+        }
+    }
+}
+
+private let reservedTypes: Set<String> = [
+    "Any", "Self", "Type", "Protocol", "SpecLink", "SpecSite", "TestObligation",
+    "PerformDependencies", "PerformSource", "OutcomeResult", "OutcomeCheck", "OutcomeDevice",
+    "OutcomeEntry", "AttemptError", "Input", "Output", "String", "UInt32", "Bool",
+    "MainActor", "Sendable", "Error", "Void", "Never", "Swift", "OutcomeAvailability", "OutcomeError"
+]
+
+private func validMember(_ name: String) -> Bool {
+    let reserved: Set<String> = [
+        "prepare", "check", "perform", "class", "struct", "enum", "extension", "protocol", "init", "deinit",
+        "actor", "associatedtype", "case", "fileprivate", "func", "import", "inout", "internal", "let",
+        "open", "operator", "private", "public", "rethrows", "static", "subscript", "typealias", "var",
+        "break", "catch", "continue", "default", "defer", "do", "else", "fallthrough", "for", "guard",
+        "if", "in", "repeat", "return", "throw", "switch", "where", "while", "as", "false", "is",
+        "nil", "self", "some", "super", "throws", "true", "try", "async", "await", "any", "package",
+        "macro", "precedencegroup", "infix", "postfix", "prefix", "isolated", "nonisolated", "sending"
+    ]
+    return !reserved.contains(name) && name.range(of: #"^[a-z][A-Za-z0-9]*\z"#, options: .regularExpression) != nil
+}
+
+private func validKebab(_ id: String) -> Bool {
+    id.range(of: #"^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*\z"#, options: .regularExpression) != nil
+}
+
 // Each lower-kebab segment starts with an ASCII letter. Uppercase exactly
-// that letter; hyphens disappear. Thus gate-binding becomes GateBinding.
+// that letter; hyphens disappear.
 private func swiftNamespace(_ id: String) throws -> String {
-    guard id.range(of: #"^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*\z"#, options: .regularExpression) != nil else {
+    guard validKebab(id) else {
         throw Problem("Expected an ASCII lower-kebab binding ID")
     }
     return id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
@@ -116,8 +153,7 @@ private func validID(_ id: String) -> Bool {
 }
 
 private func validType(_ name: String) -> Bool {
-    !["Any", "Self", "Type", "Protocol"].contains(name) &&
-        name.range(of: #"^[A-Z][A-Za-z0-9]*\z"#, options: .regularExpression) != nil
+    name.range(of: #"^[A-Z][A-Za-z0-9]*\z"#, options: .regularExpression) != nil
 }
 
 private struct Problem: Error, CustomStringConvertible {
@@ -136,10 +172,15 @@ private struct Passport: Decodable {
     struct Metadata: Decodable { let passport_id: String }
     struct Criterion: Decodable { let id: String }
     struct Intent: Decodable { let acceptance_criteria: [Criterion] }
-    struct Anchor: Decodable { let language: String }
+    struct Repository: Decodable { let name: String }
+    struct Anchor: Decodable { let repository, revision, language, module, path, symbol: String }
     struct Element: Decodable { let id, role: String; let anchors: [Anchor] }
     struct Binding: Decodable { let id: String; let acceptance_criteria_ids, element_ids: [String] }
-    struct Implementation: Decodable { let bindings: [Binding]; let elements: [Element] }
+    struct Implementation: Decodable {
+        let bindings: [Binding]
+        let elements: [Element]
+        let repositories: [Repository]
+    }
     struct Probe: Decodable {
         let id, level, event: String
         let required: Bool

@@ -7,46 +7,44 @@ protocol OutcomeDevice: AnyObject, Sendable {
     associatedtype Target
     associatedtype Effect
     associatedtype Reason
+    associatedtype Reply
 
+    func scope(for request: Request) -> String
     func availability(_ request: Request) -> OutcomeAvailability
     func expected(_ request: Request) throws -> Target
-    func perform(_ request: Request) throws -> Bool
+    func perform(_ request: Request) throws -> Reply
     func observe(_ request: Request) throws -> [EffectObservation<String, Effect>]
     nonisolated static func compare(_ target: Target, _ effect: Effect) -> EffectMatch<Reason>
 }
 
 @MainActor
 func evaluateOutcome<Device: OutcomeDevice>(
-    _ request: Device.Request, using device: Device, scope: String, site: SpecSite,
-    criterion: String, digest: String, obligation: TestObligation, invoke: () throws -> Bool
-) throws -> OutcomeResult<Device.Reason> {
+    _ request: Device.Request, using device: Device, site: SpecSite, ownerSymbol: String,
+    criterion: String, digest: String, obligation: TestObligation,
+    invoke: @MainActor (Device.Request) throws -> Device.Reply
+) throws -> OutcomeResult<Device.Reason, Device.Reply> {
+    let scope = device.scope(for: request)
     guard !scope.isEmpty else { throw AttemptError.emptyScope }
     let available = device.availability(request)
     let target = try device.expected(request)
     let expectation = OutcomeCheck(scope: scope, target: target, rule: Device.compare)
     let entry = OutcomeEntry()
-    let returned = try SpecRuntime.withOperation(entry.operation, sink: entry, perform: invoke)
-    let entries = try entry.count(at: site)
+    let returned = try SpecRuntime.withOperation(entry.operation, sink: entry) { try invoke(request) }
+    let entries = try entry.count(at: site, ownerSymbol: ownerSymbol)
     let readings = try device.observe(request)
     let verdict = try expectation.check(readings, availability: available)
     return OutcomeResult(verdict: verdict, returned: returned, operation: entry.operation, criterion: criterion,
                          digest: digest, obligation: obligation, entries: entries)
 }
 
-struct OutcomeResult<Reason> {
+struct OutcomeResult<Reason, Reply> {
     let verdict: OutcomeVerdict<Reason>
-    let returned: Bool
+    let returned: Reply
     let operation: UInt64
     let criterion: String
     let digest: String
     let obligation: TestObligation
     let entries: Int
-}
-
-/// The in-package comparison driver only needs the projected identities.
-package var demoCatalog: (sites: [String: String], gateDigest: String, videoDigest: String) {
-    (["gate": GateBinding.perform.catalogDigest, "resume": ResumePosition.perform.catalogDigest],
-     GateBinding.passportDigest, ResumePosition.passportDigest)
 }
 
 enum AttemptError: Error {
@@ -64,9 +62,11 @@ final class OutcomeEntry: ProbeSink {
         entries.withLock { if $0.count < 2 { $0.append(hit) } }
     }
 
-    func count(at site: SpecSite) throws -> Int {
+    func count(at site: SpecSite, ownerSymbol: String) throws -> Int {
         try entries.withLock { hits in
-            guard hits.count == 1, hits[0].operation == operation, hits[0].site == site else {
+            guard hits.count == 1, let hit = hits.first, hit.operation == operation, hit.site == site,
+                  let source = hit.source, source.symbol == ownerSymbol,
+                  !source.path.isEmpty, source.line > 0, source.column > 0 else {
                 throw AttemptError.invalidEntry
             }
             return hits.count

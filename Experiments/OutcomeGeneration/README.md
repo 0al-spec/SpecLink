@@ -1,97 +1,86 @@
-# Check the gate on an ordinary Swift call
+# Check the first effect on an ordinary Swift call
 
-A turnstile can acknowledge a command while its latch stays closed.
-The [external client](Consumer/Sources/Consumer/Client.swift) imports
-`Admission`. In a throwing `@MainActor` function, use the immutable
-default action for a normal gate.
+A turnstile can acknowledge an unlock command and stay closed. A player
+can accept 42 seconds and show the start of the video. Use the typed
+report to inspect the first effect separately from the command reply.
+
+## Call the local models
+
+The [external SwiftPM client](Consumer/Package.swift) imports `Admission`.
+Configure dependencies once, then call the action with a request or call
+a method on a receiver that already holds its inputs.
 
 ```swift
 import Admission
 
 @MainActor
-func scan() throws -> AdmitReport {
-    let request = TicketRequest(presentedAt: 99)
-    let report = try Admit(request)
-    return report
-}
-```
-
-To inject a jammed gate, bind the action once in a local scope. Both
-calls use that configuration. Each gets a fresh device, scope and journal.
-
-```swift
-@MainActor
-func checkJam() throws {
+func example() throws {
     let Admit = AdmitAction(.jam)
+    let player = Player(apiMS: 42_000, history: .current(media: "clip-a", positionMS: 10_000))
+
     let request = TicketRequest(presentedAt: 99)
-    let report = try Admit(request)
-    let second = try Admit(request)
-    precondition(report.scope != second.scope)
-    precondition(report.receipt == .sent(true))
-    precondition(report.verdict == .violated(.blocked))
+    let gate = try Admit(request)
+    let playback = try player.resume()
+
+    precondition(gate.receipt == .sent(true) && gate.verdict == .violated(.blocked))
+    precondition(playback.expectedMS == 10_000 && playback.verdict == .met)
 }
 ```
 
-The ticket expires at 100. The local binding leaves the default action
-unchanged. Neither caller prepares a target, records probes or invokes
-a separate check.
+The local `Admit` shadows the [normal action](Sources/Demo/Gate.swift).
+The ticket expires at 100, so the jam blocks a valid ticket.
+The [public Player initializer](Sources/Demo/Player.swift) selects a
+simulation. Repeated calls create fresh attempts. The caller never has to
+record an event, supply a verdict or remember a second check.
 
-## Diagnose a result
+Inspect `transfer` to compare `decision` and `input`, `receipt` for the reply
+and `first` for the observation. A later match cannot fix a wrong first
+effect. A missing first reading leaves `.unknown`. Confirmed disablement
+gives `.unavailable` and `.notSent`, distinct from `.sent(false)`.
+[Invalid observations](Consumer/Sources/Consumer/Playback.swift) throw.
 
-[AdmitReport](Sources/Demo/Gate.swift) separates the first latch response
-(`first`) from the most recent one (`last`). The verdict uses the first.
-Inspect `transfer` to compare `decision` and `input`, and `receipt` for the reply.
+## Add a domain
 
-| Model input | Transfer | Receipt | Expected verdict |
-| --- | --- | --- | --- |
-| `.jam` at 99, closed then open | aligned | `.sent(true)` | `.violated(.blocked)` |
-| `.changedInput` at 100, deny → admit but interlock stays closed | changed | `.sent(true)` | `.met` |
-| `.falseReply` at 99, opens | aligned | `.sent(false)` | `.met` |
-| `.off`, no command | not sent | `.notSent` | `.unavailable` |
-| `.missingFirst` at 99, later opening only | aligned | `.sent(true)` | `.unknown` |
+1. Declare the passport, criterion, binding, observation point and Swift
+   adapter in [contracts.json](contracts.json). Select them and pin the
+   passport digest in [bindings.json](bindings.json). A digest alone cannot
+   authorize a different criterion or probe.
+2. Implement a host with `prepare`, an internal `@SpecObject` command and an
+   [OutcomeDevice](Sources/Demo/Support.swift). Supply the independent target,
+   command, sensor, comparison rule and typed report initializer.
+3. The [SwiftPM build tool](Plugins/OutcomeGeneration/plugin.swift) runs the
+   [generator](Sources/OutcomeGenerator/emit.swift). It [validates the inputs](Sources/OutcomeGenerator/Binding.swift)
+   and emits the dependency types and public method in `Outcome.generated.swift`.
+   The [macro](../../Sources/SpecLinkMacros/SpecLinkMacros.swift) adds the
+   command's dependencies and instruments entry into `callAsFunction`.
 
-Malformed readings throw an `AdmissionError`. For example, a reading
-from another attempt produces `.scopeMismatch`.
+The main harness selects the gate and player profiles. The generator
+accepts other profiles with the same synchronous `@MainActor` call shapes
+(`request` or `bound`). Within one catalog, each passport path and ID
+belongs to one profile. Namespace, owner, device and host type names
+must all be distinct.
 
-## What makes the call checked?
+Swift checks the owner's `Dependencies` type and reply at compile time.
+The evaluator fixes the target before the decision. After the command
+returns, it requires one entry at the declared site with the expected
+`source.symbol` and a source location. A missing or mismatched entry
+blocks the report. This check cannot undo a command or prevent forgery.
 
-The [#78 prototype](../../.specgraph-workspace/docs/reviews/spec-object-outcome.md)
-required a separate `GateBinding.check` call. The [SwiftPM plugin](Plugins/OutcomeGeneration/plugin.swift)
-now runs the [generator](Sources/OutcomeGenerator/emit.swift) with
-`exportAdmit` enabled only for the gate in [bindings.json](bindings.json).
-It emits the default `Admit` value and `AdmitAction.callAsFunction`.
-`AdmitCommand`, `TicketDevice` and `GateBinding` stay internal. The
-[raw command](Consumer/Negative/RawCommand.swift) and
-[Boolean-only result](Consumer/Negative/Boolean.swift) examples should
-fail to compile with an ordinary import.
-
-The [public client checks](public_client.py) use `swift-symbolgraph-extract`
-on the compiled `Admission` module. After filtering types, enum cases and
-data properties, they compare four public entries by kind and path,
-counting overloads. This catches extra methods that the negative examples
-can miss. It cannot verify method bodies. See the [experiment report](../../.specgraph-workspace/docs/reviews/automatic-admit.md).
-
-The handwritten [evaluateOutcome](Sources/Demo/Support.swift) fixes the
-target before invoking `AdmitCommand`. [`@SpecObject`](../../Sources/SpecLinkMacros/SpecLinkMacros.swift)
-supplies dependencies and an entry probe. The device records the first
-latch response before the command returns. The evaluator checks the
-readings and the public call returns the typed report.
-
-The [binding checks](Sources/OutcomeGenerator/Binding.swift) cover two
-specific adapters. The [TicketGate](../TicketGate/passport.json) L6 probe
-references `GateKit.resultingState`. The sidecar selects the separate
-`TicketDevice` model. This tests only part of `ticket-expiry`.
-The [player](../PlayerResume/passport.json) presentation probe is L7 and
-the passport requires L8. Local findings remain `provider_reported` with
-admission `not_evaluated`.
+The [printer fixture](Proof/Sources/Demo/Printer.swift) uses the same
+generator and evaluator in a [separate build](third_client.py).
+[PrintDesk.submit](Proof/Sources/Driver/Client.swift) can return a report
+with receipt `.queued(.cyan)` and verdict `.violated(.wrongInk)` when the
+tray sensor sees a magenta sheet first.
+The [combined client](Proof/Combined.swift) checks three accepted commands
+and three violations in one program — a blocked gate, a wrong playback
+position and the wrong ink.
 
 ## Run from the repository root
 
 Use Swift 6.4, macOS 15 or later and Python 3.10+. Live playback requires
 an unlocked Mac with a Metal display. The [lockfile](Package.resolved)
 pins the SpecLink runtime to `d2f1b78d021ed47392e5c1f9238ee489efe5ab6d`.
-The [Developer package](../../Developer/Package.swift) supplies the macro.
-SwiftPM builds the plugin and handles SwiftSyntax automatically.
+SwiftPM builds the plugin and macro dependencies automatically.
 
 ```sh
 base="$(mktemp -d)"
@@ -99,16 +88,55 @@ python3 -B Experiments/OutcomeGeneration/check.py --live \
   --work "$base/work" --scratch-path "$base/scratch" --cache-path "$base/cache"
 ```
 
-Keep all three paths outside the checkout and separate from one another.
-The work and scratch directories must be new. The cache can be reused.
-`--live` includes the local checks. Substitute `--local` to skip playback.
-Read `report.json` under `--work`. Keep live artifacts private for at most
-one day.
+Use separate paths outside the checkout. Work and scratch must be new.
+The cache can be reused. Substitute `--local` for `--live` to skip playback.
+Both modes exercise the [binding controls](validator_controls.py), printer
+and [public client](public_client.py). Negative compile tests and a public
+symbol graph check guard against accidental bypasses. The graph checks
+public entries, overload counts and type aliases. Runtime tests exercise
+the method bodies.
 
-**Live video.** [VideoDevice.perform](Sources/Demo/Video.swift) sends
-`Ready` with the fixed target, then returns `true` before receiving a
-[PlayerResume](../PlayerResume/README.md) response. The wrapper runs
-outside the player. Even with the feature off, it records one entry.
-The [journal reader](Sources/Demo/VideoObservations.swift) checks the
-actual `play` count and receipt separately. With the feature off it
-expects zero calls and no receipt or frames.
+## What counts as a live frame?
+
+Only the package driver configures a [live player](Sources/Demo/Video.swift).
+Its ordinary `try player.resume()` releases the [collector](check.py) to
+launch the selected [PlayerResume](../PlayerResume/README.md) process
+after fixing the target. The call waits for the capture. The
+[journal reader](Sources/Demo/VideoObservations.swift) checks the fresh
+`launch` value echoed by the process and links the operation to the attempt.
+The live control resubmits an old capture for the same request and
+requires a scope error.
+
+For [0052](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml),
+prefer a known position for this video in the current app session,
+including zero. Otherwise use the saved API position. The [Metal observer](../PlayerResume/Sources/PlayerResume/Presentation.swift)
+reads the video and frame marker from the drawable and requires presentation
+of that same drawable. Check the first displayed video and media time within
+±500 ms inclusive. In the A/B control, `play` receives 42 s in both builds.
+Expect A to show 42 s first and B to show 0 s despite correct transfer.
+Live mode calls `controls.check_matrix` to check the expected cases.
+If all three readers report `unknown` for the B regression, the run still
+fails. Numeric controls supply no frame evidence.
+
+Read `$base/work/report.json`. After a live run, check the retained player
+archive without launching another player.
+
+```sh
+python3 -B Experiments/PlayerResume/pilot.py controls "$base/work/evidence"
+python3 -B Experiments/PlayerResume/pilot.py replay "$base/work/evidence"
+```
+
+Replay compares Python findings with retained Swift answers in the player
+archive. It cannot repeat the live launch check. Keep live artifacts
+private for at most one day.
+
+The local collector and sensors are trusted. The launch value correlates
+observations without authenticating their source. The gate model covers
+only part of [ticket-expiry](../TicketGate/passport.json). The player
+adapter runs outside the player binary. The [presentation probe](../PlayerResume/passport.json) is
+L7 and the passport requires L8. Findings remain `provider_reported` with
+admission `not_evaluated`.
+
+See [proposal 0014](../../.specgraph-workspace/docs/proposals/0014-generic-outcome.md)
+and the earlier [generation](../../.specgraph-workspace/docs/reviews/spec-object-outcome.md)
+and [Admit](../../.specgraph-workspace/docs/reviews/automatic-admit.md) experiments.

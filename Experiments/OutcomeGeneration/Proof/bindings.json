@@ -1,0 +1,14 @@
+[
+  {
+    "profile": "printer",
+    "passportDigest": "sha256:2a73047aece7e95cd2bf651cbb0e3dd58be0427dabda642b57a196b11a6d7e12",
+    "criterion": "print-first-sheet",
+    "binding": "print-delivery",
+    "probe": "tray",
+    "owner": "PrintCommand",
+    "device": "PrintDevice",
+    "host": "PrintDesk",
+    "member": "submit",
+    "shape": "request"
+  }
+]

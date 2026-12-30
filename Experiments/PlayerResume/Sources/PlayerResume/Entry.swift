@@ -8,6 +8,7 @@ struct Prior: Decodable {
 struct Request: Decodable {
     let run: String
     let activation, attempt: String
+    let launch: String?
     let enabled: Bool
     let media: String
     let apiMS: Int
@@ -54,6 +55,7 @@ struct Entry: Encodable {
     let session: UUID
     let run: String
     let activation, attempt: String
+    let launch: String?
     #if REGRESS_START
     let build = "B"
     #else
@@ -109,6 +111,7 @@ struct Entry: Encodable {
         }
         let entry = Entry(
             session: session, run: input.run, activation: input.activation, attempt: input.attempt,
+            launch: input.launch,
             enabled: input.enabled, media: input.media, apiMS: input.apiMS,
             prior: prior, mode: input.mode, operation: receipt.operation, source: receipt.source,
             samples: receipt.samples, frame: frame, later: later,

@@ -1,0 +1,49 @@
+[
+  {
+    "profile": "gate",
+    "passport": "TicketGate/passport.json",
+    "code": 1,
+    "passportID": "fp.demo.ticket-gate",
+    "criterion": "ticket-expiry",
+    "binding": "gate-binding",
+    "probe": "demo.gate.state",
+    "owner": "AdmitCommand",
+    "device": "TicketDevice",
+    "host": "AdmitAction",
+    "member": "callAsFunction",
+    "shape": "request",
+    "requiredLevel": "L6",
+    "level": "L6",
+    "event": "fp.feature.code_path.executed",
+    "attributes": [
+      "trace_sequence",
+      "gate_state",
+      "consumer_event_id"
+    ],
+    "roles": {
+      "state": "composition"
+    }
+  },
+  {
+    "profile": "resume",
+    "passport": "PlayerResume/passport.json",
+    "code": 2,
+    "passportID": "fp.speclink.player.resume",
+    "criterion": "player.resume.preserves-position",
+    "binding": "resume-position",
+    "probe": "present",
+    "owner": "Resume",
+    "device": "VideoDevice",
+    "host": "Player",
+    "member": "resume",
+    "shape": "bound",
+    "requiredLevel": "L8",
+    "level": "L7",
+    "event": "player.first-frame.presented",
+    "attributes": [],
+    "roles": {
+      "present": "observer",
+      "record": "recorder"
+    }
+  }
+]

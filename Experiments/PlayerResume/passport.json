@@ -1,0 +1,191 @@
+{
+  "artifact_kind": "feature_passport",
+  "schema_version": 1,
+  "metadata": {
+    "passport_id": "fp.speclink.player.resume",
+    "feature_id": "feature.player.resume",
+    "version": "0.1.0",
+    "status": "draft",
+    "issuer": "speclink",
+    "title": "Resume video playback"
+  },
+  "spec": {
+    "intent": {
+      "summary": "Resume a video at the expected media time in the current app session.",
+      "acceptance_criteria": [
+        {
+          "id": "player.resume.preserves-position",
+          "text": "Fix the expected media time independently before resume. Use the known player position for this video in this app session, including zero, or the saved API position if unknown. The first frame shown after resume must be of this video and within 500 ms of that expectation, inclusive."
+        },
+        {
+          "id": "player.resume.handles-expired-token",
+          "text": "Handle an expired token when resuming playback. The pilot leaves the token policy open."
+        }
+      ]
+    },
+    "implementation": {
+      "repositories": [
+        {
+          "name": "speclink"
+        }
+      ],
+      "elements": [
+        {
+          "id": "select",
+          "role": "policy",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResume",
+              "path": "Experiments/PlayerResume/Sources/PlayerResume/Player.swift",
+              "symbol": "ResumePolicy.select()"
+            }
+          ]
+        },
+        {
+          "id": "resume",
+          "role": "controller",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResume",
+              "path": "Experiments/PlayerResume/Sources/PlayerResume/Player.swift",
+              "symbol": "Player.resume(run:present:)"
+            }
+          ]
+        },
+        {
+          "id": "play",
+          "role": "consumer",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResume",
+              "path": "Experiments/PlayerResume/Sources/PlayerResume/Player.swift",
+              "symbol": "Player.play(at:operation:present:)"
+            }
+          ]
+        },
+        {
+          "id": "present",
+          "role": "observer",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResume",
+              "path": "Experiments/PlayerResume/Sources/PlayerResume/Presentation.swift",
+              "symbol": "Presentation.present(media:startMS:)"
+            }
+          ]
+        },
+        {
+          "id": "record",
+          "role": "recorder",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResume",
+              "path": "Experiments/PlayerResume/Sources/PlayerResume/Entry.swift",
+              "symbol": "Entry.execute()"
+            }
+          ]
+        },
+        {
+          "id": "test-policy",
+          "role": "test",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResumeTests",
+              "path": "Experiments/PlayerResume/Tests/PlayerResumeTests/PlayerResumeTests.swift",
+              "symbol": "PlayerResumeTests.testPolicy()"
+            }
+          ]
+        },
+        {
+          "id": "test-delivery",
+          "role": "test",
+          "anchors": [
+            {
+              "repository": "speclink",
+              "revision": "e9d188e5a9b879f4e326ce2c09a84d3f969758bd",
+              "language": "swift",
+              "module": "PlayerResumeTests",
+              "path": "Experiments/PlayerResume/Tests/PlayerResumeTests/PlayerResumeTests.swift",
+              "symbol": "PlayerResumeTests.testDelivery()"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "id": "resume-position",
+          "acceptance_criteria_ids": [
+            "player.resume.preserves-position"
+          ],
+          "element_ids": [
+            "select",
+            "resume",
+            "play",
+            "present",
+            "record"
+          ],
+          "test_element_ids": [
+            "test-policy",
+            "test-delivery"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "required_level": "L8",
+      "probes": [
+        {
+          "id": "resume",
+          "event": "player.resume.invoked",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "resume"
+          ]
+        },
+        {
+          "id": "play",
+          "event": "player.play.received",
+          "level": "L6",
+          "required": true,
+          "element_ids": [
+            "play"
+          ]
+        },
+        {
+          "id": "present",
+          "event": "player.first-frame.presented",
+          "level": "L7",
+          "required": true,
+          "element_ids": [
+            "present",
+            "record"
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "pii_allowed": false,
+      "retention_days": 1,
+      "raw_payload_storage": false
+    }
+  }
+}

@@ -31,8 +31,13 @@ The script creates a separate SwiftPM application and fetches
 A sparse checkout keeps the [Developer package](../../Developer/README.md),
 its plugin, sources, notices and test launcher. The developer's Host,
 Route and preparation script stay outside this installation. The driver
-builds `spec-catalog` and `spec-index` and records their digests. SwiftPM
-resolves the same eight Git pins for the client and the kit. The tools
+stages a copy of `Developer` beside `ParcelLabels`, with links back to the kit's
+sources and plugins. These sibling package roots keep the compiler working directory
+stable. The driver builds `spec-catalog` and `spec-index` before copying client sources.
+It copies the tools and their resources to `trial/tools` and checks each file's
+digest before and after capture. The kit, client and pinned test launcher share
+the fresh `ParcelLabels/.build` scratch directory for this run so SwiftPM can reuse
+compiled dependencies. The client and kit resolve the same eight Git pins. The tools
 and the [runtime](../../README.md#установка-в-приложение) have separate
 source revisions. The application opts into macros, test bindings and
 a local verifier for this trial.

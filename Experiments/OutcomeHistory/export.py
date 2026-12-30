@@ -95,13 +95,14 @@ def project(report, plan, passport, evidence, replay_sha256):
 
 def export(root, revision, replay_sha256):
     check_directory(root)
-    check(pilot.digest(root / "passport.json") == pilot.PASSPORT_SHA256, "foreign passport")
-    passport = pilot.read(root / "passport.json")
     plan = pilot.read(root / "plan.json")
     check(plan.get("format") == 2 and plan["commit"] == revision and plan["dirty"] is False, "source revision")
     verify(REPO, revision, plan["sources"], measured)
     report = pilot.replay(root)
     check(digest(pilot.encoded(report)) == replay_sha256, "untrusted replay")
+    # The replay checks each supported passport against its matching Entry.swift.
+    passport = pilot.read(root / "passport.json")
+    check(pilot.digest(root / "passport.json") == report["passport"], "foreign passport")
     evidence = pilot.read(root / "outcomes.json")
     check(encode(plan) == (root / "plan.json").read_bytes()
           and digest(encode(plan)) == evidence["plan"]

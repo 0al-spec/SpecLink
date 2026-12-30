@@ -27,6 +27,8 @@ regular blobs at the selected Git commit, including the passport and the
 canonical node. The replay pin covers the program and checker digests.
 This checks local consistency under the operator's pins. It cannot independently
 prove the binary was built from these sources or authenticate the observer.
+The collector accepts both passport revisions 0.1.0 and 0.1.1 with their
+respective source pins. Replay cannot verify the optional live launch echo.
 
 ## Contract · `speclink.outcome_history.v1`
 
@@ -65,6 +67,7 @@ readings. Keep separate runs in separate documents.
 
 Run `python3 -B -m unittest discover -s Experiments/OutcomeHistory -v`.
 CI uses synthetic input and a temporary Git repository. The local exporter
-also replayed both recorded runs at their respective commits. Each checked
-74 measured source files and retained all 20 attempts across four activations,
-including deliberate faults. No new player launches count towards those totals.
+also replayed R3, R4 and three [0.1.1 archives](../../.specgraph-workspace/docs/reviews/generic-outcome.md#reproducibility)
+at their respective commits. Each checked 74 measured source files and
+retained all 20 attempts across four activations, including deliberate faults.
+No new player launches count towards those totals.

@@ -16,23 +16,29 @@ struct Request: Decodable {
 }
 
 struct Observation: Encodable {
+    enum Slot: String, Encodable { case prior, first, later }
+    let slot: Slot
     let media: String
     let positionMS: Int?
     let marker: String?
     let presentedTime: Double?
+    let droppedBeforePresentation: Int?
     let operation: UUID?
 
     init(media: String) {
+        slot = .prior
         self.media = media
-        (positionMS, marker, presentedTime, operation) = (nil, nil, nil, nil)
+        (positionMS, marker, presentedTime, operation, droppedBeforePresentation) = (nil, nil, nil, nil, nil)
     }
 
-    init(operation: UUID, frame: PresentedFrame) {
+    init(slot: Slot, operation: UUID, frame: PresentedFrame) {
+        self.slot = slot
         self.operation = operation
         media = frame.media
         positionMS = frame.positionMS
         marker = frame.marker
         presentedTime = frame.presentedTime
+        droppedBeforePresentation = frame.droppedBeforePresentation
     }
 }
 
@@ -62,6 +68,8 @@ struct Entry: Encodable {
     let source: String
     let samples: [Sample]
     let frame: Observation?
+    let later: Observation?
+    let firstError, laterError: String?
     let handoff: String?
     let calls: Int
     let entryMS: Int?
@@ -69,7 +77,18 @@ struct Entry: Encodable {
     enum InputError: Error { case outsideFixture }
 
     @MainActor
-    static func main() throws {
+    static func main() {
+        do {
+            try execute()
+        } catch {
+            let category = error is DecodingError ? "invalidRequest" : String(describing: error)
+            FileHandle.standardError.write(Data("PlayerResume: \(category)\n".utf8))
+            exit(1)
+        }
+    }
+
+    @MainActor
+    static func execute() throws {
         let session = UUID()
         let input = try JSONDecoder().decode(Request.self, from: FileHandle.standardInput.readDataToEndOfFile())
         guard let run = UUID(uuidString: input.run), ["clip-a", "clip-b"].contains(input.media),
@@ -78,18 +97,22 @@ struct Entry: Encodable {
         }
         let player = Player(media: input.media, apiMS: input.apiMS, enabled: input.enabled, mode: input.mode)
         let prior = try input.prior.map(player.pause)
-        var frame: Observation?
-        let receipt = try player.resume(run: run) { operation, media, start in
-            let first = try Presentation.shared.present(media: media, startMS: start)
-            if input.mode != .missing {
-                frame = Observation(operation: operation, frame: first)
+        var frame, later: Observation?
+        let receipt = player.resume(run: run) { slot, operation, media, start in
+            let shown = try Presentation.shared.present(media: media, startMS: start)
+            switch slot {
+            case .first:
+                if input.mode != .missing { frame = Observation(slot: .first, operation: operation, frame: shown) }
+            case .later:
+                later = Observation(slot: .later, operation: operation, frame: shown)
             }
         }
         let entry = Entry(
             session: session, run: input.run, activation: input.activation, attempt: input.attempt,
             enabled: input.enabled, media: input.media, apiMS: input.apiMS,
             prior: prior, mode: input.mode, operation: receipt.operation, source: receipt.source,
-            samples: receipt.samples, frame: frame, handoff: receipt.handoff,
+            samples: receipt.samples, frame: frame, later: later,
+            firstError: player.firstError, laterError: player.laterError, handoff: receipt.handoff,
             calls: player.calls, entryMS: player.entryMS
         )
         let encoder = JSONEncoder()

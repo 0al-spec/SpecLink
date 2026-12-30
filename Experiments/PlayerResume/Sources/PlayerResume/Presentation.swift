@@ -7,10 +7,12 @@ struct PresentedFrame: Codable, Sendable {
     let positionMS: Int
     let marker: String
     let presentedTime: Double
+    let droppedBeforePresentation: Int
 }
 
-private enum PresentationError: Error {
-    case unknownClipOrTime, noDisplay, noDrawable, gpuFailure, notPresented, unreadableMarker
+enum PresentationError: Error {
+    case unknownClipOrTime, noDisplay, windowNotVisible, noDrawable, gpuFailure, unreadableMarker
+    case presentationCallbackTimeout, allDrawablesDropped, invalidPresentationTime
 }
 
 /// Two silent, uncompressed test clips. Generate both timelines before any seek.
@@ -50,14 +52,15 @@ private enum Fixture {
         }
     }
 
-    static func decode(_ buffer: MTLBuffer, time: Double) throws -> PresentedFrame {
+    static func decode(_ buffer: MTLBuffer, time: Double, drops: Int) throws -> PresentedFrame {
         let pixels = buffer.contents().assumingMemoryBound(to: UInt8.self)
         let marker = (0..<16).map { pixels[4 * stride + ($0 * 10 + 5) * 4] > 127 ? "1" : "0" }.joined()
         guard let word = Int(marker, radix: 2), word & 1023 <= 600,
               let clip = [42: "clip-a", 21: "clip-b"][word >> 10] else {
             throw PresentationError.unreadableMarker
         }
-        return PresentedFrame(media: clip, positionMS: (word & 1023) * 100, marker: marker, presentedTime: time)
+        return PresentedFrame(media: clip, positionMS: (word & 1023) * 100, marker: marker,
+                              presentedTime: time, droppedBeforePresentation: drops)
     }
 }
 
@@ -83,13 +86,11 @@ final class Presentation {
         window.contentView?.wantsLayer = true
     }
 
-    func present(media: String, startMS: Int, frameCount: Int = 3) throws -> PresentedFrame {
+    func present(media: String, startMS: Int) throws -> PresentedFrame {
         guard let screen = NSScreen.main, let queue, let view = window.contentView else {
             throw PresentationError.noDisplay
         }
-        let start = startMS / 100
-        guard (0...60000).contains(startMS), let clip = Fixture.clips[media],
-              (1...(clip.count - start)).contains(frameCount) else {
+        guard (0...60000).contains(startMS), let clip = Fixture.clips[media] else {
             throw PresentationError.unknownClipOrTime
         }
         // A fresh layer cannot redisplay a previous session's last drawable.
@@ -107,30 +108,27 @@ final class Presentation {
             surface.removeFromSuperlayer()
         }
         CATransaction.flush()
-        let until = Date(timeIntervalSinceNow: 1)
+        let until = Date(timeIntervalSinceNow: 2)
         while !window.occlusionState.contains(.visible), until.timeIntervalSinceNow > 0,
               let event = NSApp.nextEvent(matching: .any, until: until, inMode: .default, dequeue: true) {
             NSApp.sendEvent(event)
         }
-        guard window.occlusionState.contains(.visible) else { throw PresentationError.notPresented }
-        // The compositor may drop the first drawable while attaching the layer.
-        // Retry the same pixels only on an explicit zero-time presentation callback.
-        let initial = try show(clip[start], queue: queue, surface: surface)
-        let first = try initial ?? show(clip[start], queue: queue, surface: surface)
-        guard let first else { throw PresentationError.notPresented }
-        for pixels in clip.dropFirst(start + 1).prefix(frameCount - 1) {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-            guard try show(pixels, queue: queue, surface: surface) != nil else {
-                throw PresentationError.notPresented
+        // The compositor can skip a drawable while attaching the new layer.
+        // Resubmit identical pixels only after Metal explicitly reported a skip.
+        let pixels = clip[startMS / 100]
+        for drops in 0..<5 {
+            guard window.occlusionState.contains(.visible) else { throw PresentationError.windowNotVisible }
+            if let frame = try show(pixels, queue: queue, surface: surface, drops: drops) {
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+                return frame
             }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.025))
         }
-        if frameCount == 1 {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        }
-        return first
+        throw PresentationError.allDrawablesDropped
     }
 
-    private func show(_ pixels: Data, queue: MTLCommandQueue, surface: CAMetalLayer) throws -> PresentedFrame? {
+    private func show(_ pixels: Data, queue: MTLCommandQueue, surface: CAMetalLayer,
+                      drops: Int) throws -> PresentedFrame? {
         guard let drawable = surface.nextDrawable(), let command = queue.makeCommandBuffer(),
               let upload = pixels.withUnsafeBytes({ bytes in
                   queue.device.makeBuffer(bytes: bytes.baseAddress!, length: bytes.count, options: .storageModeShared)
@@ -152,9 +150,13 @@ final class Presentation {
         command.commit()
         command.waitUntilCompleted()
         guard command.status == .completed else { throw PresentationError.gpuFailure }
-        guard shown.wait(timeout: .now() + 2) == .success,
-              window.occlusionState.contains(.visible) else { throw PresentationError.notPresented }
-        guard drawable.presentedTime > 0 else { return nil }
-        return try Fixture.decode(readback, time: drawable.presentedTime)
+        guard shown.wait(timeout: .now() + 2) == .success else {
+            throw PresentationError.presentationCallbackTimeout
+        }
+        guard drawable.presentedTime != 0 else { return nil }
+        guard drawable.presentedTime.isFinite, drawable.presentedTime > 0 else {
+            throw PresentationError.invalidPresentationTime
+        }
+        return try Fixture.decode(readback, time: drawable.presentedTime, drops: drops)
     }
 }

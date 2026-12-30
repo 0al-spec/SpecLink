@@ -17,7 +17,7 @@ final class PlayerResumeTests: XCTestCase {
     @MainActor
     func testDelivery() {
         let player = Player(media: "clip-a", apiMS: 42_000, enabled: true, mode: .normal)
-        let receipt = player.resume(run: UUID()) { _, _, _ in }
+        let receipt = player.resume(run: UUID()) { _, _, _, _ in }
         XCTAssertEqual(player.calls, 1)
         XCTAssertEqual(player.entryMS, 42_000)
         XCTAssertEqual(receipt.handoff, "linked")
@@ -27,5 +27,30 @@ final class PlayerResumeTests: XCTestCase {
         XCTAssertEqual(Set(receipt.samples.map(\.call)).count, 1)
         XCTAssertEqual(Set(receipt.samples.map(\.event)).count, 3)
         XCTAssertEqual(receipt.samples.map(\.after), [nil] + receipt.samples.prefix(2).map(\.event))
+
+        // A failed sink must not erase the consumer's entry or its actual rejection.
+        let failed = Player(media: "clip-a", apiMS: 42_000, enabled: true, mode: .normal)
+        let rejection = failed.resume(run: UUID()) { slot, _, _, _ in
+            XCTAssertEqual(slot, .first)
+            throw PresentationError.noDisplay
+        }
+        XCTAssertEqual(failed.entryMS, 42_000)
+        XCTAssertEqual(failed.firstError, "noDisplay")
+        XCTAssertNil(failed.laterError)
+        XCTAssertEqual(rejection.handoff, "linked")
+        XCTAssertEqual(rejection.samples.map(\.code), [42_000, 42_000, 0])
+
+        #if REGRESS_START
+        let delayed = Player(media: "clip-a", apiMS: 42_000, enabled: true, mode: .normal)
+        var accepted: [Player.Slot] = []
+        let partial = delayed.resume(run: UUID()) { slot, _, _, _ in
+            if slot == .later { throw PresentationError.gpuFailure }
+            accepted.append(slot)
+        }
+        XCTAssertEqual(accepted, [.first])
+        XCTAssertNil(delayed.firstError)
+        XCTAssertEqual(delayed.laterError, "gpuFailure")
+        XCTAssertEqual(partial.samples.map(\.code), [42_000, 42_000, 0])
+        #endif
     }
 }

@@ -36,6 +36,9 @@ enum Mode: String, Codable {
 
 @MainActor
 final class Player {
+    enum Slot { case first, later }
+    typealias Presenter = (Slot, UUID, String, Int) throws -> Void
+
     let media: String
     let apiMS: Int
     let enabled: Bool
@@ -43,6 +46,8 @@ final class Player {
     private var times: [String: PlayerTime] = [:]
     private(set) var calls = 0
     private(set) var entryMS: Int?
+    private(set) var firstError: String?
+    private(set) var laterError: String?
 
     init(media: String, apiMS: Int, enabled: Bool, mode: Mode) {
         self.media = media
@@ -58,12 +63,12 @@ final class Player {
             return Observation(media: prior.media)
         }
         let operation = UUID()
-        let paused = try Presentation.shared.present(media: prior.media, startMS: position, frameCount: 1)
+        let paused = try Presentation.shared.present(media: prior.media, startMS: position)
         times[prior.media] = .known(paused.positionMS)
-        return Observation(operation: operation, frame: paused)
+        return Observation(slot: .prior, operation: operation, frame: paused)
     }
 
-    func resume(run: UUID, present: (UUID, String, Int) throws -> Void) rethrows -> Receipt {
+    func resume(run: UUID, present: Presenter) -> Receipt {
         let operation = UUID()
         guard enabled else {
             return Receipt(operation: operation, source: "disabled", samples: [], handoff: nil)
@@ -80,20 +85,20 @@ final class Player {
             decision: { UInt32($0.positionMS) }, input: { UInt32($0) }, output: { $0 ? 1 : 0 }
         )
         var source = "unknown"
-        _ = try selection.deliver(
+        _ = selection.deliver(
             to: trace.use(at: 1, journal: journal.sink), through: binding,
             bind: { choice in
                 source = choice.source
                 return mode == .recover ? 0 : choice.positionMS
             },
-            consume: { try play(at: $0, operation: operation, present: present) },
+            consume: { play(at: $0, operation: operation, present: present) },
             onAbstention: { false }
         )
         let status = trace.close().review(at: 1, under: pins, stage: PlainResolution.self) { _, rule in rule == nil }
         return Receipt(operation: operation, source: source, samples: journal.samples, handoff: status.rawValue)
     }
 
-    private func play(at input: Int, operation: UUID, present: (UUID, String, Int) throws -> Void) rethrows -> Bool {
+    private func play(at input: Int, operation: UUID, present: Presenter) -> Bool {
         calls += 1
         entryMS = input
         #if REGRESS_START
@@ -105,7 +110,21 @@ final class Player {
         }
         #endif
         let clip = mode == .wrongVideo ? (media == "clip-a" ? "clip-b" : "clip-a") : media
-        try present(operation, clip, start + mode.shift)
+        do {
+            try present(.first, operation, clip, start + mode.shift)
+        } catch {
+            firstError = String(describing: error)
+            return false
+        }
+        #if REGRESS_START
+        // The delayed seek reaches its target after the wrong first frame.
+        do {
+            try present(.later, operation, clip, input)
+        } catch {
+            laterError = String(describing: error)
+            return false
+        }
+        #endif
         return true
     }
 }

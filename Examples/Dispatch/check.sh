@@ -22,21 +22,47 @@ git -C "$sdk" checkout -q --detach "$pin"
 test "$(git -C "$sdk" rev-parse HEAD)" = "$pin"
 test ! -e "$sdk/Host"
 test ! -e "$sdk/Tools/prepare.sh"
-for tool in spec-catalog spec-index; do
-    swift build --package-path "$sdk/Developer" --disable-experimental-prebuilts \
-        --force-resolved-versions --product "$tool" -j 4
+# Sibling roots share the compiler working directory. Preserve Developer's
+# relative links to the pinned sources and use the launcher's default scratch.
+cp -R "$sdk/Developer" "$work/"
+for folder in Sources Plugins; do
+    ln -s "$sdk/$folder" "$work/$folder"
+    test "$(cd "$work/Developer/$folder" && pwd -P)" = "$sdk/$folder"
 done
-bin=$(swift build --package-path "$sdk/Developer" --show-bin-path)
-(cd "$bin" && shasum -a 256 spec-index spec-catalog) > "$work/tools.sha256"
+build_sdk() {
+    swift build --package-path "$work/Developer" --scratch-path "$app/.build" \
+        --disable-experimental-prebuilts --force-resolved-versions -j 4 "$@"
+}
+build_sdk --product spec-catalog
+build_sdk --product spec-index
+bin=$(build_sdk --show-bin-path)
+for file in Package.swift Package.resolved; do
+    cmp "$sdk/Developer/$file" "$work/Developer/$file"
+done
+# Keep the verification tools and their SwiftPM resources outside the mutable build tree.
+tools="$work/tools"
+mkdir "$tools"
+(
+    cd "$bin"
+    shasum -a 256 spec-index spec-catalog > "$work/tools.sha256"
+    cp spec-index spec-catalog "$tools/"
+    for bundle in *.bundle *.resources; do
+        if [ -d "$bundle" ]; then
+            find "$bundle" -type f -exec shasum -a 256 {} + >> "$work/tools.sha256"
+            cp -R "$bundle" "$tools/"
+        fi
+    done
+)
+(cd "$tools" && shasum -a 256 --quiet -c "$work/tools.sha256")
 for file in Package.swift Package.resolved Sources Tests sdk-revision.txt trial.py check-replay.py \
             passport.json plan.json mapping.json Catalog.json source-lock.json; do
     cp -R "$client/$file" "$app/"
 done
-python3 -B "$app/trial.py" capture "$sdk" "$bin" "$work/run" > "$work/capture.log" || {
+python3 -B "$app/trial.py" capture "$sdk" "$tools" "$work/run" > "$work/capture.log" || {
     tail -30 "$work/capture.log" >&2
     exit 1
 }
-(cd "$bin" && shasum -a 256 -c "$work/tools.sha256")
+(cd "$tools" && shasum -a 256 --quiet -c "$work/tools.sha256")
 tail -1 "$work/capture.log"
 manifest=$(tail -1 "$work/capture.log" | python3 -c 'import json,sys; print(json.load(sys.stdin)["manifest"])')
 cd "$work/run"

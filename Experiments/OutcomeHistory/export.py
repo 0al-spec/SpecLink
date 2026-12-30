@@ -64,8 +64,10 @@ def project(report, plan, passport, evidence, replay_sha256):
     journals = iter(evidence["attempts"])
     history = []
     for event, planned in zip(report["history"], plan["history"], strict=True):
-        bound = event["obligations"][pilot.POSITION]
-        silent = event["obligations"][pilot.SILENT]
+        obligations = event["obligations"]
+        check(obligations.keys() == {pilot.POSITION, pilot.SILENT}, "unexpected PlayerResume inventory")
+        bound = obligations[pilot.POSITION]
+        silent = obligations[pilot.SILENT]
         check(silent["attempts"] == silent["tests"] == [] and silent["outcome"] == "unobserved",
               "unexpected token evidence")
         check(event["plan"] == evidence["plan"] and event["id"] == planned["id"], "activation pin")
@@ -76,7 +78,8 @@ def project(report, plan, passport, evidence, replay_sha256):
                   "foreign journal")
             item = attempt(row, case, journal)
             attempts.append(dict(item, selected=case["name"] == FOCUS[event["name"]]))
-        coverage = {pilot.POSITION: dict(tests=len(bound["tests"]), attempts=attempts)}
+        coverage = {pilot.POSITION: dict(tests=len(bound["tests"]), attempts=attempts),
+                    pilot.SILENT: dict(tests=len(silent["tests"]), attempts=silent["attempts"])}
         history.append(dict(id=identity(event["id"]), sequence=event["sequence"], build=event["build"],
                             enabled=event["enabled"], artifact_sha256=event["artifact"], obligations=coverage))
     check(next(journals, None) is None, "extra journal")

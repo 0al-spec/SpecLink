@@ -42,9 +42,12 @@ readings. Keep separate runs in separate documents.
   `provenance` pins repository, full Git commit, run, passport, spec bytes,
   measured sources, policy, plan, checker comparison and replay by digest.
   The commit and the node's content hash serve different purposes.
-- `criteria` lists every passport ID and acceptance pointer, in passport
-  order. Each activation repeats that inventory in `obligations`. Zero tests
-  and an empty attempt list describe missing evidence. A missing row is invalid.
+- `criteria` lists every passport criterion ID and acceptance pointer in
+  passport order. For every activation the adapter must supply one row per
+  criterion in `obligations`. The shared projection rejects missing and
+  unexpected rows. When the source explicitly reports no tests or attempts,
+  the adapter passes `{"tests": 0, "attempts": []}`. For example, PlayerResume
+  verifies the expired-token row before exporting that empty record.
 - `builds` pins each unique installed artifact, flags and test bundle.
   `activations` preserves order, enabled state, artifact and distinct
   activation identity. An activation can repeat a build. Never add together

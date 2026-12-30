@@ -9,7 +9,7 @@ import unittest
 from uuid import UUID
 
 from export import FOCUS, PLAYER, check_directory, measured, pilot, project, write
-from history import digest, encode
+from history import digest, document, encode
 from sources import verify
 
 
@@ -51,6 +51,47 @@ def fixture():
 
 
 class ProjectionTests(unittest.TestCase):
+    def test_document_requires_explicit_facts_for_every_criterion_per_activation(self):
+        ids = ["focus", "silent", "additional"]
+        passport = dict(metadata=dict(feature_id="feature", passport_id="passport"),
+                        spec=dict(intent=dict(acceptance_criteria=[dict(id=k) for k in ids])))
+        pointers = {k: f"/acceptance/{i}" for i, k in enumerate(ids)}
+        builds = [dict(id=k, artifact_sha256=digest(k.encode())) for k in ("A", "B")]
+        focus = dict(criterion="focus", conditions_sha256=digest(b"conditions"))
+        history = []
+        for i, build in enumerate(builds):
+            facts = {k: dict(tests=0, attempts=[]) for k in ids}
+            selected = dict(selected=True, conditions_sha256=focus["conditions_sha256"])
+            facts["focus"] = dict(tests=1, attempts=[selected])
+            history.append(dict(build=build["id"], artifact_sha256=build["artifact_sha256"],
+                                sequence=i, id=str(i), obligations=facts))
+
+        def assemble():
+            return document(passport=passport, pointers=pointers, node="node", builds=builds,
+                            history=history, focus=focus, provenance={})
+
+        facts = history[-1]["obligations"]
+        empty = facts.pop("additional")
+        with self.assertRaises(ValueError):
+            assemble()
+        facts["additional"] = empty
+        self.assertEqual(assemble()["activations"][-1]["obligations"][-1],
+                         dict(criterion="additional", tests=0, attempts=[]))
+        facts["unknown"] = empty
+        with self.assertRaises(ValueError):
+            assemble()
+
+    def test_player_report_requires_exact_obligations_on_reactivation(self):
+        for criterion in (pilot.POSITION, pilot.SILENT, "unknown"):
+            data = fixture()
+            obligations = data[0]["history"][-1]["obligations"]
+            if criterion == "unknown":
+                obligations[criterion] = dict(tests=[], attempts=[], outcome="unobserved")
+            else:
+                del obligations[criterion]
+            with self.subTest(criterion=criterion), self.assertRaises(ValueError):
+                project(*data)
+
     def test_inventory_includes_silent_criterion_and_reactivation(self):
         data = fixture()
         doc = project(*data)

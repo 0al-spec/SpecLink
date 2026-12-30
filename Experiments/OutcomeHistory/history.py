@@ -47,10 +47,10 @@ def document(*, passport, pointers, node, builds, history, focus, provenance):
         check(activation["id"] not in seen, "duplicate activation")
         seen.add(activation["id"])
         facts = activation["obligations"]
-        check(set(facts) <= pointers.keys(), "unknown obligation")
+        check(facts.keys() == pointers.keys(), "obligations do not match passport inventory")
         rows = []
         for criterion in ids:
-            fact = facts.get(criterion, {"tests": 0, "attempts": []})
+            fact = facts[criterion]
             selected = [a for a in fact["attempts"] if a["selected"]]
             check(len(selected) == int(criterion == focus["criterion"]), "ambiguous comparison")
             for item in selected:

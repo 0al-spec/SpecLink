@@ -3,7 +3,7 @@
 For the gate, player and printer, the author now selects a reviewed
 contract with just `profile` and `passportDigest`. SwiftPM generates each
 forwarding command. The public client still calls `try Admit(request)`
-or `try player.resume()`. The first observed effect still decides the verdict.
+or `try player.resume()`. Only the first observation slot counts for the effect.
 
 The [experiment](../../../Experiments/OutcomeGeneration/README.md#run-from-the-repository-root)
 used `1dc12650a550d637114a426e801af460386567df` on macOS arm64 with Swift 6.4
@@ -14,7 +14,7 @@ checks. One live run and the local run used a fresh shallow clone.
 
 | Draft pointer | Observation |
 | --- | --- |
-| `/acceptance/0` | Generation and explanation accepted eight valid inputs and rejected the same 171 invalid inputs with matching diagnostics. Ventilation exercised projection only. The player probe stayed at L7 against required L8. |
+| `/acceptance/0` | In the validator matrix, generation and explanation accepted eight valid inputs and rejected the same 171 invalid inputs with matching diagnostics. Ventilation exercised projection only. The player probe stayed at L7 against required L8. |
 | `/acceptance/1` | The external client's public API matched [#80](generic-outcome.md). Swift rejected 20 negative client fixtures. The [custom printer](../../../Experiments/OutcomeGeneration/Proof/Custom/PrintCommand.swift) changed cyan to magenta once, returned `.queued(.magenta)` and reported `.violated(.wrongInk)`. A separate incompatible reply failed compilation. |
 | `/acceptance/2` | Two `--explain` calls produced identical bytes for each configuration (gate and player, printer, custom printer, all three). The descriptions agreed with the contracts and generated Swift. Changing either the selection or the contract invalidated the old catalog. |
 | `/acceptance/3` | A jam returned `.sent(true)` but the closed first reading gave `.violated(.blocked)` despite a later opening. The live player kept the same first-frame rule across rollback. Separate controls rejected 16 invalid journals and offsets of ±501 ms. |
@@ -31,8 +31,10 @@ They say nothing about development speed. Authors still review the passport
 mapping, select providers and supply the independent target, observation
 scope, sensor, comparison rule and report projection.
 
-Each run produced five copies of `Outcome.generated.swift`. All 15 matched
-byte for byte within their configurations. Macro expansion placed the three
+The SwiftPM plugin produced five copies of `Outcome.generated.swift` per
+run. All 15 matched byte for byte within their configurations. Separate
+validation calls generated four additional files per run.
+Macro expansion placed the three
 forwarded entry sites in `Outcome.generated.swift` and the custom site
 in `PrintCommand.swift`.
 Source coordinates cannot authenticate the observer.
@@ -45,7 +47,8 @@ in the same attempt. A fresh activation of A restored 42 s. Known positions of 1
 and zero prevailed only for the same video in this session. Live offsets of
 ±500 ms met the limit and ±600 ms violated it. In each run, twelve calls
 met the target, five missed the position and one showed another video.
-Disabled playback was unavailable. A lost first record left the result unknown.
+Disabled playback was unavailable. When the first record was lost, the
+result stayed unknown even though a later frame matched the 42 s target.
 
 The attempt records differed only by ID between runs and by ID and
 `catalogDigest` compared with #80. All 40 launch IDs and all 40 entry operation

@@ -38,7 +38,7 @@ The [M10 adoption record](reviews/m10-adoption.md) confirms [Executable Intent �
 
 **Player.resume() · Which frame appeared first?** Follow 0016 → 0029 → [0030](../specs/nodes/SPECLINK-SPEC-0030.yaml) → [0052](../specs/nodes/SPECLINK-SPEC-0052.yaml). In the [two-build pilot](reviews/player-resume-pilot.md), both builds received 42 seconds. B showed zero before reaching 42. The [adoption record](reviews/player-resume-adoption.md) traces [proposal 0012](proposals/0012-player-resume.md) to 0052. The node enters at `outlined` with all five criteria and twelve scenarios intact. The original pilot remains bound to the draft. A [fresh comparison of Swift and Python](reviews/player-resume-outcome.md) uses canonical 0052. The [generation experiment](../../Experiments/OutcomeGeneration/README.md) uses a passport binding and `@SpecObject` to check the first effect in two models.
 
-**Admit · Can a caller skip the check?** [Proposal 0013](proposals/0013-automatic-admit.md) and [draft 0053](drafts/0013/SPECLINK-SPEC-0053.yaml) describe a local turnstile experiment where an ordinary Swift call returns the first latch verdict and the command receipt separately.
+**Admit · Can a caller skip the check?** [Proposal 0013](proposals/0013-automatic-admit.md) and [draft 0053](drafts/0013/SPECLINK-SPEC-0053.yaml) describe a local turnstile experiment where an ordinary Swift call returns the first latch verdict and the command receipt separately. The [public client report](reviews/automatic-admit.md) shows which bypasses the compiler and symbol graph checks detected.
 
 ## Choose a branch
 

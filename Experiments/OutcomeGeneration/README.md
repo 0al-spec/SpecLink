@@ -65,6 +65,12 @@ It emits the default `Admit` value and `AdmitAction.callAsFunction`.
 [Boolean-only result](Consumer/Negative/Boolean.swift) examples should
 fail to compile with an ordinary import.
 
+The [public client checks](public_client.py) use `swift-symbolgraph-extract`
+on the compiled `Admission` module. After filtering types, enum cases and
+data properties, they compare four public entries by kind and path,
+counting overloads. This catches extra methods that the negative examples
+can miss. It cannot verify method bodies. See the [experiment report](../../.specgraph-workspace/docs/reviews/automatic-admit.md).
+
 The handwritten [evaluateOutcome](Sources/Demo/Support.swift) fixes the
 target before invoking `AdmitCommand`. [`@SpecObject`](../../Sources/SpecLinkMacros/SpecLinkMacros.swift)
 supplies dependencies and an entry probe. The device records the first

@@ -21,11 +21,10 @@ Optionally append `--cache-path "$swiftpm_cache"` to reuse a SwiftPM cache. By d
 [runner](../../Tools/check-macro-trial.py) puts the cache under the destination.
 Use a new destination for each run.
 
-The tools and three clients build sequentially in one fresh SwiftPM scratch
-directory under `m1/build` so they can reuse compiled dependencies. Each client
-has a separate package root. The demo and both tests check that their compiled
-source paths and the Route library's source path belong to that client.
-The runner prints elapsed time for the tools and for each client with its checks.
+The tools and three clients have separate package roots under `m1/Toolchain`.
+Building these siblings sequentially keeps the compiler working directory stable
+so SwiftPM can reuse compiled dependencies in the fresh `m1/build` scratch directory.
+The runner prints elapsed time for the tools, then for each client including its checks.
 
 The runner uses the same [function](Function.swift) for `@Implements` and
 `@SpecScope`, then builds the [object](Object.swift) separately. Each copy
@@ -35,6 +34,32 @@ for the road check and to the corresponding selection symbol. Each build runs th
 [RouteDemo](Sources/RouteDemo/RouteDemo.swift) runs in a separate process
 with a fresh operation ID and an active sink. With hills closed, the expected
 return is `coast`.
+
+## Debug a client
+
+`m1/<style>/Client` links to that style's package. The demo and both tests compare
+their compiled source paths and the Route library's source path with the expected
+package root. The runner sets `SPECLINK_M1_CLIENT` to that root. For a manual run
+it defaults to the current directory. Run the last client's products as follows.
+
+```sh
+cd -P "$work/m1/SpecObject/Client"
+export SPECLINK_M1_CLIENT="$PWD"
+m1_swift() {
+  action=$1
+  shift
+  swift "$action" --scratch-path ../../build --cache-path ../../cache --force-resolved-versions \
+    --disable-experimental-prebuilts --disable-build-manifest-caching -j 4 "$@"
+}
+m1_swift build
+m1_swift test --disable-xctest
+"$(m1_swift build --show-bin-path)/RouteDemo"
+```
+
+Use the same `--cache-path` as the runner if you supplied one. To revisit another
+style, change `SpecObject` in the example and repeat the steps. The shared build
+directory holds the most recently built client. Each style retains its original
+reports under `m1/<style>/full` and `m1/<style>/filtered`.
 
 ## Read the four checks
 

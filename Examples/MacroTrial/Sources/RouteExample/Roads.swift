@@ -2,9 +2,11 @@ import Foundation
 
 // Check the compiled paths of both the shared Route code and its caller.
 package func builtForCurrentTrial(_ caller: String) -> Bool {
-    guard let client = ProcessInfo.processInfo.environment["SPECLINK_M1_CLIENT"] else { return false }
+    let client = ProcessInfo.processInfo.environment["SPECLINK_M1_CLIENT"] ?? FileManager.default.currentDirectoryPath
+    let root = URL(fileURLWithPath: client).resolvingSymlinksInPath().pathComponents
     return [#filePath, caller].allSatisfy {
-        URL(fileURLWithPath: $0).resolvingSymlinksInPath().path.hasPrefix(client + "/")
+        // Each fixture source lives at Sources/<target>/<file> or Tests/<target>/<file>.
+        URL(fileURLWithPath: $0).resolvingSymlinksInPath().pathComponents.dropLast(3).elementsEqual(root)
     }
 }
 

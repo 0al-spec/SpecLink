@@ -30,6 +30,7 @@ def save(path, value):
 
 
 def run(*args, cwd):
+    cwd = cwd.resolve()
     result = subprocess.run(args, cwd=cwd, stdout=subprocess.PIPE,
                             env=dict(os.environ, SPECLINK_M1_CLIENT=str(cwd)))
     if result.returncode:
@@ -77,9 +78,14 @@ def install(work):
 
 
 def prepare(folder, style, tools):
+    # Sibling package roots keep the Swift compiler's working directory stable.
+    package = folder.parent / "Toolchain" / style
+    shutil.copytree(TRIAL, package)
+    folder.mkdir()
     app = folder / "Client"
-    shutil.copytree(TRIAL, app)
-    (app / "Toolchain").symlink_to("../../Toolchain", target_is_directory=True)
+    app.symlink_to("../Toolchain/" + style, target_is_directory=True)
+    (app / "Toolchain").mkdir()
+    (app / "Toolchain/Developer").symlink_to("../../Developer", target_is_directory=True)
     shutil.copyfile(ROOT / "Developer/Package.resolved", app / "Package.resolved")
     source = app / "Sources/RouteExample/RouteExample.swift"
     passport = read(ROUTE / "passport.json")
@@ -135,7 +141,7 @@ def attempt(app, tools, selection, expected_hits):
     args = [
         tools / "spec-index",
         "--root",
-        app,
+        app.resolve(),
         "--xunit",
         xml,
         "--entries",
@@ -216,7 +222,7 @@ def reject_foreign(app, tools, identity):
         [
             tools / "spec-index",
             "--root",
-            app,
+            app.resolve(),
             "--xunit",
             full / "tests.xml",
             "--entries",

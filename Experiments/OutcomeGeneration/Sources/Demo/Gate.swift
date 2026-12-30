@@ -88,14 +88,6 @@ public struct AdmitReport: Sendable {
 
 struct TicketTarget { let shouldOpen: Bool }
 
-@SpecObject(GateBinding.perform)
-struct AdmitCommand {
-    @MainActor
-    func callAsFunction(_ request: TicketRequest) throws -> Bool {
-        try deps.device.perform(request)
-    }
-}
-
 private enum Fact: Equatable { case selected(TicketAccess), received(TicketAccess), returned(Bool) }
 
 // Local turnstile model. Read the latch independently of command acceptance.

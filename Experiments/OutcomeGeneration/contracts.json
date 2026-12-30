@@ -22,7 +22,8 @@
     ],
     "roles": {
       "state": "composition"
-    }
+    },
+    "command": "forwarded"
   },
   {
     "profile": "resume",
@@ -44,6 +45,7 @@
     "roles": {
       "present": "observer",
       "record": "recorder"
-    }
+    },
+    "command": "forwarded"
   }
 ]

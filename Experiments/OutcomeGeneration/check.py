@@ -103,7 +103,7 @@ def verify_catalog(demo, bindings, contracts, pins):
     return expected
 
 
-def local(args, pins, contracts):
+def local(args, pins, contracts, catalog):
     import process_controls
     import public_client
     import third_client
@@ -115,8 +115,10 @@ def local(args, pins, contracts):
     require(counts == {"gate": 16, "video": 4, "videoSequences": 7}, "incomplete local matrix")
     area = args.work / "validation"
     area.mkdir()
+    plan = process_controls.explain(args.generator, HERE, area / "explain")
+    require(plan["catalogDigest"] == catalog, "review and executable catalogs diverged")
     rejected = validator_controls.check(args.generator, area)
-    require(type(rejected) is int and rejected == 123, f"incomplete validator matrix: {rejected}")
+    require(type(rejected) is int and rejected == validator_controls.EXPECTED_REJECTIONS, f"incomplete validator matrix: {rejected}")
     foreign = process_controls.check(args.demo, barrier)
     require(type(foreign) is list and len(foreign) == len(set(foreign)) == 16
             and all(type(item) is str and item for item in foreign), "incomplete scope controls")
@@ -140,10 +142,21 @@ def local(args, pins, contracts):
             and third.get("missingDependenciesRejected") is True and third.get("sourceLessRejected") is True
             and third.get("wrongReplyRejected") is True,
             "third client evidence mismatch")
-    printer, combined = third.get("executable"), third.get("combined")
-    require(all(isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{64}", value) for value in (printer, combined))
-            and printer.lower() != combined.lower(), "expected two distinct printer and combined binary digests")
-    return dict(cases=counts, rejected=rejected, foreign=foreign, consumer=consumer, third=third,
+    products = [third.get(key) for key in ("executable", "combined", "custom")]
+    require(third.get("customExecuted") is True
+            and all(type(value) is str and re.fullmatch(r"[0-9a-fA-F]{64}", value) for value in products)
+            and len({value.lower() for value in products}) == 3, "expected three distinct printer binaries")
+    third_root = args.scratch_path / "third"
+    third["explanation"] = process_controls.explain(args.generator, proof, area / "printer", assets=proof)
+    for mode in ("custom", "combined"):
+        stage = third_root / mode / "stage" / "Experiments" / HERE.name
+        third[mode + "Explanation"] = process_controls.explain(args.generator, stage, area / mode)
+    forwarded, = third["explanation"]["bindings"]
+    custom, = third["customExplanation"]["bindings"]
+    require(forwarded["command"] == "forwarded" and custom["command"] == "custom"
+            and third["combinedExplanation"]["bindings"] == [*plan["bindings"], forwarded],
+            "inconsistent command roles or combined profile order")
+    return dict(cases=counts, rejected=rejected, foreign=foreign, consumer=consumer, third=third, explanation=plan,
                 staleCatalogRejected=True, staleCatalogInputs=stale)
 
 
@@ -319,7 +332,7 @@ def main():
     check_inputs()
     binary, generator = digest(args.demo), digest(args.generator)
     catalog = verify_catalog(args.demo, bindings, contracts, pins)
-    result = local(args, pins, contracts)
+    result = local(args, pins, contracts, catalog)
     if args.live:
         check_inputs()
         result.update(live(args, pins, catalog))

@@ -23,7 +23,7 @@
           "role": "observer",
           "anchors": [{
             "repository": "SpecLink",
-            "revision": "sha256:774708c2c545546f011143da09ee8695dc64c82d51f19efd2eb7ec50fc0ef2d9",
+            "revision": "sha256:54693bcb565eb1fc32424a25e875bd377a4ce9ae963453ecbe806a0212b25b0b",
             "language": "swift",
             "module": "Admission",
             "path": "Experiments/OutcomeGeneration/Proof/Sources/Demo/Printer.swift",

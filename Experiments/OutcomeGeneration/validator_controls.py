@@ -79,11 +79,39 @@ def verify_explanation(description, inputs):
         raise ValueError("stale explanation")
     for rule, resolved, raw in zip(rules, description["bindings"], inputs[2:], strict=True):
         for key in ("profile", "owner", "device", "host", "member", "shape", "command",
-                    "passportID", "criterion", "binding", "probe", "level", "requiredLevel"):
+                    "passportID", "criterion", "binding", "probe", "level", "requiredLevel", "event", "roles"):
             if resolved[key] != rule[key]:
                 raise ValueError(f'{rule["profile"]}: wrong {key} in explanation')
+        if resolved["requiredAttributes"] != rule["attributes"]:
+            raise ValueError(f'{rule["profile"]}: wrong probe attributes in explanation')
         if resolved["passportDigest"] != pin(raw):
             raise ValueError(f'{rule["profile"]}: explanation selected a foreign passport')
+
+
+def renamed_fixture(proof):
+    """An independent projection control. No feature identity or Swift name comes from the three clients."""
+    document = json.loads((proof / "Printer/passport.json").read_bytes())
+    spec = document["spec"]
+    identity = "fp.fixture.ventilation"
+    document["metadata"].update(passport_id=identity, feature_id="feature.fixture.airflow")
+    spec["intent"].update(summary="Observe a fan's outlet after a change to its requested speed.",
+                          acceptance_criteria=[dict(id="airflow-target", text="The outlet reaches the requested speed.")])
+    adapter = spec["implementation"]
+    sensor, = adapter["elements"]
+    sensor.update(id="anemometer", role="consumer")
+    sensor["anchors"][0].update(module="AirKit", path="Sources/AirKit/DuctSensor.swift", symbol="DuctSensor.observe(_:)")
+    site, = adapter["bindings"]
+    site.update(id="duct-rotation", acceptance_criteria_ids=["airflow-target"], element_ids=["anemometer"])
+    reading, = spec["evidence"]["probes"]
+    reading.update(id="air-current", event="duct.speed.measured", element_ids=["anemometer"], attributes=["rpm"])
+    raw = encoded(document)
+    contract = dict(profile="ventilation", passport="Airflow/passport.json", code=29, passportID=identity,
+                    criterion="airflow-target", binding="duct-rotation", probe="air-current",
+                    owner="SpinRotor", device="DuctSensor", host="FanPanel", member="adjust", shape="request",
+                    command="forwarded", requiredLevel="L7", level="L7", event="duct.speed.measured",
+                    attributes=["rpm"], roles={"anemometer": "consumer"})
+    selection = dict(profile="ventilation", passportDigest=pin(raw))
+    return [encoded([selection]), encoded([contract]), raw]
 
 
 def check(generator: Path, work: Path) -> int:
@@ -146,6 +174,7 @@ def check(generator: Path, work: Path) -> int:
         generate("custom-" + rule["profile"], [config, encoded(custom), *passports])
 
     proof = HERE / "Proof"
+    generate("independent-profile", renamed_fixture(proof))
     extra = json.loads((proof / "bindings.json").read_bytes())
     additional = json.loads((proof / "contracts.json").read_bytes())
     evidence = [(proof / item["passport"]).read_bytes() for item in additional]

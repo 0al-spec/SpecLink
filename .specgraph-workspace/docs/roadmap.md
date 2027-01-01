@@ -42,6 +42,8 @@ The [M10 adoption record](reviews/m10-adoption.md) confirms [Executable Intent �
 
 **Generated calls · What changes for another domain?** [Proposal 0014](proposals/0014-generic-outcome.md) and [draft 0054](drafts/0014/SPECLINK-SPEC-0054.yaml) connect the [gate and player calls](../../Experiments/OutcomeGeneration/README.md) to the same generator. The [experiment report](reviews/generic-outcome.md) compares the first frames and a third operation with a non-Boolean reply.
 
+**Semantic Diff · Did the viewer get a better start?** [Proposal 0016](proposals/0016-semantic-diff.md) and [draft 0056](drafts/0016/SPECLINK-SPEC-0056.yaml) compare two readings of one playback. The [design check](reviews/semantic-diff.md) follows the first frame through the scenario map and separates a weaker rule from an improvement to the player.
+
 ## Choose a branch
 
 | Branch | Where to go | First review |

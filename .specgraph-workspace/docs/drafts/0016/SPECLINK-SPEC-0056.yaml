@@ -1,0 +1,88 @@
+id: SPECLINK-SPEC-0056
+title: Explain how a proposed change to Player.resume() would affect the first-frame guarantee
+kind: spec
+created_at: '2027-01-01T20:19:16Z'
+updated_at: '2027-01-01T20:19:16Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0052
+refines: []
+inputs:
+- docs/proposals/0016-semantic-diff.md
+acceptance:
+- Locate the product criterion by declaration revision, node, passport criterion and acceptance pointer.
+  Show the source and scope of each reading, separating the author's intent, the proposed rule, implementation
+  and evidence. Withhold a semantic conclusion if the mapping or interpretation is unresolved.
+- Holding target, video, presentation window and tolerance fixed, distinguish the first frame from any
+  matching frame. Show why a matching first frame always satisfies the second rule and give one ordered
+  trace that disproves the converse. Flag stronger checks left in place before claiming a change to the
+  whole specification.
+- Re-evaluate a single scoped attempt without altering its recorded result or creating another execution.
+  Show the first missing observation, confirmed disablement or invalid input separately. A negative claim
+  about all presentations requires complete coverage of the window.
+- Keep the independent-run comparison strict. Preserve canonical BDD references and count each attempt
+  once. A change to the rule alone cannot establish a code fix, a new owner decision, a BDD verdict or
+  release admission.
+specification:
+  objective: Let the author see whether a green result came from better playback or a weaker rule.
+  scope:
+    in:
+    - The adopted Player.resume() criterion in 0052 and one explicitly hypothetical change to its frame
+      selector.
+    - An offline comparison over authorized local observations and marked design controls.
+    out:
+    - Changing 0052, applying the proposed wording or changing playback, tests or admission.
+    - Automated interpretation of arbitrary text, general theorem proving and a new runtime dependency.
+  bdd_scenarios:
+  - id: SPECLINK-DIFF-0056-TARGET
+    scenario: Keep the target independent of the implementation
+    steps:
+    - Given a saved position of 42 seconds and no known player time for this video in this app session
+    - When the two readings are compared on the same operation
+    - Then both use 42 seconds and the same inclusive 500 ms tolerance
+    - And a known zero for this video in this session would set both targets to zero
+    - And the actual play argument cannot supply the expected time
+  - id: SPECLINK-DIFF-0056-EDIT
+    scenario: Identify a weaker clause behind the same scenario ID
+    steps:
+    - Given the same product criterion and scenario ID in two explicitly aligned readings
+    - When only the selector changes from first to any in a fixed presentation window
+    - Then every matching first frame is also a matching frame in that window
+    - And the trace of a first frame at zero followed by 42 seconds violates First but satisfies Any for
+      a target of 42 seconds
+    - And report the unchanged first-frame check at /acceptance/1 and the REGRESSION scenario for review
+    - And the edit alone does not establish a change to the author's intent
+  - id: SPECLINK-DIFF-0056-LOSS
+    scenario: Distinguish a lost first observation from a late correction
+    steps:
+    - Given a known target of 42 seconds and a missing first observation
+    - When a later frame of that video at 42 seconds is bound to the same operation
+    - Then First stays unknown and Any has a positive witness
+    - And if only the exported unknown result remains then neither reading can establish a match
+  - id: SPECLINK-DIFF-0056-WINDOW
+    scenario: Require coverage before excluding a later match
+    steps:
+    - Given a first frame at zero for a target of 42 seconds
+    - When the remaining observation window is incomplete
+    - Then First is violated and Any is unknown
+    - And with complete coverage and no matching frame both are violated
+    - And confirmed disablement with no command or frames makes both unavailable
+  - id: SPECLINK-DIFF-0056-IDENTITY
+    scenario: Preserve the observation boundary and each affected check
+    steps:
+    - Given one regression attempt linked to REGRESSION and ROLLBACK
+    - When it is evaluated under both selectors
+    - Then keep both canonical references and count one attempt without changing its original verdict
+    - And a different video shown first in that operation violates First even at the right time
+    - And a foreign operation, duplicate first slot or reversed event order invalidates the input
+  - id: SPECLINK-DIFF-0056-GUARD
+    scenario: Preserve comparison and authority boundaries
+    steps:
+    - Given independent executions with different pinned node digests
+    - When HyperReview checks ordinary Outcome comparability
+    - Then it still returns not_comparable and no pairs
+    - And conflicting steps under the same ID and node digest invalidate the input
+    - And missing or ambiguous alignment cannot produce a claim about the rule change
+    - And the local interpretation remains provider_reported with bdd_verdict and admission not_evaluated

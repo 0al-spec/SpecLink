@@ -12,6 +12,7 @@
     "host": "PrintDesk",
     "member": "submit",
     "shape": "request",
+    "command": "forwarded",
     "requiredLevel": "L7",
     "level": "L7",
     "event": "printer.sheet.observed",

@@ -9,6 +9,7 @@ struct Configuration: Decodable {
     struct Outcome: Decodable {
         let map, mapDigest, plan, bindings, contracts, profile, criterionPointer, keyPrefix: String
         let host, member, shape, owner, device, probe: String
+        let command: String?
     }
     let schemaVersion: Int
     let namespace: String

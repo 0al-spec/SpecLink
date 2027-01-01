@@ -4,7 +4,7 @@
   "namespace": "ResumePosition",
   "declaration": {
     "path": "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
-    "digest": "sha256:1f6c96b2509347356d2c131322e5b927bb54b67ef4b4b80b57d232bca14c9021",
+    "digest": "sha256:53d6da554431174e1ee49dd95211b9e0d756c3f53b14cecd3ef3a6f848e71d7f",
     "type": "Resume",
     "site": "ResumePosition.perform"
   },
@@ -30,6 +30,7 @@
     "bindings": "Experiments/OutcomeGeneration/bindings.json",
     "contracts": "Experiments/OutcomeGeneration/contracts.json",
     "profile": "resume",
+    "command": "forwarded",
     "criterionPointer": "/acceptance/0",
     "keyPrefix": "SPECLINK-RESUME-0052-",
     "host": "Player",

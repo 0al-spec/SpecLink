@@ -45,14 +45,6 @@ public struct PrintReport: Sendable {
     }
 }
 
-@SpecObject(PrintDelivery.perform)
-struct PrintCommand {
-    @MainActor
-    func callAsFunction(_ request: PageRequest) throws -> PrintReceipt {
-        try deps.device.perform(request)
-    }
-}
-
 struct Sheet { let ink: Ink }
 
 /// A synthetic tray sensor samples the model's output, independently of the queue receipt.

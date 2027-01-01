@@ -29,14 +29,6 @@ public enum VideoReason: String, Sendable { case media, position }
 enum VideoError: Error { case scopeMismatch, invalidFlow, state, boundary }
 
 @MainActor
-@SpecObject(ResumePosition.perform)
-struct Resume {
-    func callAsFunction(_ request: VideoRequest) throws -> PlaybackReceipt {
-        try deps.device.perform(request)
-    }
-}
-
-@MainActor
 final class VideoDevice: OutcomeDevice {
     enum Channel {
         case live

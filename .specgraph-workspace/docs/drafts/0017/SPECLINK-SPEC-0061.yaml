@@ -1,0 +1,64 @@
+id: SPECLINK-SPEC-0061
+title: M15 · SpecSpace product lenses
+kind: spec
+created_at: '2027-01-01T22:16:22Z'
+updated_at: '2027-01-01T22:16:22Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0032
+- SPECLINK-SPEC-0060
+refines:
+- SPECLINK-SPEC-0031
+inputs:
+- docs/proposals/0017-swiftproof-roadmap.md
+acceptance:
+- Keep a selected criterion and revision in view across Intent, Implementation, Verification, Delivery,
+  Runtime, Outcome and Quality. Show the applicable build, configuration, activation, operation and
+  observation boundary. Make missing or incompatible context explicit.
+- Lead from each finding to its source, comparison or first missing fact. List declared obligations
+  without results. Separate a proposed reading, test result, delivered build, observed effect, user
+  outcome and admission even when the test passed.
+- Bind SIB signals to the selected source snapshot and collection scope. Distinguish zero, uncollected
+  and incompatible measurements. Changing a structural signal cannot change a runtime finding.
+- Give a human and an agent the same scoped finding, identifiers, gaps and provenance under the same
+  access policy. Switching versions must drop stale selections and prevent restricted facts from
+  appearing in either view.
+specification:
+  objective: Let a reviewer follow one promise across views and see exactly where its supporting evidence ends.
+  scope:
+    in:
+    - A read-only projection of authorized SpecLink findings with one criterion, two builds and a rollback.
+    - Equivalent inspection from the viewer and a structured read by an agent.
+    out:
+    - Shipping SpecSpace features in this proposal, changing graph state or deciding admission.
+  bdd_scenarios:
+  - id: SPECLINK-LENSES-0061-SWITCH
+    scenario: Keep the regression visible after a passing test
+    steps:
+    - Given a passing argument test and a wrong first frame for one operation on B
+    - When a reviewer switches from Verification through Delivery and Runtime to Outcome
+    - Then the same version and operation lead to the observed start and the violated criterion
+    - And Intent retains the adopted first-frame rule beside any proposed edit
+  - id: SPECLINK-LENSES-0061-ROLLBACK
+    scenario: Reset the operation on a new activation
+    steps:
+    - Given a selected B operation and an earlier successful A activation
+    - When the reviewer selects the newly activated A
+    - Then Implementation shows the source for A and neither prior operation supplies a current result
+    - And the first missing observation and the declared property without evidence remain discoverable
+  - id: SPECLINK-LENSES-0061-QUALITY
+    scenario: Preserve the measurement scope
+    steps:
+    - Given a measured zero on A and no SIB collection on B
+    - When Quality opens for B
+    - Then show the metric as uncollected and mark the A snapshot incompatible
+    - And the runtime finding for B remains unchanged
+  - id: SPECLINK-LENSES-0061-PARITY
+    scenario: Compare human and agent readings
+    steps:
+    - Given a permitted report with an input gap and restricted raw values
+    - When a reviewer and an agent request the same scope with identical permissions
+    - Then both identify the same criterion, revision, operation, missing input, source and admission state
+    - And neither view reveals restricted values or edits the source

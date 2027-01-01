@@ -1,4 +1,4 @@
-"""Exercise canonical and historical projections with a trusted SpecGraph checkout."""
+"""Exercise SpecLink roadmap projections with a trusted SpecGraph checkout."""
 
 import json
 import re
@@ -249,6 +249,80 @@ class Roadmap(unittest.TestCase):
                 scenarios += len(native)
             self.assertEqual(summary["criteria"], criteria)
             self.assertEqual(summary["scenarios"], scenarios)
+
+    def test_m11_m16_graph(self):
+        canonical = {p.stem: p for p in (WORKSPACE / "specs/nodes").glob("*.yaml")}
+        drafts = {
+            f"SPECLINK-SPEC-{number:04d}": WORKSPACE / f"docs/drafts/0017/SPECLINK-SPEC-{number:04d}.yaml"
+            for number in range(57, 63)
+        }
+        self.assertEqual(len(canonical), 52)
+        with TemporaryDirectory() as temp:
+            output = Path(temp) / "preview"
+            command = [sys.executable, "-B", str(TOOL), "--m11-m16", str(SG), str(output)]
+            summary = json.loads(subprocess.check_output(command))
+            manifest = json.loads((output / "roadmap.json").read_bytes())
+            self.assertFalse(manifest["canonical"])
+            self.assertEqual(manifest["admission"], "not_evaluated")
+            self.assertNotIn("review", manifest)
+            self.assertEqual(summary["nodes"], 58)
+            self.assertEqual(set(manifest["sources"]), canonical.keys() | drafts.keys())
+            reviewed = 0
+            for key, source in (canonical | drafts).items():
+                path = output / "specs/nodes" / source.name
+                projected = yaml.safe_load(path.read_bytes())
+                entry = manifest["sources"][key]
+                self.assertEqual(entry["path"], source.relative_to(WORKSPACE).as_posix())
+                self.assertEqual(entry["sha256"], sha256(source.read_bytes()).hexdigest())
+                self.assertEqual(entry["preview_sha256"], sha256(path.read_bytes()).hexdigest())
+                if key in canonical:
+                    self.assertEqual(path.read_bytes(), source.read_bytes(), key)
+                    reviewed += projected["status"] == "reviewed"
+                    continue
+                original = yaml.safe_load(source.read_bytes())
+                self.assertEqual(entry["status"], "idea")
+                self.assertEqual(entry["draft_status"], "pre_canonical")
+                self.assertEqual(entry["title"], original["title"])
+                self.assertIn(" · Draft · ", projected["title"])
+                original["title"] = original["title"].replace(" · ", " · Draft · ", 1)
+                self.assertEqual(projected, original, key)
+                sidecar = json.loads(path.with_suffix(".scenarios.json").read_bytes())
+                self.assertEqual(sidecar["node_sha256"], entry["preview_sha256"])
+                self.assertEqual(
+                    sidecar["scenario_projection"]["native"], original["specification"]["bdd_scenarios"]
+                )
+            self.assertEqual(reviewed, 11)
+
+    def test_m11_m16_conflicts(self):
+        with self.assertRaisesRegex(ValueError, "shadow"):
+            PROJECT["add_milestones"](WORKSPACE, {"SPECLINK-SPEC-0057": {}}, {})
+        with TemporaryDirectory() as temp:
+            link = Path(temp) / "checkout"
+            link.symlink_to(PROJECT["REPO"], target_is_directory=True)
+            command = [sys.executable, "-B", str(TOOL), "--m11-m16", str(SG)]
+            for flags, target in ((["--draft"], Path(temp) / "preview"), ([], link / Path(temp).name)):
+                result = subprocess.run([*command, *flags, str(target)], capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(target.exists())
+
+    def test_m11_m16_rejects_adoption_or_evidence(self):
+        with TemporaryDirectory() as temp:
+            workspace = Path(temp).resolve()
+            directory = workspace / "docs/drafts/0017"
+            directory.mkdir(parents=True)
+            for number in range(57, 63):
+                (directory / f"SPECLINK-SPEC-{number:04d}.yaml").touch()
+            path = directory / "SPECLINK-SPEC-0057.yaml"
+            source = yaml.safe_load((WORKSPACE / path.relative_to(workspace)).read_bytes())
+            for field, value in (
+                ("status", "reviewed"),
+                ("draft_status", "adopted"),
+                ("admission", "accepted"),
+                ("acceptance_evidence", ["unreviewed"]),
+            ):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "0057"):
+                    path.write_text(yaml.safe_dump({**source, field: value}))
+                    PROJECT["add_milestones"](workspace, {}, {})
 
     def test_draft_graph(self):
         drafts = {p.stem: p.read_bytes() for p in (WORKSPACE / "docs/drafts").glob("SPECLINK-SPEC-*.yaml")}

@@ -26,6 +26,8 @@ public struct RouteSelector: Sendable {
 
 ## Карта SpecLink в SpecSpace
 
+[SwiftProof · план M11–M16](.specgraph-workspace/docs/proposals/0017-swiftproof-roadmap.md) ведёт от разбора изменений требования до проверки SDK в другом проекте. [Предпросмотр в SpecSpace](Tools/README-roadmap.md) показывает шесть черновиков вместе с каноническими узлами.
+
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
 
 На [карте](.specgraph-workspace/docs/roadmap.md) откройте 0016 → 0036 → 0024. Отсюда доступны M1 через 0025 и M2 через 0038 → 0026. [Оба узла прошли ревью](.specgraph-workspace/docs/reviews/m1-m2-lifecycle.md) и имеют `status: reviewed` и `gate_state: none`. Зависимость M2 от M1 задаёт порядок работы. [Локальный просмотр](.specgraph-workspace/docs/roadmap.md#local-preview) по умолчанию открывает копию канонического графа. Для прежних черновиков и исторических счётчиков Core используйте [режим `--draft`](.specgraph-workspace/docs/roadmap.md#historical-draft-preview).

@@ -143,11 +143,23 @@ struct ScenarioGeneratorTests {
         data[6] = declaration
         #expect(try project(data, manifest: custom).owner == "Resume")
 
+        // A source and manifest can agree with each other but disagree with the emitted entry.
+        let other = try changing(declaration, "ResumePosition.perform", "ResumePosition.other")
+        let redirected = try changing(authored, "ResumePosition.perform", "ResumePosition.other")
+        let repinned = try changing(redirected, digest(declaration), digest(other))
+        data[6] = other
+        let otherSite = try changing(repinned, "forwarded", "custom")
+        #expect(throws: Invalid.self) { try project(data, manifest: otherSite) }
+        data[6] = declaration
+
         // A pre-command contract selected an authored declaration, even with compact pins.
         let legacy = try changing(authored, #""command": "forwarded","#, "")
         for index in rules.indices { rules[index].removeValue(forKey: "command") }
         data[5] = try JSONSerialization.data(withJSONObject: rules)
         #expect(try project(data, manifest: legacy).owner == "Resume")
+        data[6] = other
+        let oldSite = try changing(repinned, #""command": "forwarded","#, "")
+        #expect(try project(data, manifest: oldSite).site == "ResumePosition.other")
         data[6] = adapter
         #expect(throws: Invalid.self) { try project(data, manifest: try changing(legacy, digest(declaration), digest(adapter))) }
         data[6] = declaration

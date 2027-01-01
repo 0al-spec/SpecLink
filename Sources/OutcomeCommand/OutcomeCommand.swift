@@ -9,7 +9,9 @@ public enum OutcomeCommand {
         return binding.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
     }
 
-    public static func annotation(namespace: String) -> String { "@SpecObject(\(namespace).perform)" }
+    public static func site(namespace: String) -> String { "\(namespace).perform" }
+
+    public static func annotation(namespace: String) -> String { "@SpecObject(\(site(namespace: namespace)))" }
 
     public static func forwarded(namespace: String, owner: String, device: String) -> String {
         let annotation = annotation(namespace: namespace)

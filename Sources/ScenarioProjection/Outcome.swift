@@ -65,6 +65,8 @@ extension Configuration.Outcome {
         if command != nil {
             try require(OutcomeCommand.namespace(for: policy.binding) == config.namespace,
                         "wrong generated command namespace")
+            try require(config.declaration.site == OutcomeCommand.site(namespace: config.namespace),
+                        "wrong generated command site")
         }
         let feature = config.passport
         try require(policy.passportID == feature.id && feature.path.hasSuffix("/" + policy.passport) &&

@@ -51,7 +51,7 @@ def sources():
         if path.is_file() and not {".build", ".swiftpm", "__pycache__"}.intersection(path.relative_to(proof).parts):
             files.append(path)
     for tree in (HERE / "Sources", HERE / "Plugins", consumer / "Sources", consumer / "Negative",
-                 developer / "Sources/SpecLink", developer / "Sources/SpecLinkMacros"):
+                 developer / "Sources/OutcomeCommand", developer / "Sources/SpecLink", developer / "Sources/SpecLinkMacros"):
         files.extend(tree.rglob("*.swift"))
     return {str(file.resolve(strict=True).relative_to(HERE.parents[1])): (digest(file), file.stat().st_mtime_ns)
             for file in files}

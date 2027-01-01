@@ -1,5 +1,6 @@
 import CatalogModel
 import Foundation
+import OutcomeCommand
 
 // Applications with an operation journal may supply a separate, reviewed set of
 // joins. A byte pin on that declaration catches even two already-known cases exchanged.
@@ -18,6 +19,9 @@ private struct Contract: Decodable {
     let owner, device, host, member, shape: String
     let requiredLevel, level, event: String
     let roles: [String: String]
+    let command: String?
+    let code: UInt32
+    let attributes: [String]
 }
 
 extension Configuration.Outcome {
@@ -34,10 +38,20 @@ extension Configuration.Outcome {
         try require(Set(policies.map(\.profile)).count == policies.count &&
                     Set(policies.map(\.profile)) == Set(selected.compactMap { $0["profile"] }) &&
                     selected.count == policies.count, "duplicate or unpaired outcome profile")
+        try require(policies.allSatisfy { $0.code > 0 } && Set(policies.map(\.code)).count == policies.count,
+                    "invalid or duplicate outcome site code")
         let policy = try only(policies, matching: { $0.profile == profile }, label: "outcome contract")
         let row = try only(selected, matching: { $0["profile"] == profile }, label: "outcome selection")
         try require(row["passportDigest"] == map.passportDigest, "stale selection passport digest")
-        // Accept both the complete adapter and the compact, pin-only selector. Never combine them.
+        // Older catalogs used authored commands and allowed a complete adapter.
+        // A current contract selects command ownership and accepts digest pins only.
+        if command != nil {
+            try require(policies.allSatisfy { $0.command == "forwarded" || $0.command == "custom" } &&
+                        selected.allSatisfy { Set($0.keys) == ["profile", "passportDigest"] },
+                        "expected command contracts and pin-only selectors")
+        } else {
+            try require(policies.allSatisfy { $0.command == nil }, "undeclared command policy")
+        }
         if Set(row.keys) != ["profile", "passportDigest"] {
             let adapter = [
                 "profile": profile, "passportDigest": map.passportDigest,
@@ -46,6 +60,11 @@ extension Configuration.Outcome {
                 "member": policy.member, "shape": policy.shape
             ]
             try require(row == adapter, "adapter mismatch or unsupported selection fields")
+        }
+        try require(policy.command == command, "wrong outcome command ownership")
+        if command != nil {
+            try require(OutcomeCommand.namespace(for: policy.binding) == config.namespace,
+                        "wrong generated command namespace")
         }
         let feature = config.passport
         try require(policy.passportID == feature.id && feature.path.hasSuffix("/" + policy.passport) &&
@@ -61,13 +80,17 @@ extension Configuration.Outcome {
         try require(witness.required && Set(witness.element_ids).isSubset(of: binding.element_ids),
                     "effect probe is not bound to the selected criterion")
         try require(evidence.required_level == policy.requiredLevel && witness.level == policy.level &&
-                    witness.event == policy.event && witness.element_ids.sorted() == policy.roles.keys.sorted(),
+                    witness.event == policy.event && witness.element_ids.sorted() == policy.roles.keys.sorted() &&
+                    Set(policy.attributes).count == policy.attributes.count &&
+                    Set(policy.attributes).isSubset(of: witness.attributes ?? []),
                     "wrong effect probe")
         for (id, role) in policy.roles {
             let element = try only(passport.spec.implementation.elements, matching: { $0.id == id }, label: "effect element")
             try require(element.role == role, "effect role mismatch for \(id)")
         }
 
+        try config.declaration.verify(inputs[2], namespace: config.namespace,
+                                      forwardedBy: command == "forwarded" ? device : nil)
         try require(!keyPrefix.isEmpty, "empty member naming prefix")
         return try map.scenarios.map { row in
             try require(row.id.hasPrefix(keyPrefix), "foreign scenario prefix: \(row.id)")

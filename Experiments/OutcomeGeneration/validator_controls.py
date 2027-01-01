@@ -191,7 +191,8 @@ def check(generator: Path, work: Path) -> int:
             error = "Unsafe or duplicate" if field == "binding" and index == len(reviewed) - 1 else f"Expected exactly one {reason}"
             generate(f'crossed-{rule["profile"]}-{field}', [encoded(combined), encoded(crossed), *records], error)
 
-    generator_source = "\n".join(path.read_text() for path in (HERE / "Sources/OutcomeGenerator").rglob("*.swift"))
+    trees = (HERE / "Sources/OutcomeGenerator", HERE.parents[1] / "Sources/OutcomeCommand")
+    generator_source = "\n".join(path.read_text() for tree in trees for path in tree.rglob("*.swift"))
     if re.search(r'"(?:gate|resume|gate-binding|resume-position|TicketGate|PlayerResume)"', generator_source):
         raise ValueError("domain branch in shared generator")
     for name in ("Admit", "AdmitAction", "TicketRequest", "AdmitReport", "TicketDevice", "AdmitCommand",

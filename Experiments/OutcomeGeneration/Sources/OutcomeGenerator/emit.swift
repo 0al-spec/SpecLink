@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import OutcomeCommand
 
 @main
 enum OutcomeGenerator {
@@ -113,17 +114,8 @@ enum OutcomeGenerator {
         }
         """
         guard row.command == "forwarded" else { return adapter }
-        return """
-        \(row.annotation)
-        struct \(row.owner) {
-            @MainActor
-            func callAsFunction(_ request: \(row.device).Request) throws -> \(row.device).Reply {
-                try deps.device.perform(request)
-            }
-        }
-
-        \(adapter)
-        """
+        let command = OutcomeCommand.forwarded(namespace: row.namespace, owner: row.owner, device: row.device)
+        return command + "\n\n" + adapter
     }
 }
 
@@ -139,7 +131,7 @@ private extension OutcomeBinding {
         return members
     }
 
-    var annotation: String { "@SpecObject(\(namespace).perform)" }
+    var annotation: String { OutcomeCommand.annotation(namespace: namespace) }
     var symbol: String { "\(owner).callAsFunction" }
     var resultType: String { "OutcomeResult<\(device).Reason, \(device).Reply>" }
 }

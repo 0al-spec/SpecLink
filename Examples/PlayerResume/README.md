@@ -54,7 +54,7 @@ swift test --package-path Examples/PlayerResume
 | Шаг | Сегодня | Эталон |
 |---|---|---|
 | Описать обещание | [SpecGraph](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) задаёт критерий и BDD-сценарии. [FeaturePassport](../../Experiments/PlayerResume/passport.json) связывает критерий с кодом и наблюдателем. | Тот же критерий даёт типизированный адрес операции и теста. |
-| Реализовать правило | Автор задаёт [привязки](../../Experiments/OutcomeGeneration/bindings.json) и пишет [адаптер](../../Experiments/OutcomeGeneration/Sources/Demo/Video.swift). | Автор пишет правило выбора позиции и действие. Зависимости разрешают чтение снимка сессии и вызов плеера. |
+| Реализовать правило | Автор выбирает профиль и хеш паспорта в [bindings.json](../../Experiments/OutcomeGeneration/bindings.json). В [Video.swift](../../Experiments/OutcomeGeneration/Sources/Demo/Video.swift) он реализует адаптер `VideoDevice`. | Автор пишет правило выбора позиции и действие. Зависимости разрешают чтение снимка сессии и вызов плеера. |
 | Вызвать | [Плагин](../../Experiments/OutcomeGeneration/Plugins/OutcomeGeneration/plugin.swift) запускает [генератор](../../Experiments/OutcomeGeneration/Sources/OutcomeGenerator/emit.swift). Он создаёт метод `Player.resume()`. Макрос `@SpecObject` добавляет зависимости и регистрирует вход. | Вызов остаётся тем же. Генератор выводит больше связей из каталога и сигнатур. |
 | Связать тест | [Общий плагин](../../Plugins/GenerateSpecScenarios/plugin.swift) читает узел и [карту привязок](scenarios.json). Автор выбирает сгенерированный ключ в `@Test`. | Генератор даёт ключи для каждого поддержанного профиля. |
 | Проверить | [Проверяющий код](../../Experiments/OutcomeGeneration/Sources/Demo/Support.swift) фиксирует цель, вызывает команду и сверяет [наблюдение](../../Experiments/OutcomeGeneration/Sources/Demo/VideoObservations.swift). | По привязке теста инструменты подключают независимое ожидание и наблюдателя. Реальный источник наблюдений предоставляет приложение. |
@@ -78,8 +78,12 @@ swift test --package-path Examples/PlayerResume
 ID, заголовок и шаги из `specification.bdd_scenarios`. Автор [карты](scenarios.json)
 указывает, какие случаи из плана и какие критерии паспорта относятся к сценарию.
 В [SpecScenarios.json](SpecScenarios.json) указано, что `@SpecObject(ResumePosition.perform)`
-принадлежит структуре `Resume`. Генератор сверяет исходный код, узел, паспорт,
-план, карту и привязку к `Player.resume` и наблюдателю `present`.
+принадлежит структуре `Resume`. Для профиля `resume` поле `outcome.command`
+должно совпасть с [contracts.json](../../Experiments/OutcomeGeneration/contracts.json).
+При `forwarded` плагин создаёт `Resume` из [общего шаблона](../../Sources/OutcomeCommand/OutcomeCommand.swift).
+Генератор сценариев проверяет объявление команды из этого шаблона и метод
+`VideoDevice.perform` в закреплённом файле `Video.swift`. Затем он сверяет узел,
+паспорт, план, карту и привязку к `Player.resume` и наблюдателю `present`.
 Из корня репозитория можно увидеть все связи без запуска плеера.
 
 ```sh

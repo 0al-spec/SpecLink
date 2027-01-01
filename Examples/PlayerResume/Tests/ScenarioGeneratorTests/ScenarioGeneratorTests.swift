@@ -3,23 +3,23 @@ import Testing
 @testable import ScenarioProjection
 
 struct ScenarioGeneratorTests {
+    private var manifest: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("SpecScenarios.json")
+    }
+
     private func inputs() throws -> [Data] {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // ScenarioGeneratorTests
-            .deletingLastPathComponent() // Tests
-            .deletingLastPathComponent() // PlayerResume
-            .deletingLastPathComponent() // Examples
-            .deletingLastPathComponent()
-        let configuration = root.appendingPathComponent("Examples/PlayerResume/SpecScenarios.json")
-        let files = try Projection.inputs(configuration: configuration)
+        let files = try Projection.inputs(configuration: manifest)
         let loaded = try files.map(readFile)
         return [loaded[4], loaded[1], loaded[2], loaded[5], loaded[6], loaded[7], loaded[3]]
     }
 
-    private func project(_ data: [Data]) throws -> Projection {
-        let config = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("SpecScenarios.json")
-        return try Projection.explicit(configuration: config, inputs: Array(data.prefix(6)), declaration: data[6])
+    private func project(_ data: [Data], manifest raw: Data? = nil) throws -> Projection {
+        guard let raw else {
+            return try Projection.explicit(configuration: manifest, inputs: Array(data.prefix(6)), declaration: data[6])
+        }
+        return try Projection.build(config: Configuration.load(raw),
+                                    data: [data[1], data[2], data[6], data[0], data[3], data[4], data[5]])
     }
 
     private func changing(_ data: Data, _ before: String, _ after: String) throws -> Data {
@@ -78,21 +78,18 @@ struct ScenarioGeneratorTests {
 
     @Test func outcomeElementMustSelectTheEntry() throws {
         let files = try inputs()
-        let configuration = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("SpecScenarios.json")
-        let raw = try readFile(configuration)
+        let raw = try readFile(manifest)
         for element in ["play", "select"] {
             let changed = try changing(raw, #""element": "resume""#, "\"element\": \"\(element)\"")
             #expect(throws: Invalid.self) {
-                try Projection.build(config: Configuration.load(changed),
-                                     data: [files[1], files[2], files[6], files[0], files[3], files[4], files[5]])
+                try project(files, manifest: changed)
             }
         }
     }
 
     @Test func resumeProfileCannotDrift() throws {
         let data = try inputs()
-        for value in ["player.resume.preserves-position", "resume-position", "present", "Resume",
+        for value in ["player.resume.preserves-position", "resume-position", "present", "Resume", "forwarded",
                       "VideoDevice", "Player", "resume"] {
             var copy = data
             copy[5] = try changing(data[5], "\"\(value)\"", "\"\(value)Other\"")
@@ -100,14 +97,81 @@ struct ScenarioGeneratorTests {
         }
     }
 
-    @Test func pinOnlySelectionOrCompleteAdapter() throws {
+    @Test func forwardedCommandRequiresTheReviewedSiteAndDevice() throws {
+        let data = try inputs()
+        let raw = try readFile(manifest)
+        for (before, after) in [("ResumePosition.perform", "ResumePosition.other"),
+                                ("ResumePosition", "OtherPosition"), ("forwarded", "custom")] {
+            let changed = try changing(raw, before, after)
+            #expect(throws: Invalid.self) {
+                try project(data, manifest: changed)
+            }
+        }
+        for (before, after) in [("class VideoDevice", "class OtherDevice"), ("func perform(", "func replaced("),
+                                ("class VideoDevice: OutcomeDevice", "class VideoDevice: OtherDevice"),
+                                ("struct VideoRequest:", "struct Resume {}\nstruct VideoRequest:"),
+                                ("struct VideoRequest:", "@SpecObject(ResumePosition.perform)\nstruct VideoRequest:")] {
+            let source = try changing(data[6], before, after)
+            let changed = try changing(raw, digest(data[6]), digest(source))
+            #expect(throws: Invalid.self) {
+                var copy = data
+                copy[6] = source
+                try project(copy, manifest: changed)
+            }
+        }
+    }
+
+    @Test func authoredCommandNeedsItsOwnMarkerForCustomAndLegacyContracts() throws {
+        var data = try inputs()
+        let adapter = data[6]
+        let declaration = Data("""
+        @SpecObject(ResumePosition.perform)
+        struct Resume {
+            func callAsFunction(_ request: VideoRequest) throws -> PlaybackReceipt {
+                try deps.device.perform(request)
+            }
+        }
+        """.utf8)
+        let raw = try readFile(manifest)
+        let authored = try changing(raw, digest(adapter), digest(declaration))
+        let custom = try changing(authored, "forwarded", "custom")
+        var rules = try #require(JSONSerialization.jsonObject(with: data[5]) as? [[String: Any]])
+        let index = try #require(rules.firstIndex { $0["profile"] as? String == "resume" })
+        rules[index]["command"] = "custom"
+        data[5] = try JSONSerialization.data(withJSONObject: rules)
+        #expect(throws: Invalid.self) { try project(data, manifest: try changing(raw, "forwarded", "custom")) }
+        data[6] = declaration
+        #expect(try project(data, manifest: custom).owner == "Resume")
+
+        // A pre-command contract selected an authored declaration, even with compact pins.
+        let legacy = try changing(authored, #""command": "forwarded","#, "")
+        for index in rules.indices { rules[index].removeValue(forKey: "command") }
+        data[5] = try JSONSerialization.data(withJSONObject: rules)
+        #expect(try project(data, manifest: legacy).owner == "Resume")
+        data[6] = adapter
+        #expect(throws: Invalid.self) { try project(data, manifest: try changing(legacy, digest(declaration), digest(adapter))) }
+        data[6] = declaration
+        var rows = try JSONDecoder().decode([[String: String]].self, from: data[4])
+        let selected = try #require(rows.firstIndex { $0["profile"] == "resume" })
+        for field in ["criterion", "binding", "probe", "owner", "device", "host", "member", "shape"] {
+            rows[selected][field] = try #require(rules[index][field] as? String)
+        }
+        data[4] = try JSONEncoder().encode(rows)
+        #expect(try project(data, manifest: legacy).owner == "Resume")
+        #expect(throws: Invalid.self) { try project(data, manifest: raw) }
+        rows[selected]["member"] = "play"
+        data[4] = try JSONEncoder().encode(rows)
+        #expect(throws: Invalid.self) { try project(data, manifest: legacy) }
+    }
+
+    @Test func onlyDigestPinsMaySelectForwardedCommands() throws {
         var data = try inputs()
         let rows = try JSONDecoder().decode([[String: String]].self, from: data[4])
         let pins = rows.map { $0.filter { ["profile", "passportDigest"].contains($0.key) } }
         data[4] = try JSONEncoder().encode(pins)
         let compact = try project(data)
         #expect(compact.namespace == "ResumePosition")
-        for field in ["host", "owner", "member", "device", "unknown"] {
+        for field in ["host", "owner", "member", "device", "command", "unknown"] {
             var changed = pins
             let index = try #require(changed.firstIndex { $0["profile"] == compact.profile })
             changed[index][field] = "Injected"

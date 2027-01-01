@@ -1,6 +1,7 @@
 import CryptoKit
 import FeaturePassport
 import Foundation
+import OutcomeCommand
 
 // Only the reviewed contract can supply Swift names or choose an adapter.
 // The selection pins passport bytes, independent of what they authorize.
@@ -54,13 +55,15 @@ struct OutcomeBinding {
         var codes = Set<UInt32>(), paths = Set<String>(), ids = Set<String>()
         return try zip(reviewed, passports).map { contract, bytes in
             let selection = try only(selections, where: { $0.profile == contract.profile }, label: "profile")
-            guard validKebab(contract.profile), contract.code > 0, codes.insert(contract.code).inserted,
+            guard OutcomeCommand.namespace(for: contract.profile) != nil, contract.code > 0, codes.insert(contract.code).inserted,
                   contract.passport.range(of: #"^[A-Za-z0-9_-]+/passport\.json\z"#, options: .regularExpression) != nil,
                   paths.insert(contract.passport.lowercased()).inserted,
                   ids.insert(contract.passportID).inserted else {
                 throw Problem("Invalid or duplicate contract profile, site code, passport path or identity")
             }
-            let namespace = try swiftNamespace(contract.binding)
+            guard let namespace = OutcomeCommand.namespace(for: contract.binding) else {
+                throw Problem("Expected an ASCII lower-kebab binding ID")
+            }
             for name in [namespace, contract.owner, contract.device, contract.host] {
                 guard validType(name), names.insert(name).inserted else {
                     throw Problem("Unsafe or duplicate Swift type name")
@@ -143,19 +146,6 @@ private func validMember(_ name: String) -> Bool {
         "macro", "precedencegroup", "infix", "postfix", "prefix", "isolated", "nonisolated", "sending"
     ]
     return !reserved.contains(name) && name.range(of: #"^[a-z][A-Za-z0-9]*\z"#, options: .regularExpression) != nil
-}
-
-private func validKebab(_ id: String) -> Bool {
-    id.range(of: #"^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*\z"#, options: .regularExpression) != nil
-}
-
-// Each lower-kebab segment starts with an ASCII letter. Uppercase exactly
-// that letter; hyphens disappear.
-private func swiftNamespace(_ id: String) throws -> String {
-    guard validKebab(id) else {
-        throw Problem("Expected an ASCII lower-kebab binding ID")
-    }
-    return id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
 }
 
 private func validID(_ id: String) -> Bool {

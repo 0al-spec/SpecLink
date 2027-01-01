@@ -75,8 +75,9 @@ enum ClientCommand: String {
         let projection = try CatalogProjection.local(passport: declared("passport.json"),
             plan: declared("plan.json"), mapping: mapping)
         guard Catalog.sha256(projection) == catalog.digest else { throw Catalog.Problem("Stale local binding") }
+        let scenarios = try ClientScenarios.read(root: root, catalog: catalog)
         let input = try ClientSources(root: root, description: description, catalog: catalog, roles: roles,
-                                      collectImplementation: self == .checks)
+                                      collectImplementation: self == .checks, scenarios: scenarios)
         if self == .flow {
             let adapter = try catalog.decisionAdapter(mapping: mapping, source: input.flowTypes(catalog))
             try writeFlow(adapter, to: URL(fileURLWithPath: arguments[6]))
@@ -97,7 +98,8 @@ enum ClientCommand: String {
             return
         }
         let snapshot = ClientSnapshot(catalogDigest: catalog.digest, packageDigest: Catalog.sha256(description),
-                                      sources: sources, links: input.links, explicitRoles: input.explicitRoles)
+                                      sources: sources, links: input.links, explicitRoles: input.explicitRoles,
+                                      scenarioLinks: input.scenarioLinks, scenarioSources: scenarios?.sources)
         let bytes = try encoder.encode(snapshot) + Data([10])
         if self == .capture {
             FileHandle.standardOutput.write(bytes)
@@ -118,10 +120,13 @@ struct ClientSnapshot: Encodable {
     let sources: [String: String]
     let links: [Link]
     let explicitRoles: [ExplicitRole]?
+    let scenarioLinks: [ScenarioLink]?
+    let scenarioSources: [String: String]?
 }
 
 struct ClientSources {
     let links: [Link]
+    let scenarioLinks: [ScenarioLink]?
     let explicitRoles: [ExplicitRole]?
     let sources: [String: String]
     private(set) var ownerSignature: (argument: String, result: String, canThrow: Bool)?
@@ -131,10 +136,11 @@ struct ClientSources {
     private(set) var implementationFiles: [SourceFileSyntax] = []
 
     init(root: URL, description: Data, catalog: Catalog, roles: [Catalog.ClientBinding.Role],
-         collectImplementation: Bool = false) throws {
+         collectImplementation: Bool = false, scenarios: ClientScenarios? = nil) throws {
         let members = try PackageSources.client(description, catalog: catalog, repository: root)
         var sources: [String: String] = [:]
         var links: [Link] = []
+        var scenarioLinks: [ScenarioLink] = []
         var declarations: [String: [String]] = [:]
         var markers: [ExplicitRole] = []
         var owners: [FunctionDeclSyntax] = []
@@ -145,7 +151,8 @@ struct ClientSources {
             guard let text = String(data: bytes, encoding: .utf8) else { throw Catalog.Problem("Invalid UTF-8 source") }
             let tree = Parser.parse(source: text)
             guard !tree.hasError else { throw Catalog.Problem("Syntax error in \(member.path)") }
-            let index = Index(catalog: catalog, file: member.path, tree: tree)
+            let index = Index(catalog: catalog, file: member.path, tree: tree,
+                              scenarios: member.isTest ? scenarios : nil)
             index.walk(tree)
             guard index.problems.isEmpty else {
                 throw Catalog.Problem(index.problems.joined(separator: "\n"))
@@ -155,6 +162,7 @@ struct ClientSources {
             }
             markers += index.explicitRoles
             links += index.links
+            scenarioLinks += index.scenarioLinks
             if !member.isTest {
                 if collectImplementation { implementationFiles.append(tree) }
                 owners += index.ownerCalls
@@ -196,6 +204,21 @@ struct ClientSources {
         }
         self.explicitRoles = markers.isEmpty ? nil : markers
         self.links = links
+        self.scenarioLinks = scenarioLinks.isEmpty ? nil : scenarioLinks
+        if let scenarios {
+            guard sources[scenarios.projection.declarationPath] == scenarios.projection.declarationDigest else {
+                throw Catalog.Problem("Scenario source changed during indexing")
+            }
+            // xUnit identifies tests by module and function, without the declaration's file.
+            for scenario in scenarioLinks {
+                guard links.allSatisfy({ link in
+                    link.kind != "verifies" || link.symbol != scenario.symbol ||
+                    (link.path, link.line, link.column) == (scenario.path, scenario.line, scenario.column)
+                }) else {
+                    throw Catalog.Problem("Ambiguous scenario and obligation test name: \(scenario.symbol)")
+                }
+            }
+        }
         self.sources = sources
     }
 }

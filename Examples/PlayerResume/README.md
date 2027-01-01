@@ -56,7 +56,7 @@ swift test --package-path Examples/PlayerResume
 | Описать обещание | [SpecGraph](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) задаёт критерий и BDD-сценарии. [FeaturePassport](../../Experiments/PlayerResume/passport.json) связывает критерий с кодом и наблюдателем. | Тот же критерий даёт типизированный адрес операции и теста. |
 | Реализовать правило | Автор задаёт [привязки](../../Experiments/OutcomeGeneration/bindings.json) и пишет [адаптер](../../Experiments/OutcomeGeneration/Sources/Demo/Video.swift). | Автор пишет правило выбора позиции и действие. Зависимости разрешают чтение снимка сессии и вызов плеера. |
 | Вызвать | [Плагин](../../Experiments/OutcomeGeneration/Plugins/OutcomeGeneration/plugin.swift) запускает [генератор](../../Experiments/OutcomeGeneration/Sources/OutcomeGenerator/emit.swift). Он создаёт метод `Player.resume()`. Макрос `@SpecObject` добавляет зависимости и регистрирует вход. | Вызов остаётся тем же. Генератор выводит больше связей из каталога и сигнатур. |
-| Связать тест | [Плагин тестов](Plugins/GenerateResumeScenarios/plugin.swift) читает узел и [карту привязок](scenarios.json). Автор выбирает сгенерированный ключ в `@Test`. | Генератор даёт ключи для каждого поддержанного профиля. |
+| Связать тест | [Общий плагин](../../Plugins/GenerateSpecScenarios/plugin.swift) читает узел и [карту привязок](scenarios.json). Автор выбирает сгенерированный ключ в `@Test`. | Генератор даёт ключи для каждого поддержанного профиля. |
 | Проверить | [Проверяющий код](../../Experiments/OutcomeGeneration/Sources/Demo/Support.swift) фиксирует цель, вызывает команду и сверяет [наблюдение](../../Experiments/OutcomeGeneration/Sources/Demo/VideoObservations.swift). | По привязке теста инструменты подключают независимое ожидание и наблюдателя. Реальный источник наблюдений предоставляет приложение. |
 
 ## Как распознать сценарий
@@ -73,16 +73,17 @@ swift test --package-path Examples/PlayerResume
 @Test(.verifies(ResumePosition.scenarios.regression))
 ```
 
-При `swift test` [генератор](Sources/ScenarioGenerator/Projection.swift)
+При `swift test` [общий генератор](../../Sources/ScenarioProjection/Projection.swift)
 создаёт ключи всех 12 сценариев в модуле тестов. Каждому ключу соответствуют
 ID, заголовок и шаги из `specification.bdd_scenarios`. Автор [карты](scenarios.json)
 указывает, какие случаи из плана и какие критерии паспорта относятся к сценарию.
-Генератор сверяет ревизии узла, паспорта, плана и карты, а также привязку
-к `Player.resume` и наблюдателю `present`. Посмотреть результат из корня репозитория
-можно без запуска плеера.
+В [SpecScenarios.json](SpecScenarios.json) указано, что `@SpecObject(ResumePosition.perform)`
+принадлежит структуре `Resume`. Генератор сверяет исходный код, узел, паспорт,
+план, карту и привязку к `Player.resume` и наблюдателю `present`.
+Из корня репозитория можно увидеть все связи без запуска плеера.
 
 ```sh
-swift run --package-path Examples/PlayerResume ScenarioGenerator --explain
+swift run --package-path Developer spec-scenarios --explain Examples/PlayerResume/SpecScenarios.json
 ```
 
 | Что ищем в этом тесте | Адрес |
@@ -93,10 +94,11 @@ swift run --package-path Examples/PlayerResume ScenarioGenerator --explain
 
 При изменении узла, паспорта или плана сначала сверьте случаи с
 [таблицей в proposal 0012](../../.specgraph-workspace/docs/proposals/0012-player-resume.md).
-В карте обновите связи и SHA-256 нужных файлов. После проверки самой карты
-обновите `reviewedMap` в [генераторе](Sources/ScenarioGenerator/Projection.swift).
-Так перестановка двух существующих кодов потребует явного изменения
-привязки. Swift-файл с ключами пересоберёт плагин.
+В карте обновите связи и SHA-256 нужных файлов. Проверьте изменения карты,
+затем обновите `outcome.mapDigest` и хеши изменившихся входов в `SpecScenarios.json`.
+Перестановка двух кодов меняет хеш карты. Swift-файл с ключами пересоберёт
+[плагин](../../Plugins/GenerateSpecScenarios/plugin.swift). Как подключить его к другому
+`@SpecObject`, показано [на примере Lane](../../Developer/README.md#generate-test-keys-for-a-specobject).
 
 Через `Test.current` тест читает собственную привязку, сверяет критерий и
 SHA-256 паспорта с отчётом плеера и проверяет первый кадр. Это локальная

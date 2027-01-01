@@ -1,4 +1,4 @@
-"""Join a verified local PlayerResume history to a trusted ScenarioGenerator catalog."""
+"""Join a verified local PlayerResume history to a trusted outcome catalog."""
 
 import argparse
 import json
@@ -16,14 +16,21 @@ INPUTS = {"mapDigest": "Examples/PlayerResume/scenarios.json", **MEASURED,
           "contractsDigest": "Experiments/OutcomeGeneration/contracts.json"}
 
 
-def explain(root, generator):
-    tool = generator.resolve(strict=True)
-    check(generator.is_absolute() and tool.is_file() and tool.stat().st_nlink == 1
+def explain(root, generator=None, *, spec_scenarios=None):
+    check((generator is None) != (spec_scenarios is None), "expected one catalog tool")
+    executable = generator if generator is not None else spec_scenarios
+    tool = executable.resolve(strict=True)
+    check(executable.is_absolute() and tool.is_file() and tool.stat().st_nlink == 1
           and root.resolve() not in tool.parents, "expected a trusted external tool")
     paths = [REPO / name for name in INPUTS.values()]
+    command = [tool, "--explain", *paths]
+    if spec_scenarios is not None:
+        manifest = REPO / "Examples/PlayerResume/SpecScenarios.json"
+        paths.append(manifest)
+        command = [tool, "--outcome-catalog", manifest]
     check(all(p.resolve(strict=True) == p and root.resolve() not in p.parents for p in paths),
           "foreign catalog source")
-    return subprocess.run([tool, "--explain", *paths], cwd=REPO, check=True,
+    return subprocess.run(command, cwd=REPO, check=True,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30).stdout
 
 
@@ -109,12 +116,14 @@ def main():
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--replay-sha256", required=True)
-    parser.add_argument("--generator", type=Path, required=True)
+    tools = parser.add_mutually_exclusive_group(required=True)
+    tools.add_argument("--generator", type=Path)
+    tools.add_argument("--spec-scenarios", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         history = export.export(args.archive, args.revision, args.replay_sha256)
-        raw = explain(args.archive, args.generator)
+        raw = explain(args.archive, args.generator, spec_scenarios=args.spec_scenarios)
         data = encode(project(history, raw, pilot.read(args.archive / "plan.json")))
         export.write(args.archive, args.output, data)
         print(digest(data))

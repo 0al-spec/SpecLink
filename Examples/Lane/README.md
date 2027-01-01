@@ -30,6 +30,27 @@ to reuse the earlier report. The original files are untouched.
 | Wrong expected queue | failed | missing_binding |
 | Changed binding after capture | Report rejected | Report rejected |
 
+## Use BDD scenarios in the same test target
+
+[Scenarios](Adoption/Scenarios) adds two Swift tests and a synthetic
+SpecGraph node to a disposable Lane client. The node lives outside the
+SpecLink project graph. `@SpecObject(LaneSpec.choose)` uses the same
+implementation in both trials.
+
+From the SpecLink root, choose a new working directory outside the checkout.
+
+```sh
+work=$(mktemp -d)
+python3 -B Tools/check-scenario-client.py "$work/trial" \
+  --scratch-path "$work/build" --cache-path "$work/cache"
+```
+
+The [client manifest](Adoption/Scenarios/Package.swift.in) attaches
+`GenerateSpecScenarios` to `LaneChecks`. A filter that runs only
+`validPassChoosesPriority` exercises `LaneSpec.scenarios.validPass`.
+The independent `LaneSpec.validPass` obligation stays at `no_result`.
+See the [generator guide](../../Developer/README.md#generate-test-keys-for-a-specobject).
+
 ## Bring your own package
 
 The example imports the prepared host through a local SwiftPM dependency.

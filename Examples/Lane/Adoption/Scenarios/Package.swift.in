@@ -1,0 +1,14 @@
+// swift-tools-version: 6.4
+import PackageDescription
+
+let package = Package(
+    name: "Lane",
+    platforms: [.macOS(.v13)],
+    dependencies: [.package(name: "Tools", path: "../Developer")],
+    targets: [
+        .target(name: "LaneKit", dependencies: [.product(name: "SpecLink", package: "Tools")],
+                plugins: [.plugin(name: "GenerateSpecCatalog", package: "Tools")]),
+        .testTarget(name: "LaneChecks", dependencies: ["LaneKit", .product(name: "SpecTesting", package: "Tools")],
+                    plugins: [.plugin(name: "GenerateSpecScenarios", package: "Tools")])
+    ]
+)

@@ -8,23 +8,24 @@ let package = Package(
     platforms: [.macOS(.v15)],
     dependencies: [
         .package(name: "OutcomeGeneration", path: "../../Experiments/OutcomeGeneration"),
-        .package(url: "https://github.com/0al-spec/FeaturePassport.git",
-                 revision: "d41deca2cd548d21a8599fd6532dac493697b10e"),
-        .package(url: "https://github.com/jpsim/Yams.git", exact: "6.2.2")
+        .package(name: "Tools", path: "../../Developer")
     ],
     targets: [
         .executableTarget(
             name: "Current",
             dependencies: [admission],
             path: ".",
-            exclude: ["Target.swift", "Tests", "Sources", "Plugins", "README.md", "scenarios.json"],
+            exclude: ["Target.swift", "Tests", "Sources", "README.md", "scenarios.json", "SpecScenarios.json"],
             sources: ["Current.swift"]
         ),
         .executableTarget(name: "ScenarioGenerator", dependencies: [
-            "Yams", .product(name: "FeaturePassport", package: "FeaturePassport")
+            .product(name: "ScenarioProjection", package: "Tools")
         ]),
-        .plugin(name: "GenerateResumeScenarios", capability: .buildTool(), dependencies: ["ScenarioGenerator"]),
-        .testTarget(name: "ScenarioGeneratorTests", dependencies: ["ScenarioGenerator"]),
-        .testTarget(name: "PlayerResumeTests", dependencies: [admission], plugins: ["GenerateResumeScenarios"])
+        .testTarget(name: "ScenarioGeneratorTests", dependencies: [
+            .product(name: "ScenarioProjection", package: "Tools")
+        ]),
+        .testTarget(name: "PlayerResumeTests", dependencies: [admission], plugins: [
+            .plugin(name: "GenerateSpecScenarios", package: "Tools")
+        ])
     ]
 )

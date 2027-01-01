@@ -1,0 +1,66 @@
+id: SPECLINK-SPEC-0062
+title: M16 · SwiftProof SDK
+kind: spec
+created_at: '2027-01-01T22:16:22Z'
+updated_at: '2027-01-01T22:16:22Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0015
+- SPECLINK-SPEC-0058
+- SPECLINK-SPEC-0059
+refines:
+- SPECLINK-SPEC-0034
+inputs:
+- docs/proposals/0017-swiftproof-roadmap.md
+acceptance:
+- Bootstrap an independent SwiftPM consumer from a pinned distribution and a documented platform and
+  toolchain matrix. Separate runtime dependencies from developer macros and plugins. Identify the
+  source, version and required trust decisions for each executable tool before use.
+- Supply DocC guidance and an optional agent skill for the same public workflow. A second developer
+  can bind a new operation, generate its checks, inspect a failure and locate the first missing fact
+  without private imports, sibling repositories or edits to the kit.
+- Reproduce the reference findings from retained inputs and independently run the consumer again.
+  Match stable findings and preserve fresh execution identities. Report setup actions, manual transfers,
+  ungenerated work and defects detected across both paths.
+- Check a compatible upgrade and reject an unsupported tool, catalog or evidence version with migration
+  guidance. Record provenance, licenses, notices and unresolved approvals separately from build success,
+  technical readiness and evidence admission.
+specification:
+  objective: Let a second developer install the Swift tools and independently reproduce a useful failure.
+  scope:
+    in:
+    - A versioned candidate kit, an external Swift package and retained evidence with an explicit reuse policy.
+    - Installation, public API use, replay, upgrade checks and review of distribution prerequisites.
+    out:
+    - Publishing a release, waiving plugin trust checks or treating a local build as license approval.
+  bdd_scenarios:
+  - id: SPECLINK-SDK-0062-CLEAN
+    scenario: Start outside the producer repository
+    steps:
+    - Given a clean supported host, the pinned kit and its DocC instructions
+    - When another developer bootstraps a package with different module names
+    - Then the application imports public products and runs a generated check for its own operation
+    - And the runtime dependency list excludes host-only development tools
+  - id: SPECLINK-SDK-0062-REPLAY
+    scenario: Reproduce a masked fault before running again
+    steps:
+    - Given retained cases with a good handoff, a substituted input and a lost input
+    - When the second developer replays them without a model or a running producer
+    - Then the same match, mismatch and gap point to the original attempts
+    - And a fresh execution reproduces the distinctions with new operation identities
+  - id: SPECLINK-SDK-0062-UPGRADE
+    scenario: Detect an incompatible version
+    steps:
+    - Given a pinned integration and a documented compatible upgrade
+    - When the developer upgrades and regenerates its bindings
+    - Then the reference cases retain their meaning
+    - And an unsupported catalog version stops verification with the expected range and recovery action
+  - id: SPECLINK-SDK-0062-TRUST
+    scenario: Keep distribution review independent of compilation
+    steps:
+    - Given an unapproved plugin and an unresolved dependency license
+    - When the developer follows the optional agent skill
+    - Then identify the required trust decision before execution and keep the license issue visible
+    - And a successful build on an approved host grants neither publication rights nor admission

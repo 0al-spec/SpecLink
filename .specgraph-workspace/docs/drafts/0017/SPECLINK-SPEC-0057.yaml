@@ -1,0 +1,90 @@
+id: SPECLINK-SPEC-0057
+title: M11 · Semantic Diff
+kind: spec
+created_at: '2027-01-01T22:16:22Z'
+updated_at: '2027-01-01T22:20:10Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0052
+- SPECLINK-SPEC-0047
+refines:
+- SPECLINK-SPEC-0030
+inputs:
+- docs/proposals/0017-swiftproof-roadmap.md
+acceptance:
+- Resolve each version of the requirement to its author's words, source revision, criterion, acceptance
+  pointer and ordered scenarios. Show edits to conditions even under unchanged IDs. Keep a model's
+  interpretation provisional until the owner confirms its meaning and scope.
+- Compare one condition at a time and the combined edit. Explain a claimed implication, exhibit a
+  counterexample for each direction that fails and identify stronger checks that still apply.
+  Report the limits of an inconclusive search.
+- Search authorized observations for distinguishing attempts. Preserve the original verdict and evaluate
+  each reading separately over the same facts. For a missing witness, generate a minimal Swift example
+  with independent expectations. Show it as unexecuted until reviewed and run. Link both readings to
+  the new attempt and retain all earlier results.
+- In HyperReview, separate the wording, changed behavior, missing facts and next owner decision.
+  Keep the existing comparability checks for independent runs. A hypothetical result supplies no
+  execution, BDD verdict or admission.
+specification:
+  objective: Let an author see exactly which behavior a proposed requirement would allow or exclude.
+  scope:
+    in:
+    - A review across two pinned readings, illustrated by frame selection, tolerance and position precedence.
+    - Retained scoped attempts, labelled synthetic examples and one targeted Swift run for a missing witness.
+    out:
+    - Replacing the adopted rule in 0052, inferring owner consent or requiring a general proof engine.
+  bdd_scenarios:
+  - id: SPECLINK-DIFF-0057-SOURCE
+    scenario: A stable ID hides a changed condition
+    steps:
+    - Given the owner requires the first frame and an assistant suggests any matching frame
+    - When both readings point to the same scenario ID
+    - Then show both excerpts and the proposed selector change pending owner confirmation
+    - And with an ambiguous criterion mapping withhold the comparison
+  - id: SPECLINK-DIFF-0057-RESTART
+    scenario: Find a distinguishing playback in history
+    steps:
+    - Given a 42 second target and one linked attempt showing zero first and 42 seconds later
+    - When only the selector changes from first to any within the same presentation window
+    - Then the recorded violation stands and the alternative would accept this attempt
+    - And every matching first frame also satisfies any while the unchanged regression check still fails
+    - And two scenario links to this attempt count as one execution
+  - id: SPECLINK-DIFF-0057-COMBINED
+    scenario: Changing both selector and tolerance admits some starts and rejects others
+    steps:
+    - Given a 42 second target and the original first-frame tolerance of 500 ms inclusive
+    - When the alternative requires any exact match
+    - Then a single frame at 41.5 seconds meets only the original rule
+    - And a zero followed by 42 seconds meets only the alternative
+  - id: SPECLINK-DIFF-0057-PRIORITY
+    scenario: Request a test that separates two sources of position
+    steps:
+    - Given retained cases where saved and known positions agree
+    - When an edit gives the saved API value priority over known player time
+    - Then report no distinguishing observation and propose a test with known zero and saved 42
+    - And for this video in this session the original expects zero and the alternative expects 42
+    - And the proposed test supplies no result
+  - id: SPECLINK-DIFF-0057-EXECUTE
+    scenario: Run the reviewed Swift example once
+    steps:
+    - Given the approved example with known zero and saved 42 seconds for the same video and session
+    - When a fresh Swift attempt independently observes the first frame at zero
+    - Then the original rule is met and the proposed priority would fail on that same frame
+    - And retain the earlier results and add exactly one attempt
+    - And evaluating both readings again adds no execution
+  - id: SPECLINK-DIFF-0057-LOSS
+    scenario: Respect the observation window
+    steps:
+    - Given an attempt with the first reading lost and a later matching frame
+    - When the reviewer compares first and any
+    - Then first stays unknown and any has a witness
+    - And without a match an incomplete window leaves any unknown
+  - id: SPECLINK-DIFF-0057-RUNS
+    scenario: Keep the ordinary build comparison strict
+    steps:
+    - Given two independent executions with different pinned node digests
+    - When HyperReview compares their recorded outcomes
+    - Then report not_comparable with no pairs even if each trace supports a hypothetical reading
+    - And replaying one recording twice cannot supply the second execution

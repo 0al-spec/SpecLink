@@ -1,4 +1,4 @@
-"""Preview SpecLink's canonical nodes or the historical drafts in a separate SpecSpace workspace."""
+"""Preview the SpecLink roadmap in a separate SpecSpace workspace."""
 
 import argparse
 import json
@@ -15,29 +15,34 @@ WORKSPACE = REPO / ".specgraph-workspace"
 CORE = "SPECLINK-SPEC-0007"
 
 
-def read_drafts():
+def read_candidate(workspace, path):
     from product_workspace_candidate_check import check_candidate
+    from spec_yaml import load_yaml_text
+
+    candidate = check_candidate(workspace, path.relative_to(workspace).as_posix())
+    raw = path.read_bytes()
+    node = load_yaml_text(raw.decode("utf-8"))
+    if candidate["canonical"] or node.get("draft_status") != "pre_canonical":
+        raise ValueError(f"Expected a draft at {path.name}")
+    if sha256(raw).hexdigest() != candidate["source"]["sha256"]:
+        raise ValueError(f"Source changed during inspection at {path.name}")
+    if node.get("status") != "idea" or node.get("acceptance_evidence"):
+        raise ValueError(
+            f"Review the projection before including lifecycle or evidence changes at {path.name}"
+        )
+    if not node.get("acceptance"):
+        raise ValueError(f"Missing criteria at {path.name}")
+    return node, candidate["source"]
+
+
+def read_drafts():
     from spec_yaml import load_yaml_text
 
     layout = load_yaml_text((WORKSPACE / "docs/roadmap.yaml").read_text())
     nodes = {}
     sources = {}
     for path in sorted((WORKSPACE / "docs/drafts").glob("SPECLINK-SPEC-*.yaml")):
-        candidate = check_candidate(WORKSPACE, path.relative_to(WORKSPACE).as_posix())
-        raw = path.read_bytes()
-        node = load_yaml_text(raw.decode("utf-8"))
-        if candidate["canonical"] or node.get("draft_status") != "pre_canonical":
-            raise ValueError(f"Expected a draft at {path.name}")
-        if sha256(raw).hexdigest() != candidate["source"]["sha256"]:
-            raise ValueError(f"Source changed during inspection at {path.name}")
-        if node.get("status") != "idea" or node.get("acceptance_evidence"):
-            raise ValueError(
-                f"Review the projection before including lifecycle or evidence changes at {path.name}"
-            )
-        if not node.get("acceptance"):
-            raise ValueError(f"Missing criteria at {path.name}")
-        nodes[path.stem] = node
-        sources[path.stem] = candidate["source"]
+        nodes[path.stem], sources[path.stem] = read_candidate(WORKSPACE, path)
 
     for key, parent in layout["parents"].items():
         if nodes[key].get("refines"):
@@ -73,6 +78,32 @@ def read_canonical(workspace):
     if len(roots) != 1:
         raise ValueError("Expected one canonical roadmap root in specs/nodes")
     return roots[0], nodes, sources, originals
+
+
+def add_milestones(workspace, nodes, sources):
+    directory = workspace / "docs/drafts/0017"
+    milestones = {f"SPECLINK-SPEC-{n:04d}": f"M{i}" for i, n in enumerate(range(57, 63), start=11)}
+    if nodes.keys() & milestones.keys():
+        raise ValueError("M11–M16 would shadow canonical nodes")
+    files = set(directory.glob("*.yaml")) | set(directory.glob("*.yml"))
+    if files != {directory / f"{key}.yaml" for key in milestones}:
+        raise ValueError("Expected exactly the six M11–M16 drafts in docs/drafts/0017")
+    for key, label in milestones.items():
+        node, source = read_candidate(workspace, directory / f"{key}.yaml")
+        if (
+            node.get("gate_state", "none") != "none"
+            or node.get("admission", "not_evaluated") != "not_evaluated"
+            or node.get("evidence_claims")
+        ):
+            raise ValueError(f"Unexpected gate or admission on {key}")
+        if not all(isinstance(node.get(r), list) for r in ("refines", "depends_on", "relates_to")):
+            raise ValueError(f"Expected explicit roadmap edges on {key}")
+        prefix = f"{label} · "
+        if not isinstance(node.get("title"), str) or not node["title"].startswith(prefix):
+            raise ValueError(f"Expected {label} on {key}")
+        source.update(title=node["title"], status=node["status"], draft_status=node["draft_status"])
+        node["title"] = prefix + "Draft · " + node["title"].removeprefix(prefix)
+        nodes[key], sources[key] = node, source
 
 
 def check_graph(root, nodes):
@@ -133,14 +164,20 @@ def annotate_review(nodes, sources, sg):
     return review
 
 
-def build(sg, preview, *, draft=False):
+def build(sg, preview, *, draft=False, m11_m16=False):
     from spec_node_scenarios import encode_sidecar, native_scenario_sidecar
     from spec_yaml import dump_canonical_yaml
 
+    if draft and m11_m16:
+        raise ValueError("Select one preview mode")
+    originals = {}
     if draft:
         root, nodes, sources = read_drafts()
     else:
         root, nodes, sources, originals = read_canonical(WORKSPACE)
+        if m11_m16:
+            check_graph(root, nodes)
+            add_milestones(WORKSPACE, nodes, sources)
     check_graph(root, nodes)
     if draft:
         review = annotate_review(nodes, sources, sg)
@@ -153,7 +190,7 @@ def build(sg, preview, *, draft=False):
     scenarios = set()
     for key, node in nodes.items():
         path = directory / f"{key}.yaml"
-        raw = dump_canonical_yaml(node).encode("utf-8") if draft else originals[key]
+        raw = originals[key] if key in originals else dump_canonical_yaml(node).encode("utf-8")
         sidecar = native_scenario_sidecar(raw, source_redacted=False)
         if not sidecar or sidecar["scenario_projection"]["state"] != "present":
             raise ValueError(f"Missing or invalid native scenarios for {key}")
@@ -195,7 +232,7 @@ def build(sg, preview, *, draft=False):
         "--target-spec-ids",
         root,
         "--operator-intent",
-        "Inspect the SpecLink roadmap draft only." if draft else "Inspect the SpecLink roadmap.",
+        "Inspect the SpecLink roadmap draft only." if draft or m11_m16 else "Inspect the SpecLink roadmap.",
     )
     delta = json.loads((preview / "runs/implementation_delta_snapshot.json").read_text())
     if delta["validation_findings"] or set(delta["target"]["resolved_target_spec_ids"]) != set(nodes):
@@ -203,7 +240,7 @@ def build(sg, preview, *, draft=False):
     run("supervisor.py", "--build-implementation-work-index")
     summary = dict(
         root=root,
-        canonical=not draft,
+        canonical=not (draft or m11_m16),
         nodes=len(nodes),
         scenarios=len(scenarios),
         criteria=sum(len(n["acceptance"]) for n in nodes.values()),
@@ -220,19 +257,22 @@ def build(sg, preview, *, draft=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--draft", action="store_true", help="Project the historical drafts and Core review")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--draft", action="store_true", help="Project the historical drafts and Core review")
+    mode.add_argument("--m11-m16", action="store_true", help="Overlay six 0017 drafts on the canonical graph")
     parser.add_argument("specgraph", type=Path, help="Trusted SpecGraph checkout")
     parser.add_argument("destination", type=Path, help="New preview directory outside the project workspace")
     args = parser.parse_args()
     sg = args.specgraph.resolve(strict=True)
     sys.path.insert(0, str(sg / "tools"))
     target = args.destination.absolute()
-    if target.exists() or target.is_symlink() or target.resolve().is_relative_to(WORKSPACE):
+    protected = REPO if args.m11_m16 else WORKSPACE
+    if target.exists() or target.is_symlink() or target.resolve().is_relative_to(protected):
         parser.error("Select a fresh destination outside the project workspace")
     target.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as scratch:
         preview = Path(scratch) / "workspace"
-        summary = build(sg, preview, draft=args.draft)
+        summary = build(sg, preview, draft=args.draft, m11_m16=args.m11_m16)
         preview.rename(target)
     print(json.dumps(summary, indent=2))
 

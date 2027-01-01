@@ -159,3 +159,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -B -m unittest discover -s Experiments/SymbolBindings -v
+      - run: python3 -B -m unittest discover -s Experiments/OutcomeHistory -v

@@ -13,7 +13,7 @@ Use Swift 6.4. Take a trusted SpecLink source archive at the revision you
 reviewed, preserving its symbolic links. Extract it as `Toolchain` inside
 your project, or point the path below to an installed copy. Keep
 `Developer` beside `Sources` and `Plugins`. The package reads those two
-directories and its own manifest and lock. It does not need a Git checkout,
+directories and its own manifest, lock and `Tests` directory. It does not need a Git checkout,
 a sibling repository, `Tools/prepare.sh` or a SpecGraph service.
 
 The following declarations are from the [Lane client](../Examples/Lane/Adoption/Developer.swift.in).
@@ -34,6 +34,7 @@ dependencies: [
 | Application | `SpecLinkRuntime` from `SpecLink` | Record the linked decision, input and return, or check an observed effect |
 | Target opting into macros | `SpecLink` and plugin `GenerateSpecCatalog` from `Tools` | Compile typed references from a reviewed Catalog.json |
 | Swift Testing target | `SpecTesting` from `Tools` | Attach an obligation to a test |
+| Swift Testing target with BDD | `GenerateSpecScenarios` from `Tools` | Generate scenario keys in the test module |
 | Review executable | `SpecEvidence` from `Tools` | Compare a retained operation locally |
 
 Resolve and retain the application's own `Package.resolved`. A dependency's
@@ -51,6 +52,48 @@ These commands expect a local FeaturePassport, a use plan, a Swift mapping
 and an existing reviewed catalog. [Lane](../Examples/Lane/README.md)
 describes generating the initial catalog. Keep compiler outputs and
 recordings separate from the source bundle.
+
+## Generate test keys for a SpecObject
+
+The [Lane example](../Examples/Lane/Adoption/Scenarios) uses one binding twice.
+`LaneSpec.validPass` names a test obligation. `LaneSpec.scenarios.validPass`
+names a scenario in a SpecGraph node. Each has its own Swift type.
+
+1. Place [SpecScenarios.json](../Examples/Lane/Adoption/Scenarios/SpecScenarios.json)
+   next to the client manifest. Pin the node, passport and Swift source by
+   relative path and SHA-256. Select the passport binding, element and
+   criterion for the `@SpecObject` declaration.
+2. Give each `specification.bdd_scenarios` entry a Swift member name and
+   an acceptance pointer, in node order. The generator reads the ID,
+   title and ordered steps from the pinned node. Review the mapping when
+   a source changes, then refresh its digest.
+3. Attach `.plugin(name: "GenerateSpecScenarios", package: "Tools")` to
+   the [test target](../Examples/Lane/Adoption/Scenarios/Package.swift.in).
+   Set `module` to extend a public namespace such as `LaneKit.LaneSpec`.
+   Omit it to create a namespace inside the test target.
+
+```swift
+@Test(.verifies(LaneSpec.scenarios.validPass))
+func validPassChoosesPriority() {
+    let choose = ChooseLane(.init(pass: Reader()))
+    #expect(showLane(bindLane(choose(7))) == "priority")
+}
+```
+
+Run `"$bin/spec-scenarios" --explain SpecScenarios.json` to inspect the
+binding before testing. The plugin writes Swift into the build directory.
+The current descriptor selects one top-level struct, one `@SpecObject`
+site and one instance `callAsFunction`. A regular client needs no journal.
+
+`spec-index --client-snapshot` records `scenarioLinks` separately from
+obligation links and pins the generator inputs in `scenarioSources`.
+`--client-report` checks the same sources again. Running only the scenario
+leaves the separate `LaneSpec.validPass` obligation at `no_result`.
+See [the executable client check](../Tools/check-scenario-client.py).
+
+A client with a reviewed Outcome map can instead select `outcome`.
+[PlayerResume](../Examples/PlayerResume/SpecScenarios.json) binds a measured
+case to one or more scenarios. See [the offline comparison inputs](../Experiments/OutcomeHistory/README.md#bdd-scenarios).
 
 ## Check the first effect
 

@@ -73,6 +73,7 @@ def install(work):
         (dev / name).symlink_to("../" + name, target_is_directory=True)
     for name in ("Package.swift", "Package.resolved"):
         shutil.copyfile(ROOT / "Developer" / name, dev / name)
+    shutil.copytree(ROOT / "Developer/Tests", dev / "Tests")
     swift(dev, "build")
     return binaries(dev)
 

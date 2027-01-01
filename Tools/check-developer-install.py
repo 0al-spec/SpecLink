@@ -10,6 +10,7 @@ import subprocess
 import sys
 import uuid
 from types import SimpleNamespace
+import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 LANE = ROOT / "Examples/Lane"
@@ -58,6 +59,7 @@ def add_tools(app):
     developer.mkdir(parents=True)
     for name in ("Package.swift", "Package.resolved"):
         shutil.copyfile(ROOT / "Developer" / name, developer / name)
+    shutil.copytree(ROOT / "Developer/Tests", developer / "Tests")
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
         shutil.copyfile(ROOT / name, toolchain / name)
     for name in ("Sources", "Plugins"):
@@ -263,6 +265,10 @@ def trial(work, swift):
     require(check_graph(resolve(app, "combined"), pin, True) == checkout, "A second runtime was resolved")
     env["GIT_ALLOW_PROTOCOL"] = ""
     build(kit)
+    scenario_results = work / "scenario-projection.xml"
+    spm(kit, "test", "--disable-experimental-prebuilts", "--disable-xctest", "-j", "4",
+        "--filter", "ScenarioProjectionTests", "--xunit-output", scenario_results)
+    require(ET.parse(scenario_results).find(".//testcase") is not None, "No scenario projection tests ran")
     build(app)
     after = run(*SANDBOX, binary(app) / "Visit")
     require(after == initial, "Adding the binding changed the observed operation")

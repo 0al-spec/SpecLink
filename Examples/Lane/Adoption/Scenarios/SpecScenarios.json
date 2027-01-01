@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "namespace": "LaneSpec",
+  "module": "LaneKit",
+  "declaration": {
+    "path": "Sources/LaneKit/Lane.swift",
+    "digest": "sha256:eccfc2adf8a1fa77477a932c53c5591ccdb052e8c5c51da6dfbb681c52a4c926",
+    "type": "ChooseLane",
+    "site": "LaneSpec.choose"
+  },
+  "node": {
+    "path": "Lane.yaml",
+    "digest": "sha256:d7b05c4e102e4f36bd4f3c2f8d4508e000f0cf9032fb00531ffca170aad7d36d",
+    "id": "LANE-SPEC-0001",
+    "status": "outlined",
+    "gate": "none"
+  },
+  "passport": {
+    "path": "passport.json",
+    "digest": "sha256:c71c0aca952aecf4082a55f289975cb432e50b4328dae1e8cc7fe14d64897cbf",
+    "id": "fp.demo.lane",
+    "binding": "lane-binding",
+    "criterion": "queue-choice",
+    "element": "choose"
+  },
+  "scenarios": [
+    {
+      "id": "LANE-CHOOSE-0001-PRIORITY",
+      "member": "validPass",
+      "acceptance": "/acceptance/0"
+    },
+    {
+      "id": "LANE-CHOOSE-0001-STANDARD",
+      "member": "invalidPass",
+      "acceptance": "/acceptance/0"
+    }
+  ]
+}

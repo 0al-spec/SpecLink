@@ -1,0 +1,31 @@
+# Illustrative SpecGraph fixture for a local client. Outside the canonical graph.
+id: LANE-SPEC-0001
+title: Choose a lane from a pass
+kind: spec
+created_at: '2026-12-30T00:00:00Z'
+updated_at: '2026-12-30T00:00:00Z'
+status: outlined
+gate_state: none
+depends_on: []
+relates_to: []
+refines: []
+inputs: [passport.json]
+outputs: [Lane.yaml]
+allowed_paths: [Sources/LaneKit/Lane.swift]
+acceptance:
+- A valid pass selects the priority queue. Otherwise show the standard queue.
+specification:
+  objective: Show the correct lane for the visitor's pass.
+  bdd_scenarios:
+  - id: LANE-CHOOSE-0001-PRIORITY
+    scenario: A valid pass earns priority
+    steps:
+    - Given the reader accepts pass 7
+    - When the visitor presents pass 7
+    - Then show the priority queue
+  - id: LANE-CHOOSE-0001-STANDARD
+    scenario: An invalid pass uses the standard lane
+    steps:
+    - Given the reader rejects pass 8
+    - When the visitor presents pass 8
+    - Then show the standard queue

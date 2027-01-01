@@ -76,7 +76,9 @@ def required(paths, pr, readers=()):
                 if any(path == root or path.startswith(root + "/") for root in roots):
                     jobs.add(client)
     for path in paths:
-        if path.startswith("Experiments/SymbolBindings/"):
+        if (path.startswith(("Experiments/SymbolBindings/", "Experiments/OutcomeHistory/",
+                             "Experiments/PlayerResume/"))
+                or path == ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"):
             jobs.add("binding-receipts")
         if pr and (path.startswith(("Experiments/ArchitectureBinding/", "Sources/CatalogModel/"))
                    or path in ("Tools/prepare.sh", "Tools/check-preparation.sh")

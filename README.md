@@ -1,5 +1,7 @@
 # SpecLink
 
+**[Player.resume() сегодня и в целевом API](Examples/PlayerResume/README.md)** · [Запускаемый Swift](Examples/PlayerResume/Current.swift) · [Эталон](Examples/PlayerResume/Target.swift) · [Тесты](Examples/PlayerResume/Tests/PlayerResumeTests/PlayerResumeTests.swift)
+
 SpecLink связывает Swift-объект, его тесты и наблюдение о вызове с конкретным сценарием SpecGraph и критерием FeaturePassport. В примере два маршрута проходимы, но первая дорога закрыта. Объект получает доступ к чтению состояния дорог и выбирает второй маршрут.
 
 ```swift
@@ -19,6 +21,8 @@ public struct RouteSelector: Sendable {
 Для [нативного BDD SpecGraph](.specgraph-workspace/docs/reviews/0007-core-mvp/core-4.md) команды `generate-native` и `verify-native` читают список возможностей из отдельного файла. В этом режиме `requires` внутри сценария считается ошибкой. Сам SpecGraph проверяет исходный YAML.
 
 [Эксперимент с экспортом для ревью](Experiments/SymbolBindings/README.md) сопоставляет привязку Swift-символа к критерию, полученное значение и результат операции. Для проверки нужны сохранённые данные сборки.
+
+[История наблюдений](Experiments/OutcomeHistory/README.md) сопоставляет две сборки одного эксперимента и повторную активацию после отката. В отчёте остаются и обязательства из FeaturePassport без наблюдений.
 
 ## Карта SpecLink в SpecSpace
 

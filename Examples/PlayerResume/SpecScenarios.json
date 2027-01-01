@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "workspaceDepth": 2,
+  "namespace": "ResumePosition",
+  "declaration": {
+    "path": "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
+    "digest": "sha256:1f6c96b2509347356d2c131322e5b927bb54b67ef4b4b80b57d232bca14c9021",
+    "type": "Resume",
+    "site": "ResumePosition.perform"
+  },
+  "node": {
+    "path": ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml",
+    "digest": "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb",
+    "id": "SPECLINK-SPEC-0052",
+    "status": "outlined",
+    "gate": "none"
+  },
+  "passport": {
+    "path": "Experiments/PlayerResume/passport.json",
+    "digest": "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289",
+    "id": "fp.speclink.player.resume",
+    "binding": "resume-position",
+    "criterion": "player.resume.preserves-position",
+    "element": "resume"
+  },
+  "outcome": {
+    "map": "Examples/PlayerResume/scenarios.json",
+    "mapDigest": "sha256:72ff3beb5ab88a0ccf4bdad12df429aef81cb5822987c7b2c68afbf1f5cd9d86",
+    "plan": "Experiments/PlayerResume/pilot.py",
+    "bindings": "Experiments/OutcomeGeneration/bindings.json",
+    "contracts": "Experiments/OutcomeGeneration/contracts.json",
+    "profile": "resume",
+    "criterionPointer": "/acceptance/0",
+    "keyPrefix": "SPECLINK-RESUME-0052-",
+    "host": "Player",
+    "member": "resume",
+    "shape": "bound",
+    "owner": "Resume",
+    "device": "VideoDevice",
+    "probe": "present"
+  }
+}

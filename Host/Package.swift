@@ -48,7 +48,9 @@ let package = Package(
         .executableTarget(name: "CatalogGenerator", dependencies: ["CatalogModel"]),
         .plugin(name: "GenerateSpecCatalog", capability: .buildTool(),
                 dependencies: ["CatalogGenerator"]),
+        .target(name: "OutcomeCommand"),
         .target(name: "ScenarioProjection", dependencies: [
+            "OutcomeCommand",
             "CatalogModel", "FeaturePassport", "Yams",
             .product(name: "SwiftParser", package: "swift-syntax"),
             .product(name: "SwiftSyntax", package: "swift-syntax")

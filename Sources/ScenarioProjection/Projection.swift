@@ -27,12 +27,12 @@ public struct Projection: Encodable, Sendable {
         try require(node.status == spec.status && !spec.status.isEmpty, "wrong specification status")
         try require(node.gate_state == spec.gate && !spec.gate.isEmpty, "wrong gate state")
         let document = try Passport.load(data[1], config: config)
-        try command.verify(data[2], namespace: config.namespace)
 
         let joins: [Join]
         if let outcome = config.outcome {
             joins = try outcome.resolve(config, passport: document, inputs: data)
         } else {
+            try command.verify(data[2], namespace: config.namespace)
             joins = (config.scenarios ?? []).map {
                 Join(id: $0.id, member: $0.member, acceptance: $0.acceptance, cases: [], criteria: [passport.criterion])
             }

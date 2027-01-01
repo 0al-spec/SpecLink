@@ -23,6 +23,7 @@ struct Passport: Decodable {
         struct Probe: Decodable {
             let id, level, event: String
             let required: Bool
+            let attributes: [String]?
             let element_ids: [String]
         }
         let required_level: String

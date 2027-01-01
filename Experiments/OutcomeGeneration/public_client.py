@@ -72,9 +72,11 @@ def audit_graph(directory):
     require(graph["module"]["name"] == "Admission" and isinstance(graph["symbols"], list),
             "invalid Admission symbol graph")
     entries, aliases = [], {}
+    owners = {row["owner"] for row in read(HERE / "contracts.json")}
     for symbol in graph["symbols"]:
         kind, parts = symbol["kind"]["identifier"], symbol["pathComponents"]
         require(symbol["accessLevel"] == "public" and parts, "unexpected Admission symbol")
+        require(parts[0] not in owners, f"raw command exposed by Admission: {parts[0]}")
         if kind == "swift.typealias":
             name = ".".join(parts)
             target = "".join(part["spelling"] for part in symbol["declarationFragments"]).split("=", 1)[-1].strip()
@@ -132,6 +134,13 @@ def access_checks(package, products, scratch):
     subprocess.run([*compiler, *positive], cwd=scratch, check=True, timeout=90)
     negatives = package / "Negative"
     require({path.stem for path in negatives.glob("*.swift")} == DENIED.keys(), "negative fixture inventory")
+    # A renamed owner must not turn the raw-command refusal into a test of an obsolete name.
+    policy = {row["profile"]: row for row in read(package.parent / "contracts.json")}
+    for profile, name in (("gate", "RawCommand"), ("resume", "PlayCommand")):
+        row = policy[profile]
+        site = (negatives / (name + ".swift")).read_text().splitlines()[4].strip()
+        require(row["command"] == "forwarded" and site == f"let _ = {row['owner']}.self"
+                and DENIED[name] == hidden(row["owner"]), "stale raw command fixture: " + name)
     diagnostics = {}
     for name, expected in DENIED.items():
         path = negatives / (name + ".swift")

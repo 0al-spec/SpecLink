@@ -15,6 +15,7 @@ let package = Package(
     ],
     targets: [
         .executableTarget(name: "OutcomeGenerator", dependencies: [
+            .product(name: "OutcomeCommand", package: "Tools"),
             .product(name: "FeaturePassport", package: "FeaturePassport")
         ]),
         .plugin(name: "GenerateOutcomes", capability: .buildTool(), dependencies: ["OutcomeGenerator"],

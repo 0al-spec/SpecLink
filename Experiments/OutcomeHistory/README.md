@@ -94,7 +94,11 @@ python3 -B Experiments/OutcomeHistory/scenarios.py \
 This replays the verified inputs for v2 and writes a separate
 `speclink.outcome_scenarios.v1` document under the same retention limit.
 The node, passport and plan source must match the measured run. The map
-and generator inputs are pinned separately at read time. Use
+and generator inputs are pinned separately at read time. The current selectors
+contain only a profile and a passport digest. For an older catalog with authored
+adapters, use its original bindings, contracts, manifest and Swift declaration
+together. A change to the generator inputs changes the catalog pin even when
+all twelve scenario keys agree. Use
 `history_sha256` to match the v2 export and `catalog_sha256` to match
 the exact bytes of `catalog.json`. `--outcome-catalog` requires an Outcome
 profile. The detailed `spec-scenarios --explain` output includes declaration

@@ -93,7 +93,13 @@ See [the executable client check](../Tools/check-scenario-client.py).
 
 A client with a reviewed Outcome map can instead select `outcome`.
 [PlayerResume](../Examples/PlayerResume/SpecScenarios.json) binds a measured
-case to one or more scenarios. See [the offline comparison inputs](../Experiments/OutcomeHistory/README.md#bdd-scenarios).
+case to one or more scenarios. Match `outcome.command` to the reviewed contract.
+For `forwarded`, pin the Swift device implementation. The reader checks its
+instance `perform` method and parses the same generated `@SpecObject` command
+as the build tool. For `custom`, pin the authored command itself. Both modes
+use only `profile` and `passportDigest` in each selector. A legacy descriptor
+without command ownership still requires a handwritten declaration and
+the matching historical contract. See [the offline comparison inputs](../Experiments/OutcomeHistory/README.md#bdd-scenarios).
 
 ## Check the first effect
 

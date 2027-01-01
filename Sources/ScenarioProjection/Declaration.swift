@@ -1,5 +1,6 @@
 import CatalogModel
 import Foundation
+import OutcomeCommand
 import SwiftParser
 import SwiftSyntax
 
@@ -17,12 +18,31 @@ public func digest(_ data: Data) -> String { Catalog.sha256(data) }
 struct Declaration: Decodable {
     let path, digest, type, site: String
 
-    func verify(_ data: Data, namespace: String) throws {
+    func verify(_ data: Data, namespace: String, forwardedBy device: String? = nil) throws {
         try require(Catalog.sha256(data) == digest, "stale Swift declaration digest")
+        let source = try text(data)
+        let file = Parser.parse(source: source)
+        guard let device else { return try verifyOwner(file, namespace: namespace) }
+        try require(!file.hasError, "invalid Swift device syntax")
+        // The reviewed source now supplies the device. The build tool supplies
+        // the command, which must have a single owner and the expected site.
+        let types = file.statements.compactMap { $0.item.as(ClassDeclSyntax.self) }
+        let adapter = try only(types, matching: { $0.name.text == device }, label: "forwarded device")
+        try require(adapter.inheritanceClause?.inheritedTypes.contains {
+            ["OutcomeDevice", "SpecLink.OutcomeDevice"].contains($0.type.trimmedDescription)
+        } == true, "expected an OutcomeDevice adapter")
+        let methods = adapter.memberBlock.members.compactMap { $0.decl.as(FunctionDeclSyntax.self) }
+        let perform = try only(methods, matching: { $0.name.text == "perform" }, label: "device.perform")
+        try require(perform.body != nil && !perform.modifiers.contains { ["static", "class"].contains($0.name.text) },
+                    "expected an instance effect entry")
+        let command = OutcomeCommand.forwarded(namespace: namespace, owner: type, device: device)
+        try verifyOwner(Parser.parse(source: source + "\n" + command), namespace: namespace)
+    }
+
+    private func verifyOwner(_ tree: SourceFileSyntax, namespace: String) throws {
         let parts = site.split(separator: ".", omittingEmptySubsequences: false)
         try require(parts.count == 2 && parts[0] == namespace && swiftMember(String(parts[1])) && swiftType(type),
                     "invalid Swift site or type")
-        let tree = Parser.parse(source: try text(data))
         try require(!tree.hasError, "invalid Swift declaration syntax")
         let declarations = tree.statements.compactMap { $0.item.as(StructDeclSyntax.self) }
         let owners = declarations.filter { $0.name.text == type }

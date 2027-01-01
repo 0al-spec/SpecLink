@@ -1,24 +1,29 @@
 import CryptoKit
 import FeaturePassport
 import Foundation
+import OutcomeCommand
 
-/// The reviewed contract authorizes the adapter and the observation boundary.
-/// A digest in the selection only pins the bytes chosen for that contract.
+// Only the reviewed contract can supply Swift names or choose an adapter.
+// The selection pins passport bytes, independent of what they authorize.
 private struct Contract: Decodable {
     let profile, passport, passportID, criterion, binding, probe: String
     let code: UInt32
-    let owner, device, host, member, shape: String
+    let owner, device, host, member, shape, command: String
     let requiredLevel, level, event: String
     let attributes: [String]
     let roles: [String: String]
 }
 
-private let selectionKeys: Set<String> = [
-    "profile", "passportDigest", "criterion", "binding", "probe", "owner", "device", "host", "member", "shape"
+private struct Selection: Decodable {
+    let profile, passportDigest: String
+}
+
+private let selectionKeys: Set<String> = ["profile", "passportDigest"]
+private let contractKeys: Set<String> = [
+    "profile", "passport", "code", "passportID", "criterion", "binding", "probe",
+    "owner", "device", "host", "member", "shape", "command",
+    "requiredLevel", "level", "event", "attributes", "roles"
 ]
-private let contractKeys = selectionKeys.subtracting(["passportDigest"]).union([
-    "passport", "passportID", "code", "requiredLevel", "level", "event", "attributes", "roles"
-])
 
 private func rows<T: Decodable>(_ type: T.Type, data: Data, keys: Set<String>) throws -> [T] {
     guard let objects = try checkMembers(data) as? [[String: Any]], !objects.isEmpty,
@@ -31,12 +36,16 @@ private func rows<T: Decodable>(_ type: T.Type, data: Data, keys: Set<String>) t
 
 struct OutcomeBinding {
     let code: UInt32
+    let profile, command, passportID: String
     let passportDigest, criterion, binding, probe, level: String
+    let requiredLevel, event: String
+    let roles: [String: String]
+    let attributes: [String]
     let namespace, owner, device, host, member: String
     let bound: Bool
 
     static func load(bindings: Data, contracts: Data, passports: [Data]) throws -> [Self] {
-        let selections = try rows([String: String].self, data: bindings, keys: selectionKeys)
+        let selections = try rows(Selection.self, data: bindings, keys: selectionKeys)
         let reviewed = try rows(Contract.self, data: contracts, keys: contractKeys)
         guard reviewed.count == selections.count, passports.count == reviewed.count,
               Set(reviewed.map(\.profile)).count == reviewed.count else {
@@ -45,43 +54,38 @@ struct OutcomeBinding {
         var names = reservedTypes
         var codes = Set<UInt32>(), paths = Set<String>(), ids = Set<String>()
         return try zip(reviewed, passports).map { contract, bytes in
-            let row = try only(selections, where: { $0["profile"] == contract.profile }, label: "profile")
-            guard validKebab(contract.profile), contract.code > 0, codes.insert(contract.code).inserted,
+            let selection = try only(selections, where: { $0.profile == contract.profile }, label: "profile")
+            guard OutcomeCommand.namespace(for: contract.profile) != nil, contract.code > 0, codes.insert(contract.code).inserted,
                   contract.passport.range(of: #"^[A-Za-z0-9_-]+/passport\.json\z"#, options: .regularExpression) != nil,
                   paths.insert(contract.passport.lowercased()).inserted,
                   ids.insert(contract.passportID).inserted else {
                 throw Problem("Invalid or duplicate contract profile, site code, passport path or identity")
             }
-            let namespace = try swiftNamespace(contract.binding)
+            guard let namespace = OutcomeCommand.namespace(for: contract.binding) else {
+                throw Problem("Expected an ASCII lower-kebab binding ID")
+            }
             for name in [namespace, contract.owner, contract.device, contract.host] {
                 guard validType(name), names.insert(name).inserted else {
                     throw Problem("Unsafe or duplicate Swift type name")
                 }
             }
             guard validMember(contract.member), ["request", "bound"].contains(contract.shape),
-                  row["owner"] == contract.owner, row["device"] == contract.device, row["host"] == contract.host,
-                  row["member"] == contract.member, row["shape"] == contract.shape else {
-                throw Problem("Adapter mismatch or unsupported entry")
+                  ["forwarded", "custom"].contains(contract.command) else {
+                throw Problem("Unsupported adapter or entry")
             }
-            guard validID(contract.criterion), validID(contract.probe),
-                  row["criterion"] == contract.criterion, row["binding"] == contract.binding,
-                  row["probe"] == contract.probe else { throw Problem("Contract mismatch") }
+            guard validID(contract.criterion), validID(contract.probe) else { throw Problem("Contract mismatch") }
             let digest = "sha256:" + SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-            guard row["passportDigest"] == digest else { throw Problem("Stale passport digest") }
+            guard selection.passportDigest == digest else { throw Problem("Stale passport digest") }
             try checkMembers(bytes)
             guard try PassportValidator().validate(bytes).isEmpty else { throw Problem("Invalid FeaturePassport") }
             let passport = try JSONDecoder().decode(Passport.self, from: bytes)
-            try passport.validate(contract)
-            return Self(code: contract.code, passportDigest: digest, criterion: contract.criterion,
-                        binding: contract.binding, probe: contract.probe, level: contract.level,
-                        namespace: namespace, owner: contract.owner, device: contract.device,
-                        host: contract.host, member: contract.member, bound: contract.shape == "bound")
+            return try passport.project(contract, namespace: namespace, digest: digest)
         }
     }
 }
 
 private extension Passport {
-    func validate(_ contract: Contract) throws {
+    func project(_ contract: Contract, namespace: String, digest: String) throws -> OutcomeBinding {
         guard metadata.passport_id == contract.passportID else { throw Problem("Foreign passport") }
         let implementation = spec.implementation
         let criterion = try only(spec.intent.acceptance_criteria, where: { $0.id == contract.criterion }, label: "criterion")
@@ -112,12 +116,21 @@ private extension Passport {
                 throw Problem("Wrong effect role or Swift anchor for \(id)")
             }
         }
+        // Project the resolved objects. Only the contract supplies Swift type and method names.
+        return OutcomeBinding(
+            code: contract.code, profile: contract.profile, command: contract.command,
+            passportID: metadata.passport_id, passportDigest: digest, criterion: criterion.id,
+            binding: binding.id, probe: probe.id, level: probe.level,
+            requiredLevel: spec.evidence.required_level, event: probe.event,
+            roles: contract.roles, attributes: contract.attributes,
+            namespace: namespace, owner: contract.owner, device: contract.device,
+            host: contract.host, member: contract.member, bound: contract.shape == "bound")
     }
 }
 
 private let reservedTypes: Set<String> = [
-    "Any", "Self", "Type", "Protocol", "SpecLink", "SpecSite", "TestObligation",
-    "PerformDependencies", "PerformSource", "OutcomeResult", "OutcomeCheck", "OutcomeDevice",
+    "Any", "Self", "Type", "Protocol", "SpecLink", "SpecObject", "SpecSite", "TestObligation",
+    "PerformDependencies", "PerformSource", "Dependencies", "OutcomeResult", "OutcomeCheck", "OutcomeDevice",
     "OutcomeEntry", "AttemptError", "Input", "Output", "String", "UInt32", "Bool",
     "MainActor", "Sendable", "Error", "Void", "Never", "Swift", "OutcomeAvailability", "OutcomeError"
 ]
@@ -133,19 +146,6 @@ private func validMember(_ name: String) -> Bool {
         "macro", "precedencegroup", "infix", "postfix", "prefix", "isolated", "nonisolated", "sending"
     ]
     return !reserved.contains(name) && name.range(of: #"^[a-z][A-Za-z0-9]*\z"#, options: .regularExpression) != nil
-}
-
-private func validKebab(_ id: String) -> Bool {
-    id.range(of: #"^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*\z"#, options: .regularExpression) != nil
-}
-
-// Each lower-kebab segment starts with an ASCII letter. Uppercase exactly
-// that letter; hyphens disappear.
-private func swiftNamespace(_ id: String) throws -> String {
-    guard validKebab(id) else {
-        throw Problem("Expected an ASCII lower-kebab binding ID")
-    }
-    return id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
 }
 
 private func validID(_ id: String) -> Bool {

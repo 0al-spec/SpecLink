@@ -1,26 +1,10 @@
 [
   {
     "profile": "gate",
-    "passportDigest": "sha256:3a8520ab2e6152a75a030f8d18807b2588e4cbe2866b2f8a428acd338c579da6",
-    "criterion": "ticket-expiry",
-    "binding": "gate-binding",
-    "probe": "demo.gate.state",
-    "owner": "AdmitCommand",
-    "device": "TicketDevice",
-    "host": "AdmitAction",
-    "member": "callAsFunction",
-    "shape": "request"
+    "passportDigest": "sha256:3a8520ab2e6152a75a030f8d18807b2588e4cbe2866b2f8a428acd338c579da6"
   },
   {
     "profile": "resume",
-    "passportDigest": "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289",
-    "criterion": "player.resume.preserves-position",
-    "binding": "resume-position",
-    "probe": "present",
-    "owner": "Resume",
-    "device": "VideoDevice",
-    "host": "Player",
-    "member": "resume",
-    "shape": "bound"
+    "passportDigest": "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289"
   }
 ]

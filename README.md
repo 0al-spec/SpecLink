@@ -38,7 +38,7 @@ M13 использует `SwiftProofBindings` из M12 для точной сс�
 
 ## Карта SpecLink в SpecSpace
 
-[План SwiftProof M11–M16](.specgraph-workspace/docs/proposals/0017-swiftproof-roadmap.md) принят. [В SpecSpace](Tools/README-roadmap.md) видны все шесть канонических узлов. После M11–M13 [пилот M14](Experiments/DeliveryLevels/README.md) сравнивает первый кадр в сборках A и B и после отката на A в изолированном канале. M15–M16 остаются в плане.
+[План SwiftProof M11–M16](.specgraph-workspace/docs/proposals/0017-swiftproof-roadmap.md) принят. [В SpecSpace](Tools/README-roadmap.md) видны все шесть канонических узлов. 2 января 2027 года владелец принял [локальный результат M14](Experiments/DeliveryLevels/README.md#milestone-handoff). В отдельном [пилоте M15](Experiments/DeliveryLevels/Lenses.md) семь линз позволяют сопоставить тест аргумента, доставку сборки и первый кадр для одного критерия. M16 остаётся в плане.
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
 

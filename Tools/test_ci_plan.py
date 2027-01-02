@@ -211,12 +211,14 @@ class PlanTests(unittest.TestCase):
         client = {"catalog", "client-delivery-levels"}
         for name in ("Package.swift", "Package.resolved", "Sources/DeliveryLevels/Observation.swift",
                      "Sources/DeliveryReport/Driver.swift", "Sources/PlayerResume/Player.swift",
-                     "Tests/DeliveryLevelsTests/DeliveryLevelsTests.swift", "pilot.py", "collect.py", "test_pilot.py", "policy.json"):
+                     "Tests/DeliveryLevelsTests/DeliveryLevelsTests.swift", "pilot.py", "collect.py", "test_pilot.py", "policy.json",
+                     "argument_check.py", "test_argument_check.py", "lenses.py", "test_lenses.py"):
             path = f"Experiments/DeliveryLevels/{name}"
             with self.subTest(path=path):
                 self.assertEqual(ci.required({path}, True), client)
                 self.assertEqual(ci.required({path}, False), {"catalog"})
-        self.assertEqual(ci.required({".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml"}, True), client)
+        for spec in ("0060", "0061"):
+            self.assertEqual(ci.required({f".specgraph-workspace/specs/nodes/SPECLINK-SPEC-{spec}.yaml"}, True), client)
         for source in ("Sources/PlayerResume/Entry.swift", "Sources/PlayerResume/Player.swift", "Sources/PlayerResume/Presentation.swift",
                        "Sources/PlayerResume/Recording.swift", "Tests/PlayerResumeTests/PlayerResumeTests.swift", "passport.py"):
             path = f"Experiments/PlayerResume/{source}"
@@ -224,7 +226,8 @@ class PlanTests(unittest.TestCase):
         for path in ("Experiments/DeliveryLevelsOld/pilot.py", "Experiments/PlayerResume/Package.swift",
                      "Experiments/PlayerResume/Sources/ResumeOutcome/Presentation.swift",
                      "Experiments/TraceAdapter/Tests/SpecLinkTraceTests/Trace.swift",
-                     ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml.old"):
+                     ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml.old",
+                     ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0061.yaml.old"):
             self.assertNotIn("client-delivery-levels", ci.required({path}, True))
         head = self.commit("Experiments/DeliveryLevels/Package.resolved")
         self.assertEqual(ci.plan(*self.pr(head, draft=True))[0], set())

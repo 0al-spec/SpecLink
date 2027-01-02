@@ -173,7 +173,10 @@ python3 -B Tools/check-player-example.py --scratch-path "$scratch" --cache-path 
 [Пилот M14](../../Experiments/DeliveryLevels/README.md) отдельно проверяет
 две сборки на Mac. Пилот программно нажимает отрисованную кнопку,
 проверяет ход часов CoreMedia и сравнивает первый кадр Metal с целью.
-После отката на A нужны новые наблюдения.
+После отката на A нужны новые наблюдения. В [пилоте M15](../../Experiments/DeliveryLevels/Lenses.md)
+сравните результат отдельного теста аргумента для сборки B с первым
+кадром выбранной операции B1. Оба пилота запускают собственный
+`PlayerResume` отдельно от `Current`.
 
 <details>
 <summary>Как проверить сценарий и обновить привязки</summary>

@@ -70,6 +70,10 @@ struct Entry {
     static func main() {
         do {
             let bytes = FileHandle.standardInput.readDataToEndOfFile()
+            if CommandLine.arguments.dropFirst().elementsEqual(["--verify-resume-argument"]) {
+                try ArgumentCheck.run(bytes)
+                return
+            }
             let attempt = try JSONDecoder().decode(Attempt.self, from: bytes)
             let result = try capture(attempt)
             let encoder = JSONEncoder()

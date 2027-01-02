@@ -4,9 +4,12 @@ import Foundation
 @main
 enum DeliveryReport {
     static func main() {
+        var arguments = CommandLine.arguments.dropFirst()
+        let lenses = arguments.first == "--lenses"
+        if lenses { arguments = arguments.dropFirst() }
         do {
-            let files = CommandLine.arguments.dropFirst().map { URL(fileURLWithPath: $0) }
-            guard files.count == 3 else {
+            let files = arguments.map { URL(fileURLWithPath: $0) }
+            guard files.count == (lenses ? 4 : 3) else {
                 throw DeliveryError("usage: delivery-report <projection.json> <passport.json> <policy.json>")
             }
             let data = try files.map { file -> Data in
@@ -17,12 +20,19 @@ enum DeliveryReport {
                 }
                 return try Data(contentsOf: file)
             }
-            let report = try Delivery.evaluate(projection: data[0], passport: data[1], policy: data[2])
             let output = JSONEncoder()
             output.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-            try FileHandle.standardOutput.write(contentsOf: output.encode(report) + Data([10]))
+            let bytes: Data
+            if lenses {
+                let report = try PlayerLenses.read(projection: data[0], passport: data[1], policy: data[2], arguments: data[3])
+                bytes = try output.encode(report)
+            } else {
+                bytes = try output.encode(Delivery.evaluate(projection: data[0], passport: data[1], policy: data[2]))
+            }
+            try FileHandle.standardOutput.write(contentsOf: bytes + Data([10]))
         } catch {
-            FileHandle.standardError.write(Data("delivery-report: \(error)\n".utf8))
+            let reason = lenses ? "invalid or incompatible lens inputs" : String(describing: error)
+            FileHandle.standardError.write(Data("delivery-report: \(reason)\n".utf8))
             exit(1)
         }
     }

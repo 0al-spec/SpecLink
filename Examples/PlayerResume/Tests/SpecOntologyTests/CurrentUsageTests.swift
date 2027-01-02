@@ -5,7 +5,7 @@ import Testing
 struct CurrentUsageTests {
     // Only the direct source shape matters here. Keep mutations independent of client formatting.
     private func fixture(first: String = "normal", second: String = "restart", subject: String = "PlaybackBridge.first(report)",
-                         extra: String = "", restart: String? = nil) -> String {
+                         extra: String = "", restart: String? = nil, after: String = "") -> String {
         let display = restart ?? "try show(\"restart\", \(second))"
         return """
         @main struct Current {
@@ -26,6 +26,7 @@ struct CurrentUsageTests {
                 case .unobserved: break
                 case .observed: break
                 }
+                \(after)
             }
         }
         """
@@ -63,6 +64,19 @@ struct CurrentUsageTests {
         let hidden = try verify(nested, .first)
         #expect(hidden.state == .unresolved)
         #expect(hidden.line == 14)
+        for (duplicate, line) in [
+            ("let (_, otherRequest) = attempt; switch report.first { default: print(otherRequest.object.id) }", 19),
+            ("let (otherReport, _) = attempt; switch report.first { default: break }", 19),
+            ("let (otherReport, _) = attempt; switch otherReport.first { default: break }", 19),
+            ("if enabled {\nlet (otherReport, _) = attempt\nswitch otherReport.first { default: break }\n}", 20)
+        ] {
+            let row = try verify(fixture(after: duplicate), .first)
+            #expect(row.state == .unresolved, "\(duplicate): \(row)")
+            #expect(row.line == line)
+            #expect(row.diagnostic?.contains("attempt") == true)
+        }
+        let independent = fixture(after: "let (otherReport, _) = other; switch otherReport.first { default: break }")
+        #expect(try verify(independent, .first).state == .matched)
         let competing = fixture(extra: "switch PlaybackBridge.first(report) { default: break }")
         #expect(try verify(competing, .first).state == .gap)
         #expect(try verify(fixture(subject: "helper(report)"), .first).state == .unresolved)

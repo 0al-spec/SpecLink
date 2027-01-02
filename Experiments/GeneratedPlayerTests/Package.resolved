@@ -1,5 +1,5 @@
 {
-  "originHash" : "8ff921328c125a38f3766d3ad00abec5774fe346a8455909c8eb42d8397bbfd3",
+  "originHash" : "0d681c9b39199f041bb729a9a90d3de1a5e57a4d95bba55da04dc536b34b015c",
   "pins" : [
     {
       "identity" : "featurepassport",
@@ -67,8 +67,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jpsim/Yams.git",
       "state" : {
-        "revision" : "a27b21e0c81c5bf42049b897a62aaf387e80f279",
-        "version" : "6.2.2"
+        "revision" : "ec58c1dfc0eed69642d2a68458449e72edcdcabf",
+        "version" : "6.4.1"
       }
     }
   ],

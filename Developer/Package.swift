@@ -24,7 +24,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
         .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.1"),
-        .package(url: "https://github.com/jpsim/Yams.git", exact: "6.2.2"),
+        .package(url: "https://github.com/jpsim/Yams.git", exact: "6.4.1"),
         .package(url: "https://github.com/0al-spec/SpecLink.git",
                  revision: "d2f1b78d021ed47392e5c1f9238ee489efe5ab6d"),
         .package(url: "https://github.com/0al-spec/FeaturePassport.git",

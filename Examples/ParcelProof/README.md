@@ -147,6 +147,6 @@ model calls and tokens have no recorded counts.
 
 This is local, provider-reported diagnostic output. Test success records that the
 expectations executed, including deliberate negative controls. Admission and a
-verdict on the draft scenarios remain unevaluated. The application supplies the
+verdict on the BDD scenarios remain unevaluated. The application supplies the
 entry witness. The compiled surface bounds this binding's reader access, with
 no global isolation or physical printing claim.

@@ -42,3 +42,21 @@ description: Compare the runnable Player.resume() example with its target design
 In the PR, name the milestone or trigger, the gap closed or remaining,
 the files updated or why no change was needed, and the relevant commands,
 outcomes or blockers. A review can leave both examples unchanged.
+
+## Check the two ontology bindings
+
+Use the step 5 gate (Swift 6.4+). Preflight checks the real bridge against
+fresh IR from pinned `ontologyc` before building `Current`. Expect two matches.
+SwiftPM also compiles [a separate wrong adapter](../../../Examples/PlayerResume/Tests/SpecOntologyTests/ForeignRelation.swift).
+`compilableForeignRelation()` checks that same source against fixture IR.
+Expect `matched=1 invalid=1` at `/resume` inside the test. Leave `Current` intact.
+
+Trace typed `let` chains in the adapter and direct uses in `Current.swift`.
+Follow a `PlaybackBridge.resume` result into `show` and its report into
+`switch PlaybackBridge.first(report)`. Reading `report.first` instead leaves
+a `/present` gap even with an unused call. Keep unsupported flows marked
+`unresolved` separate from confirmed bypasses. Syntax cannot prove execution.
+
+Inspect `address`, `function`, `line`, `expected`, `observed` and `diagnostic`. Restore
+unresolved inputs before claiming a mismatch. Report bindings, build and
+model verdicts separately. No display, admission or M14 claim follows.

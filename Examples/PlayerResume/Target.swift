@@ -1,4 +1,5 @@
 // API OPTION FOR DISCUSSION · excluded from SwiftPM. The application call stays the same.
+import PlaybackModel
 import SpecLink
 import SpecTesting
 import Testing
@@ -9,9 +10,10 @@ func resumeTapped(on player: Player) throws -> ResumeAttempt {
     try player.resume()
 }
 
-// Author. The selection rule has no access to playback or display events.
+// Author. Use the generated vocabulary at the boundary of the selection rule.
 struct Video {
-    let media, session: String
+    let media: OntologySDK.Ref<OntologySDK.Video, String>
+    let session: OntologySDK.Ref<OntologySDK.Session, String>
     let apiMS: Int
 }
 
@@ -20,7 +22,8 @@ protocol PlaybackHistory: Sendable {
 }
 
 struct KnownPosition: PlaybackHistory {
-    let media, session: String
+    let media: OntologySDK.Ref<OntologySDK.Video, String>
+    let session: OntologySDK.Ref<OntologySDK.Session, String>
     let positionMS: Int
 
     func startMS(for video: Video) -> Int {
@@ -38,7 +41,7 @@ struct NoHistory: PlaybackHistory {
 struct Resume {
     func callAsFunction(_ video: Video) throws -> PlaybackReceipt {
         let start = deps.history.startMS(for: video)
-        return try deps.playback.play(video.media, atMS: start)
+        return try deps.playback.play(video.media.id, atMS: start)
     }
 }
 
@@ -54,7 +57,7 @@ struct Resume {
 @MainActor
 @Test(.verifies(ResumePosition.scenarios.regression))
 func firstFrameDespiteSuccessfulReply() async throws {
-    let video = Video(media: "clip-a", session: "today", apiMS: 42_000)
+    let video = Video(media: .init("clip-a"), session: .init("today"), apiMS: 42_000)
     let expectedMS = 42_000
     let scene = try MarkedClipScene(video: video, mode: .regression)
     let player = Player(video: video, history: NoHistory(), playback: scene.transport,
@@ -67,8 +70,8 @@ func firstFrameDespiteSuccessfulReply() async throws {
     #expect(report.decision == .at(expectedMS))
     #expect(report.input == .at(expectedMS))
     #expect(report.receipt == .sent(true))
-    #expect(report.first == .observed(media: video.media, positionMS: 0))
-    #expect(report.last == .observed(media: video.media, positionMS: expectedMS))
+    #expect(report.first == .observed(media: video.media.id, positionMS: 0))
+    #expect(report.last == .observed(media: video.media.id, positionMS: expectedMS))
     #expect(report.verdict == .violated(.position))
 }
 
@@ -76,8 +79,8 @@ func firstFrameDespiteSuccessfulReply() async throws {
 @MainActor
 @Test(.verifies(ResumePosition.scenarios.known))
 func zeroIsARealPosition() async throws {
-    let video = Video(media: "clip-a", session: "today", apiMS: 42_000)
-    let history = KnownPosition(media: "clip-a", session: "today", positionMS: 0)
+    let video = Video(media: .init("clip-a"), session: .init("today"), apiMS: 42_000)
+    let history = KnownPosition(media: video.media, session: video.session, positionMS: 0)
     let scene = try MarkedClipScene(video: video, mode: .normal)
     let player = Player(video: video, history: history, playback: scene.transport,
                         presentations: scene.display.presentedDrawables)
@@ -89,6 +92,6 @@ func zeroIsARealPosition() async throws {
     #expect(report.expectedMS == 0)
     #expect(report.decision == .at(0))
     #expect(report.input == .at(0))
-    #expect(report.first == .observed(media: video.media, positionMS: 0))
+    #expect(report.first == .observed(media: video.media.id, positionMS: 0))
     #expect(report.verdict == .met)
 }

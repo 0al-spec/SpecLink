@@ -62,6 +62,7 @@ CLIENTS = {
         "Tools/check-player-example.py", "Tools/test-player-example.py",
         "Examples/PlayerResume/Current.swift", "Examples/PlayerResume/Target.swift",
         "Examples/PlayerResume/Package.swift", "Examples/PlayerResume/Package.resolved",
+        "Examples/PlayerResume/Ontology", "Examples/PlayerResume/Plugins",
         "Examples/PlayerResume/Sources", "Examples/PlayerResume/Tests",
         "Sources/SpecScenarios", "Sources/SpecLink", "Sources/SpecLinkMacros",
         "Experiments/OutcomeGeneration/Package.swift", "Experiments/OutcomeGeneration/Plugins/OutcomeGeneration",

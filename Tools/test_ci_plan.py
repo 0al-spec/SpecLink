@@ -97,6 +97,8 @@ class PlanTests(unittest.TestCase):
         for path in (
             "Examples/PlayerResume/Current.swift", "Examples/PlayerResume/Target.swift",
             "Examples/PlayerResume/Package.swift", "Examples/PlayerResume/Package.resolved",
+            "Examples/PlayerResume/Sources/SpecOntology/PlayerCheck.swift",
+            "Examples/PlayerResume/Tests/SpecOntologyTests/SpecOntologyTests.swift",
             "Examples/PlayerResume/Tests/PlayerResumeTests/ReviewedResumeTests.swift",
             "Tools/check-player-example.py", "Tools/test-player-example.py",
             "Experiments/OutcomeGeneration/Package.swift", "Experiments/OutcomeGeneration/Sources/Demo/Player.swift",
@@ -132,6 +134,13 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(ci.plan(*tip)[0], {"catalog", "client-player-example"})
         self.assertEqual(ci.plan({"before": self.base}, head)[0], {"catalog"})
         self.api.assert_not_called()
+
+    def test_ontology_only_changes_are_scoped_to_the_player_example(self):
+        for path in ("Examples/PlayerResume/Ontology/package.yaml",
+                     "Examples/PlayerResume/Plugins/GeneratePlaybackOntology/Plugin.swift"):
+            self.assertEqual(ci.required({path}, True), {"catalog", "client-player-example"})
+        for path in ("Examples/PlayerResume/OntologyDraft/package.yaml", "Examples/PlayerResume/PluginsOld/Plugin.swift"):
+            self.assertNotIn("client-player-example", ci.required({path}, True))
 
     def test_proof_clients_follow_shared_tools_and_consumer_inputs(self):
         parcel = {"client-parcel-proof"}

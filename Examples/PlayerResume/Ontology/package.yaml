@@ -1,0 +1,36 @@
+apiVersion: ontology.specgraph.io/v1alpha1
+kind: DomainOntologyPackage
+metadata: {id: org.example.playback, namespace: playback, version: 0.1.0}
+spec:
+  imports:
+    - {id: ontology.foundation, namespace: ont, version: 0.2.0}
+  classes:
+    Player:
+      extends: ont:DomainEntity
+      description: The player asked to resume a video.
+    Video:
+      extends: ont:DomainEntity
+      description: A clip identified by its media key.
+    Session:
+      extends: ont:DomainEntity
+      description: The current playback session that scopes remembered positions.
+    Renderer:
+      extends: ont:DomainEntity
+      description: The local model producing frame observations.
+    Frame:
+      extends: ont:DomainEntity
+      description: A frame in a particular observation slot of a playback attempt.
+    ResumeVideo:
+      extends: ont:Action
+      description: Resume a video in the current session.
+      fields:
+        session: {type: ref, target: Session, required: true}
+    PresentFrame:
+      extends: ont:Action
+      description: Present a frame of the observed video at its media position in milliseconds.
+      fields:
+        video: {type: ref, target: Video, required: true}
+        positionMS: {type: integer, required: true}
+  relations:
+    VideoResumption: {subject: Player, action: ResumeVideo, object: Video}
+    FramePresentation: {subject: Renderer, action: PresentFrame, object: Frame}

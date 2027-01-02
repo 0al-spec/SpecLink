@@ -28,7 +28,7 @@ struct Configuration: Decodable {
     }
 
     static func load(_ data: Data) throws -> Self {
-        let config = try CheckedJSON.decode(Self.self, from: data)
+        let config = try checkedDecode(Self.self, from: data)
         try require(config.schemaVersion == 1 && (config.scenarios == nil) != (config.outcome == nil),
                     "expected one scenario source for schema version 1")
         try require(swiftType(config.namespace) && config.module.map(swiftType) != false,
@@ -100,6 +100,11 @@ func validatePath(_ url: URL) throws {
     try require(file.resolvingSymlinksInPath().path == file.path, "unexpected symbolic link: \(file.path)")
     try require(try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true,
                 "not a regular scenario input: \(file.path)")
+}
+
+/// Decode a projection input only after rejecting duplicate JSON members at every depth.
+public func checkedDecode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    try CheckedJSON.decode(type, from: data)
 }
 
 public func readFile(_ url: URL) throws -> Data {

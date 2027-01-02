@@ -50,8 +50,11 @@ The adapter is package-scoped. SpecLink checks its local mapping. Neither a univ
    source and the IR for `org.example.playback` at `0.1.0`. Resolve the
    qualified relation, all three roles, required fields and reference
    targets. A marker alone supplies no evidence of the role mapping.
-   Matching the reviewed syntax checks this adapter shape only. It cannot
-   prove what the called code does.
+   SwiftSyntax follows supported local `let` chains and checks explicit
+   role types in the adapter. [CurrentUsage](../../../Examples/PlayerResume/Sources/SpecOntology/CurrentUsage.swift)
+   checks that `Current.main` passes a local `PlaybackBridge.resume` result
+   to `show`, which switches on `PlaybackBridge.first(report)` for that
+   attempt. This checks source structure. It cannot establish execution.
 2. **Compile the projection.** Type-check the Swift expressions that
    supply those roles. Passing a video reference as the resume session
    must fail. A well-typed presentation in the request slot still fails
@@ -83,7 +86,9 @@ has `required=2`, `matched=2` and zero `invalid`, `gaps` and `unresolved`.
   its roles at `/resume`. An absent relation may leave only `marker` and
   `diagnostic` as clues.
 - **Missing use.** An absent method in an otherwise readable bridge counts
-  as a gap. Repeating the other method cannot cover it.
+  as a gap. Repeating the other method cannot cover it. Switching on
+  `report.first` directly leaves a `/present` gap at `Current.show`, even
+  with a comment or an unused call to the adapter.
 - **Unavailable evidence.** Missing or stale IR gives `unresolved=2`.
   Restore the input named in the report's `diagnostic`. Unsupported syntax
   can leave just one binding unresolved. Inspect its own `diagnostic`.

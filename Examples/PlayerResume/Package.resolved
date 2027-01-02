@@ -1,5 +1,5 @@
 {
-  "originHash" : "8ff921328c125a38f3766d3ad00abec5774fe346a8455909c8eb42d8397bbfd3",
+  "originHash" : "2c4374a952a87c605fc06a0e26e9cdfa26e7e5802c7fcc7f76c2646c3f9bdc59",
   "pins" : [
     {
       "identity" : "featurepassport",
@@ -7,6 +7,23 @@
       "location" : "https://github.com/0al-spec/FeaturePassport.git",
       "state" : {
         "revision" : "d41deca2cd548d21a8599fd6532dac493697b10e"
+      }
+    },
+    {
+      "identity" : "ontology",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/0al-spec/Ontology.git",
+      "state" : {
+        "revision" : "4c8bcac2bc89c7b7fae1ebbd0475a53d4af26c95"
+      }
+    },
+    {
+      "identity" : "specificationcore",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SoundBlaster/SpecificationCore.git",
+      "state" : {
+        "revision" : "81531437411bc68b5e31288fc584f0d0f27f1e9f",
+        "version" : "2.3.0"
       }
     },
     {
@@ -67,8 +84,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/jpsim/Yams.git",
       "state" : {
-        "revision" : "a27b21e0c81c5bf42049b897a62aaf387e80f279",
-        "version" : "6.2.2"
+        "revision" : "ec58c1dfc0eed69642d2a68458449e72edcdcabf",
+        "version" : "6.4.1"
       }
     }
   ],

@@ -2,7 +2,7 @@ id: SPECLINK-SPEC-0063
 title: Check the request and presentation bindings for Player.resume() before playback
 kind: spec
 created_at: '2027-01-02T11:11:29Z'
-updated_at: '2027-01-02T11:17:47Z'
+updated_at: '2027-01-02T11:49:31Z'
 status: idea
 draft_status: pre_canonical
 depends_on: []
@@ -15,7 +15,8 @@ acceptance:
 - Start from two independently reviewed uses at the pinned 0052 criterion, passport and Swift site. Resolve
   each adapter declaration against fresh normalized playback IR from the same pinned ontologyc revision
   as the SwiftPM plugin before running Current. Check the intended relation, subject, action, object,
-  required fields and reference targets.
+  required fields and reference targets. Trace supported typed locals in the adapter and direct uses in
+  Current without inferring execution.
 - Compile the Swift role projections. Distinguish a type error from a valid relation used in the wrong
   place. Keep declaration checks, compiler results and observed outcomes separately inspectable.
 - Account for both uses even with no bindings. Locate each gap or conflict, show expected and observed
@@ -53,6 +54,13 @@ specification:
     - When the observation declaration is missing and the request is repeated
     - Then identify the duplicate request and missing presentation with required=2 invalid=1 gaps=1
     - And removing both methods from a readable bridge leaves matched=0 gaps=2
+  - id: SPECLINK-BINDINGS-0063-USE
+    scenario: Bypass the presentation adapter
+    steps:
+    - Given both declarations match and Current.main passes a PlaybackBridge.resume result to show
+    - When Current.show switches on report.first instead of PlaybackBridge.first(report)
+    - Then locate the /present gap at Current.show even with a comment or an unused adapter call
+    - And distinguish an unresolved flow from a confirmed bypass
   - id: SPECLINK-BINDINGS-0063-INPUT
     scenario: Distinguish an unknown name from unavailable evidence
     steps:

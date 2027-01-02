@@ -1,45 +1,49 @@
 import Admission
+import PlaybackModel
 
-// Today the generated @SpecObject(ResumePosition.perform) command forwards to VideoDevice.
 @main
 struct Current {
     @MainActor
     static func main() throws {
-        let player = Player(apiMS: 42_000, mode: .regression)
-        let report = try player.resume()
-
-        let normal = try Player(apiMS: 42_000).resume()
-        let zero = PlaybackHistory.current(media: "clip-a", positionMS: 0)
-        let knownZero = try Player(apiMS: 42_000, history: zero).resume()
-
-        let paused = PlaybackHistory.current(media: "clip-a", positionMS: 42_000)
-        let recovery = try Player(apiMS: 17_000, history: paused, mode: .recover).resume()
-        let lost = try Player(apiMS: 42_000, mode: .missing).resume()
+        let clip = PlaybackBridge.VideoRef("clip-a")
+        let normal = try PlaybackBridge.resume(clip, apiMS: 42_000)
+        let restart = try PlaybackBridge.resume(clip, apiMS: 42_000, mode: .regression)
+        let zero = try PlaybackBridge.resume(clip, apiMS: 42_000, history: .current(media: clip, positionMS: 0))
+        let recovery = try PlaybackBridge.resume(clip, apiMS: 17_000,
+                                                 history: .current(media: clip, positionMS: 42_000), mode: .recover)
+        let lost = try PlaybackBridge.resume(clip, apiMS: 42_000, mode: .missing)
 
         try show("normal", normal)
-        try show("restart", report)
-        try show("known-zero", knownZero)
+        try show("restart", restart)
+        try show("known-zero", zero)
         try show("recovery-17", recovery)
         try show("lost", lost)
 
-        guard normal.verdict == .met, report.verdict == .violated(.position),
-              knownZero.verdict == .met, recovery.verdict == .met, lost.verdict == .unknown else {
+        guard normal.report.verdict == .met, restart.report.verdict == .violated(.position),
+              zero.report.verdict == .met, recovery.report.verdict == .met, lost.report.verdict == .unknown else {
             throw Mismatch.outcome
         }
     }
 
-    private static func show(_ name: String, _ report: PlaybackReport) throws {
+    private static func show(
+        _ name: String, _ attempt: (report: PlaybackReport, request: OntologySDK.VideoResumption<String>)
+    ) throws {
+        let (report, request) = attempt
         guard report.entries == 1, report.commands == 1, report.receipt == .sent(true),
-              report.media == "clip-a", report.expectedSource == report.source,
+              request.object.id == report.media, request.action.session.id == report.session,
+              report.expectedSource == report.source,
               case let .at(decision) = report.decision, decision == report.expectedMS,
               case let .at(input) = report.input,
               report.readings.allSatisfy({ $0.scope == report.attempt && $0.media == report.media }) else {
             throw Mismatch.command(name)
         }
         let first: String
-        switch report.first {
-        case .unobserved: first = "unknown"
-        case let .observed(_, ms): first = String(ms)
+        switch PlaybackBridge.first(report) {
+        case .unobserved:
+            first = "unknown"
+        case let .observed(frame):
+            guard frame.action.video == request.object else { throw Mismatch.command(name) }
+            first = String(frame.action.positionMS)
         }
         // report.last can also be the first frame. Select by slot to identify a later one.
         let later = report.readings.first { $0.slot == .later }.map { String($0.positionMS) } ?? "none"

@@ -3,14 +3,26 @@
 **42 → 0 → 42 с.** Плеер принял команду продолжить с 42 с, показал начало
 видео и только потом вернулся к 42 с. Первый кадр нарушил [правило 0052][52].
 
+В [Current.swift](Current.swift) вызов на `@MainActor` выглядит так.
+
+```swift
+let clip = PlaybackBridge.VideoRef("clip-a")
+let restart = try PlaybackBridge.resume(clip, apiMS: 42_000, mode: .regression)
+```
+
+[PlaybackBridge](Sources/PlaybackModel/PlaybackBridge.swift) доступен внутри
+пакета примера. `clip` имеет тип `OntologySDK.Ref<OntologySDK.Video, String>`.
+В `restart.report` лежит результат, в `restart.request` — описание запроса,
+составленное после вызова. Только из отчёта адаптер узнаёт ID сессии.
+
 | | [Current.swift · работает сегодня](Current.swift) | [Target.swift · проект API](Target.swift) |
 |---|---|---|
-| Вызов из приложения | `try player.resume()` | `try player.resume()` |
-| Что вернётся сразу | Готовый отчёт `PlaybackReport` | `ResumeAttempt` для связи с будущим отчётом |
+| Вызов из приложения | `PlaybackBridge.resume(…)` вызывает `try player.resume()` | `try player.resume()` |
+| Что вернётся сразу | Адаптер возвращает `PlaybackReport` и описание запроса | `ResumeAttempt` для связи с будущим отчётом |
 | Как задать поведение | Выбрать режим локальной модели `Player` | Написать правило выбора позиции и передать зависимости для истории и воспроизведения |
 | Откуда берётся первый кадр | Модель возвращает заданную последовательность наблюдений | Приложение подключает наблюдателя к реально показанным кадрам |
 
-**Сегодня** перезапуск можно воспроизвести через публичный API `Admission`.
+**Нижний уровень.** Тот же сбой можно воспроизвести напрямую через публичный API `Admission`.
 
 ```swift
 let player = Player(apiMS: 42_000, mode: .regression)
@@ -24,7 +36,7 @@ let report = try player.resume()
 
 ```swift
 let start = deps.history.startMS(for: video)
-return try deps.playback.play(video.media, atMS: start)
+return try deps.playback.play(video.media.id, atMS: start)
 ```
 
 По замыслу генератор свяжет зависимости и создаст тесты. Автор заранее
@@ -35,6 +47,50 @@ return try deps.playback.play(video.media, atMS: start)
 наблюдения, пока не решили. Если к закрытию первый кадр не зафиксирован,
 результат останется `unknown`. [SwiftPM](Package.swift) исключает
 `Target.swift` из сборки.
+
+## Что проверяет привязка к онтологии
+
+[Плагин SwiftPM](Plugins/GeneratePlaybackOntology/plugin.swift) вызывает
+`ontologyc` для генерации типов `PlaybackModel` по [словарю playback](Ontology/package.yaml).
+В [пилоте](../../.specgraph-workspace/docs/proposals/0018-player-ontology-bindings.md)
+есть три отдельные проверки.
+
+1. **Привязка.** Запустите [проверку для CI](#запуск). До сборки `Current`
+   она заново генерирует IR и вызывает `spec-ontology`. В JSON ожидаются
+   `required=2` и `matched=2`. Адрес `/resume` требует `VideoResumption`,
+   а `/present` — `FramePresentation` из метода `first`.
+   [Проверка SwiftSyntax](Sources/SpecOntology/CurrentUsage.swift) ищет в
+   `Current.main` передачу результата `PlaybackBridge.resume` в `show`.
+   Если в `show` заменить `switch PlaybackBridge.first(report)` на
+   `switch report.first`, у `/present` появится `gap`. Комментарий или
+   неиспользуемый вызов его не закроет. Эта проверка не подтверждает запуск.
+2. **Типы.** Swift отклонит ссылку на видео в поле `session`. Идентификаторы
+   плеера и рендерера действуют только внутри модели.
+3. **Результат.** После двух совпадений CI должен ещё собрать `Current`.
+   Только после успешной сборки он запускает модель.
+   У разных видео одинаковый тип. [Тест другого клипа](Tests/PlayerResumeTests/PlaybackBridgeTests.swift)
+   ожидает `violated`, даже если время верно. Без наблюдения первого кадра
+   результат остаётся `unknown`. Четыре числовые проверки допуска ±500 мс
+   не добавляют попыток воспроизведения.
+
+**Как увидеть ошибку привязки.** Та же команда собирает [отдельный тестовый
+адаптер](Tests/SpecOntologyTests/ForeignRelation.swift) с настоящим SDK.
+В нём `resume` возвращает `FramePresentation` с корректными типами.
+[Тест `compilableForeignRelation()`](Tests/SpecOntologyTests/SpecOntologyTests.swift)
+читает этот же исходник и на тестовом IR ожидает `matched=1`, `invalid=1`.
+Это ожидаемый результат внутри теста. Рабочий `Current` остаётся без изменений.
+
+При `status=needs_rework` и `stage=Current` проверьте ошибки сборки Swift.
+В этом случае результат проверки привязок вложен в `ontology`.
+При ошибке самой привязки найдите нужный `address` в `bindings`.
+Откройте `function` и сравните `expected` с `observed`, если оно есть.
+Для пропущенного метода номер строки `line` может отсутствовать.
+Проверьте также `gaps` и `unresolved`.
+Первый счётчик показывает пропущенные привязки. Если `unresolved` больше
+нуля, прочитайте `diagnostic` отчёта или строки. При устаревшем IR
+пересоберите его из текущего пакета. Если анализатор не понимает выражение,
+сверьте его с [поддерживаемой формой](Sources/SpecOntology/Bridge.swift).
+До устранения причины вывод о соответствии сделать нельзя.
 
 ## Пять вызовов Current
 
@@ -61,20 +117,23 @@ return try deps.playback.play(video.media, atMS: start)
 
 ## Запуск
 
-Из корня репозитория запустите пример со Swift 6.4. На Mac нужна macOS 15+.
+Из корня репозитория запустите пример со Swift 6.4 или новее. На Mac нужна macOS 15+.
 
 ```sh
 swift run --package-path Examples/PlayerResume Current
 ```
 
 [Проверка для CI](../../Tools/check-player-example.py) сверяет вывод `Current`
-и результаты тестов. Для `Target.swift` она проверяет синтаксис и исключение
+и результаты тестов. Она требует одну и ту же закреплённую Git-ревизию
+Ontology в [манифесте](Package.swift) и [Package.resolved](Package.resolved)
+для плагина и предварительной проверки. Обычный запуск `Current` пропускает
+`spec-ontology`. Для `Target.swift` проверяются только синтаксис и исключение
 из сборки. Нужен Python 3.9+. Используйте разные каталоги `scratch` и `cache`
 вне репозитория. Если пути не заданы, команды создадут временные каталоги.
 
 ```sh
-scratch="${scratch:-$(mktemp -d)}"
-cache="${cache:-$(mktemp -d)}"
+scratch="${scratch:-$(mktemp -d "${TMPDIR:-/tmp}/player-scratch.XXXXXX")}"
+cache="${cache:-$(mktemp -d "${TMPDIR:-/tmp}/player-cache.XXXXXX")}"
 python3 -B Tools/check-player-example.py --scratch-path "$scratch" --cache-path "$cache"
 ```
 

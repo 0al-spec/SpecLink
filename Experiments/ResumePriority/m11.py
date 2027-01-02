@@ -112,7 +112,7 @@ def stage(root, sources):
 
 def measure(output, scratch, cache, sources):
     with tempfile.TemporaryDirectory(dir=scratch) as temp:
-        private = Path(temp)
+        private = Path(temp).resolve(strict=True)
         package = stage(private / "SpecLink", sources)
         env = dict(os.environ, TMPDIR=temp, CLANG_MODULE_CACHE_PATH=str(scratch / "modules"),
                    SWIFTPM_MODULECACHE_OVERRIDE=str(scratch / "modules"))

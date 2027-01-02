@@ -185,8 +185,12 @@ class ExampleTests(unittest.TestCase):
 
     def test_offline_driver_links_plan_executable_and_one_child(self):
         output = self.root / "attempt"
+        scratch = self.root / "scratch"
+        scratch.mkdir()
+        alias = self.root / "alias"
+        alias.symlink_to(scratch, target_is_directory=True)
         args = Namespace(example=self.example, reviewed_example_sha256=self.intent["example_sha256"],
-                         output=output, scratch_path=self.root / "scratch", cache_path=self.root / "cache")
+                         output=output, scratch_path=alias / "nested", cache_path=self.root / "cache")
         raw = fixture()
         children = []
 
@@ -216,6 +220,30 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(result["witness_sha256"], m11.digest((output / "witness.json").read_bytes()))
         self.assertEqual(json.loads((output / "witness.json").read_bytes()),
                          m11.witness(raw, pins["commit"], build["artifact_sha256"]))
+
+    def test_reject_product_symlink_escapes_before_launch(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (outside / "PlayerResume").write_bytes(b"foreign")
+
+        def fake_capture(command, env):
+            self.assertEqual(command[0], "swift")
+            build = command[command.index("--scratch-path") + 1]
+            products = build if redirect == "build" else build / "debug"
+            if "--show-bin-path" in command:
+                return str(products)
+            if redirect == "program":
+                products.mkdir(parents=True)
+                (products / "PlayerResume").symlink_to(outside / "PlayerResume")
+            else:
+                products.parent.mkdir(exist_ok=True)
+                products.symlink_to(outside, target_is_directory=True)
+            return ""
+
+        with patch.object(m11, "capture", fake_capture), patch.object(m11, "stage", return_value=self.root):
+            for redirect in ("build", "directory", "program"):
+                with self.subTest(redirect=redirect), self.assertRaisesRegex(ValueError, "unexpected Swift product"):
+                    m11.measure(self.root, self.root, self.root / "cache", {})
 
     def test_presentation_is_independent_of_either_expectation(self):
         record = fixture()

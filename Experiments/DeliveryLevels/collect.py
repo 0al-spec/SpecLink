@@ -15,6 +15,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PASSPORT = HERE.parent / "PlayerResume/passport.json"
 POLICY = HERE / "policy.json"
+RESUME_FIXTURE = "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml"
+RESUME_PIN = "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb"
 RELEASE = ["-c", "release"]
 FLAGS = {"A": RELEASE, "B": [*RELEASE, "-Xswiftc", "-DREGRESS_START"]}
 PLAN = [("releaseOnly", "A", True), ("A1", "A", True), ("B-off", "B", False),
@@ -60,11 +62,12 @@ def check_source(source, *, additional_inputs=()):
               "Experiments/DeliveryLevels/pilot.py", "Experiments/DeliveryLevels/policy.json",
               "Experiments/PlayerResume/passport.py", "Experiments/PlayerResume/passport.json",
               "Experiments/PlayerResume/Sources/PlayerResume", "Experiments/PlayerResume/Tests/PlayerResumeTests",
-              ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"]
+              RESUME_FIXTURE]
     inputs.extend(additional_inputs)
     require(not git("status", "--porcelain", "--untracked-files=all", "--ignored=matching", "--", *inputs),
             "commit the delivery inputs or restore the pinned checkout before collection")
     require(not any((ROOT / path).is_symlink() for path in inputs), "unexpected input link")
+    require(digest((ROOT / RESUME_FIXTURE).read_bytes()) == RESUME_PIN, "restore the reviewed resume fixture")
     for filename in ("Player.swift", "Presentation.swift", "Recording.swift"):
         link = HERE / "Sources/PlayerResume" / filename
         reviewed = HERE.parent / "PlayerResume/Sources/PlayerResume" / filename

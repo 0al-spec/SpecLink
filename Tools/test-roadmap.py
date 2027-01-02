@@ -165,11 +165,13 @@ class Roadmap(unittest.TestCase):
         key = "SPECLINK-SPEC-0052"
         archive = WORKSPACE / f"docs/drafts/0012/{key}.yaml"
         draft = yaml.safe_load(archive.read_bytes())
-        _, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
+        adopted = PROJECT["REPO"] / "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml"
+        raw = adopted.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(), "2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb")
+        node = yaml.safe_load(raw)
         self.assertEqual(draft["id"], key)
         self.assertEqual(draft["draft_status"], "pre_canonical")
-        self.assertIn(key, nodes)
-        node = nodes[key]
+        self.assertEqual(node["id"], key)
         self.assertNotIn("draft_status", node)
         self.assertEqual(node["refines"], ["SPECLINK-SPEC-0030"])
         self.assertEqual(node["refines"], draft["refines"])
@@ -182,6 +184,21 @@ class Roadmap(unittest.TestCase):
         scenarios = draft["specification"]["bdd_scenarios"]
         self.assertEqual(len(scenarios), 12)
         self.assertEqual(node["specification"]["bdd_scenarios"], scenarios)
+
+    def test_client_boundary_does_not_publish_the_historical_player_claims(self):
+        key = "SPECLINK-SPEC-0052"
+        _, nodes, sources, _ = PROJECT["read_canonical"](WORKSPACE)
+        node = nodes[key]
+        self.assertEqual(sources[key]["path"], f"specs/nodes/{key}.yaml")
+        self.assertNotEqual(sources[key]["sha256"], "2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb")
+        self.assertEqual(node["refines"], ["SPECLINK-SPEC-0030"])
+        self.assertIn("docs/0052-client-boundary.md", node["inputs"])
+        self.assertNotIn("docs/proposals/0012-player-resume.md", node["inputs"])
+        scenarios = node["specification"]["bdd_scenarios"]
+        self.assertTrue(scenarios)
+        for scenario in scenarios:
+            self.assertTrue(scenario["id"].startswith("SPECLINK-CLIENT-0052-"), scenario["id"])
+        self.assertNotIn("player.resume.", json.dumps([node["acceptance"], scenarios]).lower())
 
     def test_invalid_topology(self):
         for relation, target in (("relates_to", "missing"), ("depends_on", "a"), ("refines", "missing")):

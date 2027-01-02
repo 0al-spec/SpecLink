@@ -6,10 +6,12 @@ description: Compare the runnable Player.resume() example with its target design
 # Review the Player example
 
 1. Read the active milestone node and `SPECLINK-SPEC-0052.yaml` in
-   `.specgraph-workspace/specs/nodes/`. Trace the affected scenario through
-   `Examples/PlayerResume/{SpecScenarios.json,scenarios.json}`. Distinguish
-   the position promise at `/acceptance/0` from the regression check at
-   `/acceptance/1`.
+   `.specgraph-workspace/specs/nodes/` for SDK scope. Trace the example through
+   `Examples/PlayerResume/{SpecScenarios.json,scenarios.json}` to the
+   [frozen 0052 fixture](../../../Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml).
+   Its `/acceptance/0` names the position promise and `/acceptance/1` the
+   regression check. Keep those pins and findings separate from the current
+   SDK node and [Player](https://github.com/0al-spec/Player) `PLAYER-SPEC-0001#/acceptance/0`.
 2. Compare `Current.swift`, `Target.swift`, `Tests/` and `README.md` in that
    example. Follow what the author writes, what the generator supplies,
    what the app calls and what the observer can see. Keep Current runnable
@@ -27,7 +29,8 @@ description: Compare the runnable Player.resume() example with its target design
    M11 compares readings of the same facts. M12 demonstrates typed wiring
    in ParcelProof. M13 generates selected model tests. A scenario key or
    passing model test cannot establish full BDD execution, actual display
-   or admission.
+   or admission. For M15 use the [matching graph snapshot](../../../Experiments/DeliveryLevels/Lenses.md#inspect-in-specspace).
+   Expect `unavailable` when the current SDK node replaces the pinned node.
 5. Run Current and the tests from the repository root using the CI check.
    Set `scratch` and `cache` to separate SwiftPM paths for this checkout
    of `Examples/PlayerResume`. Follow the local TB5 policy where applicable.

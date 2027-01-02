@@ -1,5 +1,5 @@
 {
-  "configurationSHA256": "193b990e6398a2933de9ba6afed1ee1aa9f8a80d9353ba6bcc52f4d8c3019414",
+  "configurationSHA256": "2d1ee98d726b98b1ae225d9b989ba74da6ea4eba5edb1935c1d1780f445a93a3",
   "node": "SPECLINK-SPEC-0052",
   "revision": "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb",
   "catalogSHA256": "8b8222f3219a1ac47960347ed3e3a74116e17818a67da6b54ba320131c644f2b",
@@ -15,7 +15,7 @@
       "fault": "anyMatch"
     },
     "knownZero": {
-      "source": ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml",
+      "source": "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml",
       "origin": "retained_reviewed_extension",
       "scenario": "SPECLINK-RESUME-0052-KNOWN",
       "criterion": "/acceptance/0",

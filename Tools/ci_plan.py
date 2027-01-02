@@ -10,7 +10,7 @@ import subprocess
 WORKFLOW = ".github/workflows/swift.yml"
 MAIN = {"catalog", "static-binding", "binding-receipts"}
 FAST = {"binding-receipts", "resume-priority"}
-PLAYER_NODE = ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"
+PLAYER_FIXTURE = "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml"
 SCENARIO_INPUTS = {
     "Developer", "Plugins/GenerateSpecScenarios",
     "Sources/SwiftProofBindings", "Sources/ScenarioProjection",
@@ -18,7 +18,7 @@ SCENARIO_INPUTS = {
 }
 PROOF_INPUTS = SCENARIO_INPUTS | {"Plugins/GenerateSpecCatalog"}
 PLAYER_INPUTS = SCENARIO_INPUTS | {
-    PLAYER_NODE, ".specgraph-workspace/specgraph.project.yaml",
+    PLAYER_FIXTURE, ".specgraph-workspace/specgraph.project.yaml",
     "Examples/PlayerResume/SpecScenarios.json", "Examples/PlayerResume/scenarios.json",
     "Experiments/GeneratedPlayerTests/review.json", "Experiments/PlayerResume/passport.json",
     "Experiments/PlayerResume/pilot.py", "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
@@ -26,7 +26,7 @@ PLAYER_INPUTS = SCENARIO_INPUTS | {
 }
 # DeliveryLevels links PlayerResume Swift files and verifies the same passport anchors.
 PASSPORT_INPUTS = {
-    PLAYER_NODE, "Experiments/PlayerResume/Sources/PlayerResume", "Experiments/PlayerResume/Tests/PlayerResumeTests",
+    PLAYER_FIXTURE, "Experiments/PlayerResume/Sources/PlayerResume", "Experiments/PlayerResume/Tests/PlayerResumeTests",
     "Experiments/PlayerResume/passport.json", "Experiments/PlayerResume/passport.py",
 }
 RESUME_INPUTS = PASSPORT_INPUTS | {
@@ -134,9 +134,8 @@ def required(paths, pr, readers=()):
                 if touches(path, roots):
                     jobs.add(client)
     for path in paths:
-        if (path.startswith(("Experiments/SymbolBindings/", "Experiments/OutcomeHistory/",
-                             "Experiments/PlayerResume/"))
-                or path == PLAYER_NODE):
+        if path.startswith(("Experiments/SymbolBindings/", "Experiments/OutcomeHistory/",
+                            "Experiments/PlayerResume/")):
             jobs.add("binding-receipts")
         if pr and touches(path, RESUME_INPUTS):
             jobs.add("resume-priority")

@@ -12,7 +12,9 @@ from passport import ENTRY_SHA256, ENTRY_SOURCE, LEGACY_ENTRY_SHA256, LEGACY_PAS
 
 HERE = Path(__file__).resolve().parent
 CANDIDATE = "SPECLINK-SPEC-0052"
-NODE = f".specgraph-workspace/specs/nodes/{CANDIDATE}.yaml"
+NODE = f"Experiments/PlayerResume/Fixtures/adopted-0052/{CANDIDATE}.yaml"
+# Sealed format-2 plans may name the original address. Only the reviewed bytes are eligible.
+ARCHIVED_NODE = f".specgraph-workspace/specs/nodes/{CANDIDATE}.yaml"
 REVISION = "2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb"
 DRAFT = f".specgraph-workspace/docs/drafts/0012/{CANDIDATE}.yaml"
 DRAFT_REVISION = "c392903558d408269866bc6bd5f5114904af391a56603b0842733d5d9c715664"
@@ -112,15 +114,15 @@ def check_plan(root, reader=read):
     inventory = [item["id"] for item in spec["intent"]["acceptance_criteria"]]
     require(inventory == [POSITION, SILENT], "passport inventory")
     if "format" in plan:
-        require(type(plan["format"]) is int and plan["format"] == 2 and plan["node"] == NODE,
+        require(type(plan["format"]) is int and plan["format"] == 2 and plan["node"] in (NODE, ARCHIVED_NODE),
                 "expected canonical PlayerResume format 2")
-        path, revision = NODE, REVISION
+        path, revision = plan["node"], REVISION
     else:
         require("node" not in plan and not (root / "outcomes.json").exists()
                 and not (root / "ResumeOutcome").exists(), "draft mixed with canonical evidence")
         path, revision = DRAFT, DRAFT_REVISION
     require(plan["candidate"] == digest(root / "candidate.yaml") == revision, "candidate revision")
-    require(plan["sources"].keys() & {DRAFT, NODE} == {path} and plan["sources"][path] == revision,
+    require(plan["sources"].keys() & {DRAFT, NODE, ARCHIVED_NODE} == {path} and plan["sources"][path] == revision,
             "candidate source mismatch")
     pin = digest(root / "passport.json")
     require(plan["passport"] == plan["sources"].get("Experiments/PlayerResume/passport.json") == pin,

@@ -1,10 +1,12 @@
 # PlayerResume on one Mac
 
 This local [0012 experiment](../../.specgraph-workspace/docs/proposals/0012-player-resume.md)
-asks what appeared first after resume. The
-[outlined node](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml)
-and [FeaturePassport](passport.json) declare the position criterion and a
-silent expired-token coverage control. The harness reports each attempt
+asks what appeared first after resume. The [frozen 0052 fixture](Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml)
+pins the rule used by this SDK experiment. Its [FeaturePassport](passport.json)
+includes a silent expired-token coverage control. The product requirement
+lives in [Player](https://github.com/0al-spec/Player) at `PLAYER-SPEC-0001#/acceptance/0`.
+The [current SpecLink node](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml)
+covers the SDK contract. The harness reports each attempt
 under its activation. Findings are provider-reported and admission stays
 unevaluated.
 

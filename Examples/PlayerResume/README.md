@@ -1,7 +1,12 @@
 # С какой секунды продолжится видео?
 
 **42 → 0 → 42 с.** Плеер принял команду продолжить с 42 с, показал начало
-видео и только потом вернулся к 42 с. Первый кадр нарушил [правило 0052][52].
+видео и только потом вернулся к 42 с. Первый кадр нарушил [правило из снимка 0052][52].
+
+Это пример проверки SDK. Все ссылки на критерии и 12 сценариев 0052 ниже
+относятся к закреплённому снимку. [Текущий узел SpecLink](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml)
+описывает контракт SDK. Продуктовое правило ведётся в [Player](https://github.com/0al-spec/Player)
+по адресу `PLAYER-SPEC-0001#/acceptance/0`.
 
 В [Current.swift](Current.swift) вызов на `@MainActor` выглядит так.
 
@@ -207,7 +212,7 @@ python3 -B Tools/check-player-example.py --scratch-path "$scratch" --cache-path 
 и [привязка наблюдений][history]. Наличие ключа не подтверждает
 выполнение всех шагов или приёмку релиза.
 
-### После изменения правила
+### При изменении привязок примера
 
 В [SpecScenarios.json](SpecScenarios.json) `outcome.command` должен
 совпадать с [контрактом профиля][contracts]. В режиме `forwarded`
@@ -220,7 +225,7 @@ python3 -B Tools/check-player-example.py --scratch-path "$scratch" --cache-path 
 swift run --package-path Developer spec-scenarios --explain Examples/PlayerResume/SpecScenarios.json
 ```
 
-При изменении узла, паспорта или плана сверьте случаи с
+Сохраните исходный снимок 0052. При изменении паспорта или плана сверьте случаи с
 [таблицей в proposal 0012][proposal]. Обновите связи и SHA-256 в карте,
 затем `outcome.mapDigest` и хеши изменившихся входов в `SpecScenarios.json`.
 Ключи пересоберёт плагин. При изменении конфигурации заново сверьте
@@ -235,7 +240,7 @@ swift run --package-path Developer spec-scenarios --explain Examples/PlayerResum
 прогонов. Отметьте, что не удалось проверить. Меняйте `Target.swift` только
 при пересмотре [архитектурного замысла][intent].
 
-[52]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: ../../Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml
 [57]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0057.yaml
 [58]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0058.yaml
 [59]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0059.yaml

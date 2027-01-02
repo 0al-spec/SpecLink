@@ -88,9 +88,9 @@ Preserve array order. The runtime check uses only the Python standard library.
 
 The [published comparison](../../.specgraph-workspace/docs/reviews/player-resume-pilot.md)
 identifies the original wrong start. `restart` retains its reviewed
-[0052 assertion](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml#L96)
+[0052 assertion](../PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml#L96)
 at `/acceptance/1`, scenario REGRESSION, step 3 (zero-based). The reviewed
-`knownZero` extension separately uses the [known-time rule](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml#L69)
+`knownZero` extension separately uses the [known-time rule](../PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml#L69)
 at `/acceptance/0`, scenario KNOWN, step 3. Both rows already have literals
 in the pinned table before execution. The baseline deliberately excludes
 only the latter to measure how much one retained example adds.

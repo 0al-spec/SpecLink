@@ -19,8 +19,8 @@ import pilot
 FOCUS = {"initial": "reference", "disabled": "flag-off", "enabled": "regression", "rollback": "restored"}
 
 
-def measured(path):
-    if path in {pilot.NODE, "Package.swift", "Experiments/TraceAdapter/Package.swift",
+def measured(path, *, node=pilot.NODE):
+    if path in {node, "Package.swift", "Experiments/TraceAdapter/Package.swift",
                 PLAYER + "Package.swift", PLAYER + "Package.resolved", PLAYER + "passport.json"}:
         return True
     if path.startswith(PLAYER) and path.count("/") == 2 and path.endswith(".py"):
@@ -59,7 +59,8 @@ def project(report, plan, passport, evidence, replay_sha256):
           and report["admission"] == "not_evaluated" and report["dirty"] is False,
           "only canonical, clean local runs")
     check(report["passport"] == plan["sources"][PLAYER + "passport.json"]
-          and report["revision"] == plan["sources"][pilot.NODE], "source pins")
+          and report["candidate"] == plan["node"]
+          and report["revision"] == plan["sources"].get(plan["node"]) == pilot.REVISION, "source pins")
     builds = [dict(id=key, artifact_sha256=b["artifact"], test_bundle_sha256=b["testBundle"],
                    configuration_sha256=digest(encode(b["flags"]))) for key, b in report["builds"].items()]
     journals = iter(evidence["attempts"])
@@ -105,7 +106,10 @@ def export(root, revision, replay_sha256):
     check_directory(root)
     plan = pilot.read(root / "plan.json")
     check(plan.get("format") == 2 and plan["commit"] == revision and plan["dirty"] is False, "source revision")
-    verify(REPO, revision, plan["sources"], measured)
+    # Verify the exact path recorded by this run against that commit's complete inventory.
+    node = plan.get("node")
+    check(node in (pilot.NODE, pilot.ARCHIVED_NODE), "unexpected PlayerResume candidate")
+    verify(REPO, revision, plan["sources"], lambda path: measured(path, node=node))
     report = pilot.replay(root)
     check(digest(pilot.encoded(report)) == replay_sha256, "untrusted replay")
     # The replay checks each supported passport against its matching Entry.swift.

@@ -1,7 +1,12 @@
 # 0012 · Where did playback resume in each build?
 
-**Adopted in the SpecLink graph.** [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml)
-extends [Executable Intent](0010-executable-intent.md) to two builds in one
+**Historical proposal.** References to 0052 below mean the
+[adopted revision](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml).
+After the [ownership split](../0052-client-boundary.md), [Player](https://github.com/0al-spec/Player)
+owns `PLAYER-SPEC-0001` and [current 0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml)
+covers the SDK comparison.
+
+The original proposal extends [Executable Intent](0010-executable-intent.md) to two builds in one
 isolated channel. The [adoption record](../reviews/player-resume-adoption.md)
 traces the [original draft](../drafts/0012/SPECLINK-SPEC-0052.yaml) to
 the node at `outlined`. The [pilot report](../reviews/player-resume-pilot.md)

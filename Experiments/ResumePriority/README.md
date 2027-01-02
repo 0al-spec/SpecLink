@@ -52,7 +52,7 @@ shasum -a 256 "$example"
 ```
 
 The example pins both targets before resume. Known player time wins at
-0 ms under [0052](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml).
+0 ms under [0052](../PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml).
 Saved API time wins at 42,000 ms under the proposed reading. Both use the
 first presentation and the same inclusive 500 ms tolerance. Neither preview
 command collects evidence. Read the source and retain its SHA-256 separately.

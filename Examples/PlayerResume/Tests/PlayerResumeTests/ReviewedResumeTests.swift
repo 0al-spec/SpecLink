@@ -98,7 +98,7 @@ private struct Review {
         let data = try Data(contentsOf: root.appendingPathComponent("Experiments/GeneratedPlayerTests/review.json"))
         // Same reviewed bytes as M13's pinned(raw). No fallback or re-pinning at test time.
         try #require(SwiftProofNode.digest(of: data) ==
-                     "sha256:4d85f69d017fd36760dc5b0d73a4f5cd98647013b85967badbb0735c70307a02")
+                     "sha256:5c21647e21ba9967ecee89db3723e384e43a9e993aeb4b7152768f5e5684aa12")
         let table = try JSONDecoder().decode(Table.self, from: data)
         let config = try Data(contentsOf: package.appendingPathComponent("SpecScenarios.json"))
         try #require(SwiftProofNode.digest(of: config) == "sha256:" + table.configurationSHA256)

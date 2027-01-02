@@ -18,10 +18,9 @@ mkdir "$out/dialogs" &&
   --spec-dir "$out/roadmap/specs/nodes" --runs-dir "$out/roadmap/runs"
 ```
 
-In a second terminal, set the same `ss` and start the client. For the
-[local M15 inspector](../Experiments/DeliveryLevels/Lenses.md#inspect-in-specspace),
-use its Vite command instead. The roadmap snapshot alone contains no
-playback observations.
+In a second terminal, set the same `ss` and start the client. The roadmap
+snapshot alone contains no playback observations. For the M15 demo use
+the [historical graph](#historical-m15-graph) instead.
 
 ```sh
 cd "$ss/graphspace" && SPECSPACE_API_PORT=8001 npm run dev -- --host 127.0.0.1 --port 5175
@@ -44,3 +43,21 @@ For the original decision and its limits see the [adoption record](../.specgraph
 `--draft` selects the historical Core preview.
 
 Run `"$py" -B Tools/test-roadmap.py "$sg"` for all three modes.
+
+## Historical M15 graph
+
+For the [M15 inspector](../Experiments/DeliveryLevels/Lenses.md#inspect-in-specspace),
+run the first shell block from a separate SpecLink checkout at
+`a1b533d86f0a46b0903132d36355617df3689e8f`. Alternatively, reuse its
+pinned roadmap snapshot with the same server command and fresh dialog
+and state directories. Before starting the server, check the SHA-256 of `SPECLINK-SPEC-0052.yaml`
+under `$out/roadmap/specs/nodes` against the [fixture](../Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml).
+
+```sh
+shasum -a 256 "$out/roadmap/specs/nodes/SPECLINK-SPEC-0052.yaml"
+# 2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb
+```
+
+Use the inspector's Vite command in the second terminal. The current
+SpecLink graph uses 0052 for the SDK contract. Its digest mismatch
+makes the historical findings unavailable. Leave the current graph intact.

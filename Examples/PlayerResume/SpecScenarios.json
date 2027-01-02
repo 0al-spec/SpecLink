@@ -9,7 +9,7 @@
     "site": "ResumePosition.perform"
   },
   "node": {
-    "path": ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml",
+    "path": "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml",
     "digest": "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb",
     "id": "SPECLINK-SPEC-0052",
     "status": "outlined",
@@ -25,7 +25,7 @@
   },
   "outcome": {
     "map": "Examples/PlayerResume/scenarios.json",
-    "mapDigest": "sha256:72ff3beb5ab88a0ccf4bdad12df429aef81cb5822987c7b2c68afbf1f5cd9d86",
+    "mapDigest": "sha256:8dcb4b2fc11514a91498e402d3f8c8c3ed94348ae4511a668da1222a19ef9b08",
     "plan": "Experiments/PlayerResume/pilot.py",
     "bindings": "Experiments/OutcomeGeneration/bindings.json",
     "contracts": "Experiments/OutcomeGeneration/contracts.json",

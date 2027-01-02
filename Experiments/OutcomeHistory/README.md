@@ -57,7 +57,7 @@ export. Only bounded codes and approved readings leave the journal.
   PlayerResume selects `reference`, `flag-off`, `regression` and `restored`
   in activation order. Rollback to A has a fresh activation and attempt.
 - Plan codes are local to the experiment. SpecGraph addresses BDD scenarios
-  separately at the pinned revision. For example, [SPECLINK-RESUME-0052-SCOPE](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml#L72)
+  separately at the pinned revision. For example, [SPECLINK-RESUME-0052-SCOPE](../PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml#L72)
   describes two launches. The export records the node `SPECLINK-SPEC-0052`
   and criterion pointers such as `/acceptance/0`. The optional [BDD
   projection](#bdd-scenarios) joins those cases without changing v2.

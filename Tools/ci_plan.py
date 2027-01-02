@@ -60,6 +60,7 @@ CLIENTS = {
         "Experiments/DeliveryLevels", "Package.swift", "Sources/SpecLinkRuntime",
         "Experiments/TraceAdapter/Package.swift", "Experiments/TraceAdapter/Sources",
         ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml",
+        ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0061.yaml",
     },
     "client-generated-player-tests": PLAYER_INPUTS | {
         "Experiments/GeneratedPlayerTests", "Plugins/GenerateSpecCatalog",

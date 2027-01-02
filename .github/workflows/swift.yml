@@ -129,6 +129,8 @@ jobs:
               delivery test
               bin="$(delivery build --show-bin-path)"
               python3 -B Experiments/DeliveryLevels/test_pilot.py --reporter "$bin/delivery-report"
+              python3 -B Experiments/DeliveryLevels/test_argument_check.py
+              python3 -B Experiments/DeliveryLevels/test_lenses.py --reporter "$bin/delivery-report"
               ;;
             client-generated-player-tests)
               python3 -B Experiments/GeneratedPlayerTests/check.py --work "$work/player" \

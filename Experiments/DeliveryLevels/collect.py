@@ -48,7 +48,7 @@ def milliseconds():
     return time.time_ns() // 1_000_000
 
 
-def check_source(source):
+def check_source(source, *, additional_inputs=()):
     def git(*args):
         return subprocess.check_output(["git", "--no-replace-objects", "-C", ROOT, *args], timeout=30)
 
@@ -61,6 +61,7 @@ def check_source(source):
               "Experiments/PlayerResume/passport.py", "Experiments/PlayerResume/passport.json",
               "Experiments/PlayerResume/Sources/PlayerResume", "Experiments/PlayerResume/Tests/PlayerResumeTests",
               ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"]
+    inputs.extend(additional_inputs)
     require(not git("status", "--porcelain", "--untracked-files=all", "--ignored=matching", "--", *inputs),
             "commit the delivery inputs or restore the pinned checkout before collection")
     require(not any((ROOT / path).is_symlink() for path in inputs), "unexpected input link")

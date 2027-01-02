@@ -25,6 +25,19 @@ even when its times match. Replaying A1 cannot supply A2's observation.
 
 The [local M14 review](../../.specgraph-workspace/docs/reviews/m14-delivery-levels.md) compares the five activations and the offline replay.
 
+## Milestone handoff
+
+On 2 January 2027 the owner accepted the **local M14 result** measured
+at [`4deab182`](https://github.com/0al-spec/SpecLink/commit/4deab182e82dffffd1e31e188ca41b5160dbe2be).
+[PR #98](https://github.com/0al-spec/SpecLink/pull/98) merged at
+[`6410120`](https://github.com/0al-spec/SpecLink/commit/6410120683996709c126d11c5a16552777c83239).
+SpecDraft `speclink` records `roadmap-m14-accepted` at revision
+`8ee3c4f227b04cfba33fa67537197316`. [0060][60] remains `outlined`.
+Admission stays `not_evaluated`.
+
+The separate [M15 pilot](Lenses.md) adds a build-specific argument test
+and seven read-only lenses for the same criterion. M16 remains planned.
+
 ## Read one report
 
 The [collector](pilot.py) returns `digest`, `provenance`, `report`,

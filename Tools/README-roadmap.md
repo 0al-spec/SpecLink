@@ -18,7 +18,10 @@ mkdir "$out/dialogs" &&
   --spec-dir "$out/roadmap/specs/nodes" --runs-dir "$out/roadmap/runs"
 ```
 
-In a second terminal, set the same `ss` and start the client.
+In a second terminal, set the same `ss` and start the client. For the
+[local M15 inspector](../Experiments/DeliveryLevels/Lenses.md#inspect-in-specspace),
+use its Vite command instead. The roadmap snapshot alone contains no
+playback observations.
 
 ```sh
 cd "$ss/graphspace" && SPECSPACE_API_PORT=8001 npm run dev -- --host 127.0.0.1 --port 5175

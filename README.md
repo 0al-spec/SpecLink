@@ -24,6 +24,18 @@ public struct RouteSelector: Sendable {
 
 [История наблюдений](Experiments/OutcomeHistory/README.md) сопоставляет две сборки одного эксперимента и повторную активацию после отката. В отчёте остаются и обязательства из FeaturePassport без наблюдений.
 
+## SwiftProof M11–M13 · Почему тест пропустил перезапуск?
+
+**42 → 0 → 42 секунды.** В `play` передали 42, первый кадр показал начало видео, затем плеер вернулся к 42. Проверка аргумента прошла. [Требование 0052](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) нарушено уже на первом кадре.
+
+| Узел | Что проверить | Запуск и результаты |
+| --- | --- | --- |
+| [M11 · Semantic Diff](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0057.yaml) | Если засчитывать любой подходящий кадр, тот же перезапуск пройдёт проверку. А какую позицию выбрать, когда плеер помнит ноль, а API вернул 42? | [ResumePriority](Experiments/ResumePriority/README.md) · [Отчёт](.specgraph-workspace/docs/reviews/m11-semantic-diff.md) |
+| [M12 · Привязки Swift](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0058.yaml) | На этикетке `EXPRESS`, хотя рендерер получил `standard`. Где подменили выбранный сервис? | [ParcelProof](Examples/ParcelProof/README.md) · [Отчёт](.specgraph-workspace/docs/reviews/m12-parcel-proof.md) |
+| [M13 · Swift Testing](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0059.yaml) | Сгенерированный тест `restart` ловит реализацию, которая принимает исправление на втором кадре. При обратном порядке кадров старт верный. | [GeneratedPlayerTests](Experiments/GeneratedPlayerTests/README.md) · [Отчёт](.specgraph-workspace/docs/reviews/m13-generated-player-tests.md) |
+
+M13 использует `SwiftProofBindings` из M12 для точной ссылки на критерий и шаг сценария в закреплённой версии 0052. Для примера из M11 автор заранее задаёт ожидаемый результат в [таблице тестов](Experiments/GeneratedPlayerTests/review.json). Журнал воспроизведения не участвует в расчёте ожиданий. Все три проверки локальные. M13 работает с моделью плеера.
+
 ## Карта SpecLink в SpecSpace
 
 [План SwiftProof M11–M16](.specgraph-workspace/docs/proposals/0017-swiftproof-roadmap.md) принят. [В SpecSpace](Tools/README-roadmap.md) видны все шесть канонических узлов. В работу вошли M11–M13 — анализ изменений требования, привязки Swift и генерация тестов. M14–M16 остаются в плане.

@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,10 +49,32 @@ def invoke(*parts, cwd=ROOT, reject=""):
     return result.stdout
 
 
-def errors_from_target(log, expected):
-    lines = [row for row in log.splitlines() if ".swift:" in row and ": error:" in row]
-    require(lines and any(expected in line and "Forbidden.swift:" in line for line in lines),
-            f"Wrong Swift failure: {expected} {lines[:3]}")
+def check_compilation(result, expected, line):
+    # swiftc's LLVM format fixes the location on the same line as the primary diagnostic.
+    # Only this source and this expression may fail. A failing import is a setup error.
+    errors = [row for stream in (result.stderr, result.stdout) for row in stream.splitlines() if "error:" in row]
+    pattern = rf"Forbidden\.swift:{line}:[1-9][0-9]*: error: (.+)"
+    if not expected and result.returncode == 0 and not errors:
+        return
+    # Toolchains can qualify imported types with their defining Swift module.
+    if expected and result.returncode == 1 and len(errors) == 1:
+        hit = re.fullmatch(pattern, errors[0])
+        if hit and re.sub(r"\b(?:ParcelKit|SpecLink)\.", "", hit[1]) == expected:
+            return
+    # Summarize known failure modes. Compiler output can contain paths, source or private input.
+    causes = []
+    for row in errors[:3]:
+        cause = "wrong diagnostic" if re.fullmatch(pattern, row) else "outside expected location"
+        for hint in ("no such module", "not compiled for testing", "missing required module",
+                     "unknown argument", "cannot find", "has no member", "cannot convert value",
+                     "missing argument", "failed to build module", "unable to load", "could not load"):
+            if hint in row:
+                cause += " (" + hint + ")"
+                break
+        causes.append(cause)
+    requirement = expected or "successful reader typecheck"
+    raise ValueError(f"Forbidden.swift:{line}: expected {requirement}, swiftc exit {result.returncode}, "
+                     f"{len(errors)} errors, {causes or ['no compiler diagnostic']}")
 
 
 def swift(package, action, *flags):
@@ -169,6 +192,27 @@ def exercise(app, trial, mutation=False):
     return sorted(lines), projected
 
 
+def test_product(directory):
+    # SwiftBuild's Linux launcher loads the tests from the adjacent shared object.
+    runner = directory / "ParcelChecks-test-runner"
+    library = directory / "ParcelChecks.so"
+    bundles = [directory / "ParcelChecks.xctest", directory / "ParcelProofPackageTests.xctest"]
+    candidates = [p for p in directory.iterdir() if p.name.endswith((".xctest", "-test-runner", "Tests.so"))
+                  or p == library]
+    names = sorted(p.name for p in candidates)
+    if set(candidates) == {runner, library}:
+        parts = dict(artifact=library, runner=runner)
+    else:
+        require(len(candidates) == 1 and candidates[0] in bundles, f"expected one Swift test product: {names}")
+        test = candidates[0]
+        if test.is_dir():
+            test = test / "Contents/MacOS" / test.stem
+        parts = dict(artifact=test)
+    for path in parts.values():
+        require(path.is_file() and path.stat().st_size > 0, f"incomplete Swift test product: {path}")
+    return {key: digest(path) for key, path in parts.items()}
+
+
 def composition(app, provider):
     root = app / KIT / "Run.swift"
     operation = app / LABEL
@@ -178,10 +222,7 @@ def composition(app, provider):
         root.write_text(old.replace("    LocalTemplates()", "    RemoteTemplates(state: .current)"))
     rows = exercise(app, provider)
     output = Path(invoke(*swift(app, "build", "--show-bin-path"), cwd=app).strip())
-    executables = [p for p in output.glob("*.xctest") if p.is_file()]
-    executables += list(output.glob("ParcelChecks.xctest/Contents/MacOS/ParcelChecks"))
-    require(len(executables) == 1, f"ambiguous Swift test product: {executables}")
-    return rows, dict(provider=provider, artifact=digest(executables[0]), composition=digest(root),
+    return rows, dict(provider=provider, **test_product(output), composition=digest(root),
                       generation=digest(app / FLOW), rule=digest(operation))
 
 
@@ -196,31 +237,41 @@ def substitute(file, text):
 
 
 def compilation_controls(app):
-    sample = app / KIT / "Forbidden.swift"
-    require(not sample.exists(), "unexpected control source")
+    # The client just ran its tests. Reuse that exact debug module, including macro
+    # expansions. Run the compiler directly so SwiftBuild cannot suppress or reformat errors.
+    products = Path(invoke(*swift(app, "build", "--show-bin-path"), cwd=app).strip())
+    require(products.resolve(strict=True).is_relative_to(ARGS.client), "unexpected client artifacts")
+    sample = ARGS.work / "Forbidden.swift"
+    command = ["swiftc", "-typecheck", "-swift-version", "6", "-locale", "en", "-no-color-diagnostics",
+               "-diagnostic-style", "llvm", "-I", products, "-I", products / "Modules", sample.name]
+    imports = "import SpecLink\n@testable import ParcelKit\n"
+
+    def check(name, source, message):
+        sample.write_text(imports + source + "\n")
+        result = subprocess.run(command, cwd=ARGS.work, capture_output=True, text=True, timeout=300)
+        (ARGS.work / (name + ".log")).write_text(result.stderr + result.stdout)
+        check_compilation(result, message, (imports + source).count("\n") + 1)
+
+    check("valid-reader", "func good(_ d: Binding.Dependencies, _ s: Service) throws { "
+          "_ = try loadTemplate(s, using: d.templates) }", "")
     failures = [
-        ("missing-reader", "func bad() { _ = DispatchSpec.BindingDependencies() }", "missing argument"),
+        ("missing-reader", "func bad() { _ = DispatchSpec.BindingDependencies() }",
+         "missing argument for parameter 'templates' in call"),
         ("chooser-read", "func bad(_ d: DispatchSpec.SelectionDependencies, _ s: Service) throws { "
-         "_ = try loadTemplate(s, using: d.templates) }", "has no member 'templates'"),
+         "_ = try loadTemplate(s, using: d.templates) }",
+         "value of type 'DispatchSpec.SelectionDependencies' has no member 'templates'"),
         ("renderer-read", "func bad(_ job: PrintJob) throws { "
-         "_ = try loadTemplate(job.service, using: job.templates) }", "has no member 'templates'"),
-        ("write", "func bad(_ d: Binding.Dependencies) { d.templates.save() }", "has no member 'save'"),
-        ("role-cross", "import SpecLink\nfunc bad(_: ParcelProof.Address<DecisionPoint.Choice, Service>) {}\nfunc crossed() { bad(ParcelProof.argument) }",
-         "cannot convert value of type")
+         "_ = try loadTemplate(job.service, using: job.templates) }",
+         "value of type 'PrintJob' has no member 'templates'"),
+        ("write", "func bad(_ d: Binding.Dependencies) { d.templates.save() }",
+         "value of type 'any TemplateReading' has no member 'save'"),
+        ("role-cross", "func bad(_: ParcelProof.Address<DecisionPoint.Choice, Service>) {}\n"
+         "func crossed() { bad(ParcelProof.argument) }",
+         "cannot convert value of type 'ParcelProof.Address<DecisionPoint.Argument, Service>' to expected "
+         "argument type 'ParcelProof.Address<DecisionPoint.Choice, Service>'")
     ]
-    build = swift(app, "build", "--target", "ParcelKit")
-    invoke(*build, cwd=app)
     for name, source, message in failures:
-        try:
-            sample.write_text(source + "\n")
-            negative = subprocess.run(build, cwd=app, capture_output=True, text=True, timeout=300)
-            require(negative.returncode == 1, f"Expected Swift refusal: {name}")
-            log = negative.stderr + negative.stdout
-            (ARGS.work / (name + ".log")).write_text(log)
-            errors_from_target(log, message)
-        finally:
-            sample.unlink()
-    invoke(*build, cwd=app)
+        check(name, source, message)
     return [label for label, _, _ in failures]
 
 

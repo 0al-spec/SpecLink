@@ -120,6 +120,16 @@ class PlanTests(unittest.TestCase):
                     self.assertEqual(ci.required({path}, True) & (parcel | player), clients)
                     self.assertEqual(ci.required({path}, False), {"catalog"})
 
+    def test_parcel_artifact_test_selects_only_the_parcel_client(self):
+        path = "Tools/test-parcel-proof.py"
+        head = self.commit(path)
+        jobs, _ = ci.plan(*self.pr(head))
+        self.assertEqual(jobs, {"catalog", "client-parcel-proof"})
+        self.assertEqual(json.loads(ci.outputs(jobs)["clients"]), ["client-parcel-proof"])
+        self.assertEqual(ci.plan(*self.pr(head, draft=True))[0], set())
+        self.assertEqual(ci.plan({"before": self.base}, head)[0], {"catalog"})
+        self.assertEqual(ci.required({path + ".old"}, True), {"catalog"})
+
     def test_reviewed_restart_source_triggers_only_the_generated_player_client(self):
         review = self.commit(".specgraph-workspace/docs/reviews/player-resume-pilot.md")
         self.assertEqual(ci.plan(*self.pr(review))[0], {"catalog", "client-generated-player-tests"})

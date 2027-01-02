@@ -39,7 +39,8 @@ CLIENTS = {
         "Examples/RouteObservation", "Examples/BoundDispatch", "Examples/Dispatch", "Developer", "Tools/check-flow.py",
     },
     "client-parcel-proof": PROOF_INPUTS | {
-        "Examples/ParcelProof", "Tools/check-parcel-proof.py", "Tools/parcel_setup.py", "Tools/prepare.sh",
+        "Examples/ParcelProof", "Tools/check-parcel-proof.py", "Tools/test-parcel-proof.py",
+        "Tools/parcel_setup.py", "Tools/prepare.sh",
         "Examples/Dispatch/passport.json", "Examples/Dispatch/plan.json", "Examples/Dispatch/mapping.json",
         "Sources/ParcelProofGenerator", "Sources/SpecLink", "Sources/SpecLinkMacros",
         "Sources/SpecIndex", "Sources/SpecEvidence", "Sources/SpecCatalog", "Sources/SpecTesting",

@@ -2,7 +2,15 @@
 
 **[SwiftProof · M11–M16](proposals/0017-swiftproof-roadmap.md)** is the accepted roadmap. The [adoption record](reviews/m11-m16-adoption.md) traces six canonical nodes to their drafts. All six enter at `outlined` with `gate_state: none`.
 
-**Implementation scope.** Start with [M11 · Semantic Diff](../specs/nodes/SPECLINK-SPEC-0057.yaml). Would accepting a later frame hide a restart at zero? Follow the answer into [M12 · Swift developer experience](../specs/nodes/SPECLINK-SPEC-0058.yaml) and [M13 · generated tests](../specs/nodes/SPECLINK-SPEC-0059.yaml).
+**M11–M13 · How did a restart escape the argument test?** The player received 42 seconds, showed zero, then jumped to 42. The argument was correct. The first frame violated [0052](../specs/nodes/SPECLINK-SPEC-0052.yaml).
+
+| Node | What to inspect | Run and review |
+| --- | --- | --- |
+| [M11 · Semantic Diff](../specs/nodes/SPECLINK-SPEC-0057.yaml) | Accepting any matching frame would hide the restart. A separate Swift example asks which position wins when the player remembers zero and the API returns 42. | [ResumePriority](../../Experiments/ResumePriority/README.md) · [Findings](reviews/m11-semantic-diff.md) |
+| [M12 · Swift developer experience](../specs/nodes/SPECLINK-SPEC-0058.yaml) | The selector chose express and the label read `EXPRESS`. The renderer received standard. Inspect `consumer_input` before the template override. | [ParcelProof](../../Examples/ParcelProof/README.md) · [Findings](reviews/m12-parcel-proof.md) |
+| [M13 · Generated Swift Testing cases](../specs/nodes/SPECLINK-SPEC-0059.yaml) | The generated `restart` case catches a model that accepts the later correction. Reversing the frame order gives a valid start. | [GeneratedPlayerTests](../../Experiments/GeneratedPlayerTests/README.md) · [Findings](reviews/m13-generated-player-tests.md) |
+
+M13 uses M12's `SwiftProofBindings` to resolve the criterion and ordered step addresses in the pinned 0052 declaration. The M11 counterexample motivates the test. Its independent oracle comes from a [reviewed table](../../Experiments/GeneratedPlayerTests/review.json) fixed before execution. No playback journal supplies expected values. These projections stay local. M13 exercises a model.
 
 **Planned work.** [M14 · FeaturePassport](../specs/nodes/SPECLINK-SPEC-0060.yaml) follows a release through rollback. [M15 · SpecSpace](../specs/nodes/SPECLINK-SPEC-0061.yaml) keeps the same criterion in view. [M16 · SwiftProof SDK](../specs/nodes/SPECLINK-SPEC-0062.yaml) asks another developer to reproduce the result. Open the [canonical graph in SpecSpace](../../Tools/README-roadmap.md) to see all six milestones with their parents.
 

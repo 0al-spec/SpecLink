@@ -226,6 +226,16 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(first["expected_ms"], self.intent["expected_ms"])
         self.assertEqual(first, m11.witness(record, "b" * 40, "c" * 64))
 
+    def test_require_v4_for_run_and_both_operations(self):
+        for invalid in ("12345678-1234-1234-1234-123456789012", "12345678-1234-1234-8234-123456789012",
+                        "12345678-1234-4234-1234-123456789012"):
+            for slot, field in [(None, "run"), (None, "operation"), ("prior", "operation")]:
+                record = fixture()
+                (record[slot] if slot else record)[field] = invalid
+                record["first"]["operation"] = record["operation"]
+                with self.subTest(slot=slot, field=field, invalid=invalid), self.assertRaises(ValueError):
+                    m11.witness(record, "b" * 40, "c" * 64)
+
     def test_reject_foreign_or_missing_frames_and_changed_plan(self):
         for field, values in [
             ("prior", dict(media="clip-b")), ("prior", dict(positionMS=42000, marker=f"{42:06b}{420:010b}")),

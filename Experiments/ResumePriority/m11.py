@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from uuid import UUID
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -136,6 +137,7 @@ def witness(observation, commit, artifact):
     seen = set()
     for value in (observation["run"], observation["operation"], prior["operation"]):
         check_id(value, seen)
+        require(UUID(value).version == 4, "expected a version 4 UUID")
     for field, value in (("apiMS", 42000), ("playerFirstMS", 0), ("apiFirstMS", 42000)):
         require(type(observation[field]) is int and observation[field] == value, "changed input or expectation")
     require(prior["media"] == "clip-a" and check_frame(prior, "prior", prior["operation"]) == 0,

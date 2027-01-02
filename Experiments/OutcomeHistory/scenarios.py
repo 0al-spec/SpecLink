@@ -48,7 +48,7 @@ def checked_catalog(history, raw, plan):
         value = pilot.digest(REPO / path)
         check(catalog[field] == "sha256:" + value, "different catalog input")
         if field in MEASURED:
-            check(plan["sources"][path] == value, "different measured source")
+            check(plan["sources"].get(path) == value, "different measured source")
     check(catalog["nodePath"] == pilot.NODE and catalog["passportPath"] == MEASURED["passportDigest"]
           and catalog["planPath"] == MEASURED["planDigest"]
           and catalog["nodeDigest"] == "sha256:" + pins["node_sha256"]

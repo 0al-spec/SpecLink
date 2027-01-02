@@ -13,7 +13,7 @@ The `speclink` SpecDraft records the proposal at revision
 
 ## What should the agent find?
 
-Start from [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml) and
+Start from [0052](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) and
 [the Player contract](../../../Examples/PlayerResume/SpecScenarios.json).
 Pin the node, passport `fp.speclink.player.resume`, binding `resume-position`,
 criterion `player.resume.preserves-position` and site `ResumePosition.perform`.

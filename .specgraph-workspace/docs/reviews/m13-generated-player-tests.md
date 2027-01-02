@@ -69,7 +69,7 @@ scripted slots in a local Swift client. It supplies no general translation
 from prose, live display observation or delivery evidence. Findings remain
 `provider_reported` with `bdd_verdict` and `admission` at `not_evaluated`.
 
-[52]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
 [58]: ../../specs/nodes/SPECLINK-SPEC-0058.yaml
 [59]: ../../specs/nodes/SPECLINK-SPEC-0059.yaml
 [client]: https://github.com/0al-spec/SpecLink/tree/34c009daac5951cb653fd2dbdd612a89dd9c06f6/Experiments/GeneratedPlayerTests

@@ -14,8 +14,8 @@ import collect
 import pilot
 from collect import PASSPORT, POLICY, REPORTER, ROOT, digest, encode, require, unique_object
 
-NODE = ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"
-NODE_PIN = "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb"
+NODE = collect.RESUME_FIXTURE
+NODE_PIN = collect.RESUME_PIN
 PLAYER_SOURCE = "Experiments/PlayerResume/Sources/PlayerResume/Player.swift"
 SYMBOL_PIN = "sha256:c757663863ddd0869237dbf990cf5694c54ba4a53a96340bce8844e86236876e"
 PASSPORT_PIN = "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289"

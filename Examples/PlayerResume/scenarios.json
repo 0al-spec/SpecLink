@@ -6,7 +6,7 @@
   "gate": "none",
   "passportID": "fp.speclink.player.resume",
   "passportDigest": "sha256:429a0c4c6541c45b2068104976ea39acd244035bedd4d909660bf7e0573ea289",
-  "planDigest": "sha256:57ba174a81da89b0ea9c0c48314c3cb9963fe313b0a87e69ef2bd671435308f4",
+  "planDigest": "sha256:0cd6afbbd8a8683dfb62c3900bd4af098f6ff97a2cf8a09852ce8216b252fadf",
   "scenarios": [
     {
       "id": "SPECLINK-RESUME-0052-UNKNOWN",

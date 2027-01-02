@@ -1,6 +1,7 @@
 """Offline rejection checks for the player CI driver."""
 
 from contextlib import redirect_stdout
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
@@ -16,6 +17,23 @@ player = runpy.run_path(str(Path(__file__).with_name("check-player-example.py"))
 
 
 class PlayerChecks(unittest.TestCase):
+    def test_reviewed_player_bindings_use_only_the_archived_0052(self):
+        root = player["ROOT"]
+        example = player["PACKAGE"]
+        manifest = (example / "SpecScenarios.json").read_bytes()
+        config = json.loads(manifest)
+        binding = json.loads((example / "scenarios.json").read_bytes())
+        review = json.loads((root / "Experiments/GeneratedPlayerTests/review.json").read_bytes())
+        fixture = "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml"
+        adopted = (root / fixture).read_bytes()
+        pin = "sha256:" + sha256(adopted).hexdigest()
+        self.assertEqual(config["node"]["path"], fixture)
+        self.assertEqual(config["node"]["digest"], pin)
+        self.assertEqual(binding["nodeDigest"], pin)
+        self.assertEqual(review["revision"], pin)
+        self.assertEqual(review["configurationSHA256"], sha256(manifest).hexdigest())
+        self.assertEqual(review["counterexamples"]["knownZero"]["source"], fixture)
+
     def test_local_branch_and_mismatched_ontology_compilers_are_rejected(self):
         origin = "https://github.com/0al-spec/Ontology.git"
         revision = "f" * 40

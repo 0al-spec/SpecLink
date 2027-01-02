@@ -108,6 +108,14 @@ class ScenarioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             project(history, encode(catalog), plan)
 
+    def test_a_current_catalog_cannot_relabel_a_pre_move_plan(self):
+        history, catalog, plan = inputs()
+        plan["node"] = pilot.ARCHIVED_NODE
+        plan["sources"][pilot.ARCHIVED_NODE] = plan["sources"].pop(pilot.NODE)
+        history["provenance"].update(plan_sha256=digest(encode(plan)), sources_sha256=digest(encode(plan["sources"])))
+        with self.assertRaisesRegex(ValueError, "different measured source"):
+            project(history, encode(catalog), plan)
+
     def test_reject_equal_condition_substitution_and_changed_activation(self):
         for change in ("case", "order", "build", "criterion", "silent"):
             history, catalog, plan = inputs()

@@ -1,8 +1,8 @@
 # M15 · Why can a passing test coexist with a wrong first frame?
 
 This local [0061 pilot](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0061.yaml)
-follows one [0052](../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml)
-promise across seven read-only lenses. In the planned B1 regression,
+follows one promise from the [frozen 0052 fixture](../PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml)
+across seven read-only lenses. In the planned B1 regression,
 the test expects 42 seconds at `play`. A first frame at zero would still
 violate the criterion even if the next frame showed 42.
 
@@ -43,9 +43,14 @@ Replay adds no executions. Give the viewer and agent only the scoped
 
 ## Inspect in SpecSpace
 
-Use SpecSpace at `e29e09cb556fc02d982134cc4f6b0e8468906042`. Start the
-[roadmap backend](../../Tools/README-roadmap.md) on port 8001. In another
-terminal set `ss` to the absolute SpecSpace checkout and `out` to the lens
+Use [SpecSpace #470](https://github.com/0al-spec/SpecSpace/pull/470)
+at `e29e09cb556fc02d982134cc4f6b0e8468906042`. Start the
+[historical roadmap backend](../../Tools/README-roadmap.md#historical-m15-graph)
+on port 8001. It needs the 0052 bytes from SpecLink `a1b533d`. The current
+SDK node has the same ID but a different digest. With that graph the
+inspector should report `unavailable`. Keep the original pins.
+
+In another terminal set `ss` to the absolute SpecSpace checkout and `out` to the lens
 output directory. Use the original regular file (up to 16 KiB, no links).
 Restart the local Vite dev server to load a different file.
 

@@ -283,7 +283,7 @@ def replay_controls(control, mutant, plan):
 
 
 def pinned(raw):
-    require(sha(raw) == "4d85f69d017fd36760dc5b0d73a4f5cd98647013b85967badbb0735c70307a02",
+    require(sha(raw) == "5c21647e21ba9967ecee89db3723e384e43a9e993aeb4b7152768f5e5684aa12",
             "unreviewed example table")
     return read(raw)
 

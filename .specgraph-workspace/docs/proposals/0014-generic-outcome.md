@@ -44,7 +44,7 @@ process returns it with its capture. Reject a mismatched value or a prior
 capture even for an identical request. This links local observations to
 an attempt without authenticating their source.
 
-Apply [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml) to the first
+Apply [0052](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) to the first
 presented frame. For the requested video, a known position in this app
 session wins, including zero. Otherwise use the saved API position. Check
 the displayed video separately and allow ±500 ms of media time inclusive.

@@ -8,8 +8,10 @@ tells us whether the first frame is correct again?
 
 This [0060 pilot][60] runs its own `PlayerResume` executable in one
 isolated channel on a Mac. It does not run `Current` from the [Player
-example][model]. Here is the expected comparison for [0052][52]
-`player.resume.preserves-position`.
+example][model]. The comparison below uses `player.resume.preserves-position`
+from the [frozen 0052 fixture][52]. The separate [Player](https://github.com/0al-spec/Player)
+project owns `PLAYER-SPEC-0001#/acceptance/0`. These measurements cover
+the SpecLink fixture.
 
 | Activation | What to look for | Expected reading |
 | --- | --- | --- |
@@ -50,7 +52,7 @@ B adds `-Xswiftc -DREGRESS_START`. Compare `provenance.configurations`
 with each activation’s `flags`, then `scope.build` with `installed`.
 The [installer](collect.py) copies the executable unchanged.
 
-Start with every criterion in the [Player passport][passport] for each
+Start with every criterion in the [fixture passport][passport] for each
 activation. `player.resume.handles-expired-token` stays visible at L0 with
 a gap at L1. Absence of observations says nothing about token handling.
 
@@ -157,7 +159,7 @@ clock observation. The [Player model][model] and [M13 tests][tests] do
 not supply runtime evidence for this rollout.
 
 [60]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml
-[52]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: ../PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml
 [33]: ../../.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0033.yaml
 [passport]: ../PlayerResume/passport.json
 [pilot]: ../PlayerResume/README.md

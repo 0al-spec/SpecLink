@@ -1,6 +1,6 @@
 # 0016 · Did resume improve, or did the requirement get easier?
 
-**Proposed design for review.** Keep [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml)
+**Proposed design for review.** Keep [0052](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml)
 as written. [Draft 0056](../drafts/0016/SPECLINK-SPEC-0056.yaml) describes a
 local review of one edit. [The design check](../reviews/semantic-diff.md)
 records the available observations and the limits of the current tools.

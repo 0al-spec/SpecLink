@@ -35,7 +35,7 @@ On an expired ticket, changing `deny` to `admit` breaks transfer even if
 the interlock keeps the latch closed and the effect is `met`. A momentary
 opening violates the rule even if the latch closes before return.
 
-**[Player](../../specs/nodes/SPECLINK-SPEC-0052.yaml).** Before launch,
+**[Player](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml).** Before launch,
 use a known position for this video in this session, including zero.
 Otherwise use the API position. Check the video and media time of the
 first frame shown, allowing ±500 ms inclusive.

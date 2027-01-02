@@ -195,9 +195,12 @@ class PlanTests(unittest.TestCase):
         player = resume | {"client-generated-player-tests", "client-player-example"}
         self.assertEqual(ci.required({"Experiments/PlayerResume/pilot.py"}, True), player)
         self.assertEqual(ci.required({"Experiments/PlayerResume/pilot.py"}, False), receipts)
-        for path in ("Experiments/PlayerResume/passport.json", ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"):
+        fixture = "Experiments/PlayerResume/Fixtures/adopted-0052/SPECLINK-SPEC-0052.yaml"
+        for path in ("Experiments/PlayerResume/passport.json", fixture):
             self.assertEqual(ci.required({path}, True), player | {"client-delivery-levels"})
             self.assertEqual(ci.required({path}, False), receipts)
+        for pr in (True, False):
+            self.assertEqual(ci.required({".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"}, pr), {"catalog"})
         self.assertEqual(ci.required({"Experiments/PlayerResume/collect.py"}, True), resume)
         for module in ("history.py", "sources.py", "export.py"):
             path = f"Experiments/OutcomeHistory/{module}"

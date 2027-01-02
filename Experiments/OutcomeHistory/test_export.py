@@ -10,6 +10,7 @@ from uuid import UUID
 
 from export import FOCUS, PLAYER, check_directory, measured, pilot, project, write
 from history import digest, document, encode
+from collect import prepare
 from sources import verify
 
 
@@ -21,10 +22,10 @@ def fixture():
 
     counter = 0
     passport = pilot.read(pilot.HERE / "passport.json")
-    plan = dict(sources={pilot.NODE: pilot.REVISION, PLAYER + "passport.json": pilot.PASSPORT_SHA256},
+    plan = dict(node=pilot.NODE, sources={pilot.NODE: pilot.REVISION, PLAYER + "passport.json": pilot.PASSPORT_SHA256},
                 inventory={pilot.POSITION: "/acceptance/0", pilot.SILENT: "/acceptance/3"},
                 policy=pilot.POLICY, history=[])
-    report = dict(format=2, authority="provider_reported", admission="not_evaluated", dirty=False,
+    report = dict(format=2, candidate=pilot.NODE, authority="provider_reported", admission="not_evaluated", dirty=False,
                   passport=pilot.PASSPORT_SHA256, revision=pilot.REVISION, commit="b"*40, run=key(),
                   comparison={"evidence": "c"*64}, policy=pilot.POLICY, builds={}, history=[])
     evidence = dict(plan="a"*64, attempts=[])
@@ -182,6 +183,35 @@ class ProjectionTests(unittest.TestCase):
             change(*changed[:4])
             with self.subTest(change=change), self.assertRaises(ValueError):
                 project(*changed)
+
+    def test_new_plans_measure_only_the_fixture_and_archives_keep_their_exact_address(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            plan, _, _ = prepare(root)
+            self.assertEqual(plan["node"], pilot.NODE)
+            self.assertEqual(digest((root / "candidate.yaml").read_bytes()), pilot.REVISION)
+            self.assertEqual(plan["sources"][pilot.NODE], pilot.REVISION)
+            self.assertNotIn(pilot.ARCHIVED_NODE, plan["sources"])
+            self.assertTrue(measured(pilot.NODE))
+            self.assertFalse(measured(pilot.ARCHIVED_NODE))
+
+            plan["node"] = pilot.ARCHIVED_NODE
+            plan["sources"][pilot.ARCHIVED_NODE] = plan["sources"].pop(pilot.NODE)
+            (root / "plan.json").write_bytes(encode(plan))
+            self.assertEqual(pilot.check_plan(root)[0]["node"], pilot.ARCHIVED_NODE)
+            self.assertTrue(measured(pilot.ARCHIVED_NODE, node=plan["node"]))
+            self.assertFalse(measured(pilot.NODE, node=plan["node"]))
+
+            plan["sources"][pilot.NODE] = pilot.REVISION
+            (root / "plan.json").write_bytes(encode(plan))
+            with self.assertRaisesRegex(ValueError, "candidate source mismatch"):
+                pilot.check_plan(root)
+            del plan["sources"][pilot.NODE]
+            (root / "candidate.yaml").write_bytes(b"foreign")
+            plan["sources"][pilot.ARCHIVED_NODE] = plan["candidate"] = digest(b"foreign")
+            (root / "plan.json").write_bytes(encode(plan))
+            with self.assertRaisesRegex(ValueError, "candidate revision"):
+                pilot.check_plan(root)
 
     def test_source_inventory_uses_historical_blobs(self):
         with tempfile.TemporaryDirectory() as work:

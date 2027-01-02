@@ -45,7 +45,7 @@ List the handwritten work that remains. The count measures declarations only.
 
 ## Draft review
 
-Repeat the [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml) live comparison
+Repeat the [0052](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) live comparison
 and rollback. Keep injected readings and numeric limits separate from real
 launches. A generated command still needs an independent first observation.
 

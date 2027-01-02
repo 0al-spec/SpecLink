@@ -1,0 +1,51 @@
+{
+  "namespace": "DispatchSpec",
+  "element": "choose",
+  "criterion": "priority-service",
+  "site": {
+    "name": "selection",
+    "code": 11
+  },
+  "obligations": [
+    {
+      "name": "priorityMark",
+      "code": 18
+    }
+  ],
+  "ports": [],
+  "client": {
+    "profile": "parcel_label_v1",
+    "planDigest": "sha256:b29d3ae23de73b27a94d5fbe30ff9593180814f4c885d0e71b942dde8b1281d8",
+    "binding": "service-binding",
+    "revision": "sha256:3b3b681f32cd7081881dcfb09926864af5595d770619da867d08639173873245",
+    "testModule": "ParcelChecks",
+    "inputLink": "decision_event_id",
+    "outputLink": "consumer_event_id",
+    "requires": [],
+    "decision": {
+      "element": "choose",
+      "field": "chosen_service"
+    },
+    "consumer": {
+      "element": "render",
+      "field": "received_service"
+    },
+    "output": {
+      "element": "mark",
+      "field": "printed_mark"
+    },
+    "bind": {
+      "inputMember": "service",
+      "port": {
+        "capability": "template.read",
+        "name": "templates",
+        "interface": "TemplateReading"
+      },
+      "owner": {
+        "element": "prepare",
+        "name": "binding",
+        "code": 29
+      }
+    }
+  }
+}

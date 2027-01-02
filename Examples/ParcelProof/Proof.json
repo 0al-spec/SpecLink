@@ -1,0 +1,47 @@
+{
+  "node": {
+    "id": "SPECLINK-SPEC-0050",
+    "digest": "sha256:a4801614acc53b780766c935c4f795270242f206ef48fccdd4bbdd7f6411386f",
+    "pointer": "/acceptance/2"
+  },
+  "scenario": "SPECLINK-GENERATION-0050-MASK",
+  "ontology": "sha256:af1858ae31b87bde64d5ad39eb9d3faea0dbce5d83468c22b9424e1f837ff0f0",
+  "passport": "sha256:7300fca8c59539b88d04429c77659b28c03bdf84b07e0fb87d27c9d842523e2f",
+  "plan": "sha256:b29d3ae23de73b27a94d5fbe30ff9593180814f4c885d0e71b942dde8b1281d8",
+  "mapping": "sha256:87190ef80bfa22df9d55fcdaa629aeb36b73a5a126822a168d43bba619a7f2cc",
+  "source": "sha256:3b3b681f32cd7081881dcfb09926864af5595d770619da867d08639173873245",
+  "profile": "parcel_label_v1",
+  "target": "ParcelChecks",
+  "test": "parity",
+  "capability": "template.read",
+  "declarations": [
+    {
+      "relation": "chosen",
+      "element": "choose",
+      "valueType": "Service",
+      "member": "chosen_service",
+      "symbol": "chooseService"
+    },
+    {
+      "relation": "supplied",
+      "element": "render",
+      "valueType": "Service",
+      "member": "received_service",
+      "symbol": "renderLabel"
+    },
+    {
+      "relation": "returned",
+      "element": "mark",
+      "valueType": "Mark",
+      "member": "printed_mark",
+      "symbol": "printMark"
+    }
+  ],
+  "entry": "Sources/ParcelKit/Label.swift",
+  "module": "ParcelKit",
+  "criterion": "priority-service",
+  "owner": "Binding.callAsFunction",
+  "role": "prepare",
+  "selector": "service",
+  "reader": "TemplateReading"
+}

@@ -1,0 +1,47 @@
+apiVersion: ontology.specgraph.io/v1alpha1
+kind: DomainOntologyPackage
+metadata: {id: org.example.parcel, namespace: parcel, version: 0.1.0}
+spec:
+  imports:
+    - {id: ontology.foundation, namespace: ont, version: 0.2.0}
+  classes:
+    Service:
+      extends: ont:DomainEntity
+      description: A shipping service, express or standard.
+    LabelTemplate:
+      extends: ont:DomainEntity
+      description: A template consulted while preparing a print job.
+    LabelMark:
+      extends: ont:DomainEntity
+      description: The service mark returned by label composition.
+    ServiceSelector:
+      extends: ont:DomainEntity
+      description: The actor that applies the service rule to a parcel order.
+    JobBinder:
+      extends: ont:DomainEntity
+      description: The actor that prepares the print job using a template.
+    LabelRenderer:
+      extends: ont:DomainEntity
+      description: The actor that receives the job before applying any override.
+    LabelComposer:
+      extends: ont:DomainEntity
+      description: The actor that converts the rendered service into a label mark.
+    ChooseService:
+      extends: ont:Action
+      description: Select a shipping service for this order.
+    ReadTemplate:
+      extends: ont:Action
+      description: Read the template for the selected service.
+      fields:
+        service: {type: ref, target: Service, required: true}
+    ReceiveService:
+      extends: ont:Action
+      description: Receive the service carried by the job at renderer entry.
+    ReturnMark:
+      extends: ont:Action
+      description: Return the composed mark to the caller.
+  relations:
+    chosen: {subject: ServiceSelector, action: ChooseService, object: Service}
+    reads: {subject: JobBinder, action: ReadTemplate, object: LabelTemplate}
+    supplied: {subject: LabelRenderer, action: ReceiveService, object: Service}
+    returned: {subject: LabelComposer, action: ReturnMark, object: LabelMark}

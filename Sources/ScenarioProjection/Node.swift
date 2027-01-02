@@ -1,20 +1,20 @@
 import Foundation
 import Yams
 
-struct SpecificationNode {
-    struct Specification {
-        struct Scenario {
-            let id, scenario: String
-            let steps: [String]
+package struct SpecificationNode {
+    package struct Specification {
+        package struct Scenario {
+            package let id, scenario: String
+            package let steps: [String]
         }
-        let bdd_scenarios: [Scenario]
+        package let bdd_scenarios: [Scenario]
     }
 
-    let id, kind, status, gate_state: String
-    let acceptance: [String]
-    let specification: Specification
+    package let id, kind, status, gate_state: String
+    package let acceptance: [String]
+    package let specification: Specification
 
-    static func decode(_ data: Data) throws -> Self {
+    package static func decode(_ data: Data) throws -> Self {
         // Compose keeps scalar tags and checks duplicate keys before projection.
         let root = try fields(Yams.compose(yaml: text(data)), "node")
         let spec = try fields(root["specification"], "specification")

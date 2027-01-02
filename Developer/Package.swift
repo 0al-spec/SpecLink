@@ -13,11 +13,13 @@ let package = Package(
         .library(name: "SpecTesting", targets: ["SpecTesting"]),
         .library(name: "OutcomeCommand", targets: ["OutcomeCommand"]),
         .library(name: "ScenarioProjection", targets: ["ScenarioProjection"]),
+        .library(name: "SwiftProofBindings", targets: ["SwiftProofBindings"]),
         .executable(name: "spec-scenarios", targets: ["SpecScenarios"]),
         .plugin(name: "GenerateSpecScenarios", targets: ["GenerateSpecScenarios"]),
         .plugin(name: "GenerateSpecCatalog", targets: ["GenerateSpecCatalog"]),
         .executable(name: "spec-catalog", targets: ["SpecCatalog"]),
         .executable(name: "spec-index", targets: ["SpecIndex"]),
+        .executable(name: "spec-proof", targets: ["ParcelProofGenerator"]),
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", exact: "604.0.0"),
@@ -49,6 +51,10 @@ let package = Package(
         .executableTarget(name: "CatalogGenerator", dependencies: ["CatalogModel"]),
         .plugin(name: "GenerateSpecCatalog", capability: .buildTool(),
                 dependencies: ["CatalogGenerator"]),
+        .target(name: "SwiftProofBindings", dependencies: ["ScenarioProjection"]),
+        .executableTarget(name: "ParcelProofGenerator", dependencies: [
+            "SwiftProofBindings", "CatalogModel", "SpecEvidence", "Yams"
+        ]),
         .target(name: "OutcomeCommand"),
         .target(name: "ScenarioProjection", dependencies: [
             "OutcomeCommand",
@@ -58,7 +64,7 @@ let package = Package(
         ]),
         .executableTarget(name: "SpecScenarios", dependencies: ["ScenarioProjection"]),
         .plugin(name: "GenerateSpecScenarios", capability: .buildTool(), dependencies: ["SpecScenarios"]),
-        .testTarget(name: "ScenarioProjectionTests", dependencies: ["ScenarioProjection"]),
+        .testTarget(name: "ScenarioProjectionTests", dependencies: ["ScenarioProjection", "SwiftProofBindings"]),
         .executableTarget(name: "SpecIndex", dependencies: [
             "CatalogModel", "SpecEvidence", "ScenarioProjection",
             .product(name: "SwiftParser", package: "swift-syntax"),

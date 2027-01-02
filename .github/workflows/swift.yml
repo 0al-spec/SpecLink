@@ -23,6 +23,7 @@ jobs:
       catalog: ${{ steps.scope.outputs.catalog }}
       static-binding: ${{ steps.scope.outputs.static-binding }}
       binding-receipts: ${{ steps.scope.outputs.binding-receipts }}
+      resume-priority: ${{ steps.scope.outputs.resume-priority }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,6 +105,16 @@ jobs:
             client-developer-install) python3 Tools/check-developer-install.py "$work/adoption" ;;
             client-macro-trial) python3 Tools/check-macro-trial.py "$work/macro-trial" ;;
             client-flow) python3 Tools/check-flow.py "$work/observations" ;;
+            client-parcel-proof)
+              apt-get install -y --no-install-recommends python3-yaml
+              sh Tools/prepare.sh
+              python3 -B Tools/check-parcel-proof.py "$work/parcel" \
+                --scratch-path "$work/build" --cache-path "$work/cache"
+              ;;
+            client-generated-player-tests)
+              python3 -B Experiments/GeneratedPlayerTests/check.py --work "$work/player" \
+                --scratch-path "$work/build" --cache-path "$work/cache"
+              ;;
             *) echo "Unknown client" >&2; exit 1 ;;
           esac
 
@@ -148,6 +159,17 @@ jobs:
           grep -Fx 'architecture proof refused: incomplete or filtered XCTest run' "$work/refusal"
           test -s "$work/filtered/tests.xml"
           test ! -e "$work/filtered/report.json"
+
+  resume-priority:
+    needs: plan
+    if: github.event_name == 'pull_request' && needs.plan.outputs.resume-priority == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B Experiments/ResumePriority/test_m11.py -v
 
   binding-receipts:
     needs: plan

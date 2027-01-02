@@ -1,8 +1,10 @@
 # SpecLink product roadmap
 
-**[SwiftProof · M11–M16](proposals/0017-swiftproof-roadmap.md)** proposes six milestones for review. Start with [M11 · Semantic Diff](drafts/0017/SPECLINK-SPEC-0057.yaml). Would accepting a later frame hide a restart at zero? Follow the answer into [M12 · Swift developer experience](drafts/0017/SPECLINK-SPEC-0058.yaml) and [M13 · generated tests](drafts/0017/SPECLINK-SPEC-0059.yaml).
+**[SwiftProof · M11–M16](proposals/0017-swiftproof-roadmap.md)** is the accepted roadmap. The [adoption record](reviews/m11-m16-adoption.md) traces six canonical nodes to their drafts. All six enter at `outlined` with `gate_state: none`.
 
-[M14 · FeaturePassport](drafts/0017/SPECLINK-SPEC-0060.yaml) follows a release through rollback. [M15 · SpecSpace](drafts/0017/SPECLINK-SPEC-0061.yaml) keeps the same criterion in view. [M16 · SwiftProof SDK](drafts/0017/SPECLINK-SPEC-0062.yaml) asks another developer to reproduce the result. Open the [draft preview in SpecSpace](../../Tools/README-roadmap.md) to see these proposals alongside their canonical parents. The default preview below remains canonical.
+**Implementation scope.** Start with [M11 · Semantic Diff](../specs/nodes/SPECLINK-SPEC-0057.yaml). Would accepting a later frame hide a restart at zero? Follow the answer into [M12 · Swift developer experience](../specs/nodes/SPECLINK-SPEC-0058.yaml) and [M13 · generated tests](../specs/nodes/SPECLINK-SPEC-0059.yaml).
+
+**Planned work.** [M14 · FeaturePassport](../specs/nodes/SPECLINK-SPEC-0060.yaml) follows a release through rollback. [M15 · SpecSpace](../specs/nodes/SPECLINK-SPEC-0061.yaml) keeps the same criterion in view. [M16 · SwiftProof SDK](../specs/nodes/SPECLINK-SPEC-0062.yaml) asks another developer to reproduce the result. Open the [canonical graph in SpecSpace](../../Tools/README-roadmap.md) to see all six milestones with their parents.
 
 ## Canonical milestones and earlier trials
 
@@ -99,7 +101,7 @@ In a second terminal run `cd "$ss/graphspace" && SPECSPACE_API_PORT=8001 npm run
 
 Expand both endpoints before comparing edge presets. **Core** shows refinements, **Main** shows dependencies, **Links** shows all except `relates_to` and **All** includes those contextual links. Selected edges, edges touching the selected node and broken edges remain visible across presets. Click empty canvas space to clear the selection before comparing presets.
 
-The builder copies canonical node bytes unchanged. In `roadmap.json`, `canonical: true` identifies the source and each node's `sha256` matches its `preview_sha256`. Scenario projections use the exact preview bytes. Input paths refer to the original workspace. Regenerate in a fresh directory after changes and point the API at it. The running server displays a snapshot.
+The builder copies canonical node bytes unchanged. In `roadmap.json`, `canonical: true` identifies the source and each node's `sha256` matches its `preview_sha256`. The [`--m11-m16` option](../../Tools/README-roadmap.md) checks the six adopted milestones against their original drafts before producing the same canonical view. Scenario projections use the exact preview bytes. Input paths refer to the original workspace. Regenerate in a fresh directory after changes and point the API at it. The running server displays a snapshot.
 
 The planning index describes the selected subtree in isolation. It has no implementation baseline. Work rows do not count completed or outstanding changes in the Swift source. Activity and proposal trace records cover this isolated workspace only. The SpecSpace Gaps view also counts raw inputs and missing execution history. No application credentials, production telemetry or public endpoint are needed.
 
@@ -111,7 +113,7 @@ This mode reads [drafts](drafts/), applies the [preview layout](roadmap.yaml) to
 
 ## Structural checks
 
-Run `"$py" -B Tools/test-roadmap.py "$sg"` for both projections and their negative controls. Use a full clone containing the pinned Core revision. From the generated workspace run `"$py" -B "$sg/tools/supervisor.py" --target-spec SPECLINK-SPEC-0016 --observe-graph-health --output-mode full`. Repeat for a child to inspect local findings. The root alone does not summarize all child warnings.
+Run `"$py" -B Tools/test-roadmap.py "$sg"` for the default, `--m11-m16` and `--draft` modes and their negative controls. Use a full clone containing the pinned Core revision. From the generated workspace run `"$py" -B "$sg/tools/supervisor.py" --target-spec SPECLINK-SPEC-0016 --observe-graph-health --output-mode full`. Repeat for a child to inspect local findings. The root alone does not summarize all child warnings.
 
 ## Criterion review · 19 → 19
 

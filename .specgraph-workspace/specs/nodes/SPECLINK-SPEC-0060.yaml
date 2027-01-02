@@ -1,0 +1,86 @@
+id: SPECLINK-SPEC-0060
+title: M14 · FeaturePassport L0–L8
+kind: spec
+created_at: '2027-01-01T22:16:22Z'
+updated_at: '2027-01-02T01:07:19Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0033
+- SPECLINK-SPEC-0052
+refines:
+- SPECLINK-SPEC-0030
+inputs:
+- docs/proposals/0017-swiftproof-roadmap.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0060.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0060.yaml
+acceptance:
+- Start with every property declared for each selected version. Identify the criterion, implementation,
+  built artifact and release separately at L0–L3. Retain source and build pins, configuration, channel,
+  rollout interval, audience and any artifact transformation. L3 and L4 require production. Label the
+  isolated release and launch as pilot analogues only.
+- At L4–L8 require distinct support for the running build, exposure, execution, committed effect and completed
+  outcome. Check target environment, activation, feature flags and operation. Count only successful applicable
+  levels in order under the pinned policy. Distinguish an inapplicable level from a missing witness. Show
+  the first gap or failure alongside later observations.
+- Distinguish confirmed disablement, missing evidence and a witnessed violation. Reject crossed builds
+  and stale activations. On rollback close the old rollout interval and require fresh observations for
+  the new activation while retaining earlier findings.
+- Replay allowed projections under the pinned policy. Keep test results, evidence provenance and admission
+  separate from the level claims. Label the pilot as isolated and leave production coverage and admission
+  unevaluated.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Tell a release owner which version reached a user and
+  whether the intended outcome followed.
+specification:
+  objective: Tell a release owner which version reached a user and whether the intended outcome followed.
+  scope:
+    in:
+    - Two artifacts, a controlled rollout and a rollback in an isolated channel using proposed level meanings.
+    - One resume operation and a declared property with no observations as an inventory control.
+    out:
+    - Changing FeaturePassport policy, claiming production exposure from a pilot or authorizing a release.
+  bdd_scenarios:
+  - id: SPECLINK-LIFECYCLE-0060-RELEASE
+    scenario: Observe a release without observing a launch
+    steps:
+    - Given a mapped criterion, implementation, built artifact and verified release to the pilot channel
+    - When a CI job reads the published artifact
+    - Then the pilot reaches its release analogue and running remains unknown
+    - And neither production L3 nor L4 is established
+    - And a declared token property without any runtime data stays visible
+  - id: SPECLINK-LIFECYCLE-0060-GAP
+    scenario: A later observation cannot repair missing exposure
+    steps:
+    - Given a pilot chain through launch with separate execution, effect and outcome witnesses
+    - And the pinned policy requires exposure for this audience
+    - When the exposure record is absent
+    - Then the pilot chain stops at the L4 analogue and the first gap is L5
+    - And the scoped L6 to L8 observations remain visible
+    - And adding the matching exposure witness completes the pilot chain without granting admission
+  - id: SPECLINK-LIFECYCLE-0060-POLICY
+    scenario: Distinguish inapplicable exposure from a missing witness
+    steps:
+    - Given a pilot operation for which the pinned policy explicitly excludes L5
+    - When exposure has no observation
+    - Then mark L5 inapplicable and continue checking the next required level without crediting L5
+    - And under a policy requiring exposure an enabled flag alone leaves L5 unknown
+  - id: SPECLINK-LIFECYCLE-0060-OFF
+    scenario: Separate a disabled feature from an unsuccessful start
+    steps:
+    - Given a running build with the flag confirmed off for this audience
+    - When no playback occurs
+    - Then report unavailable and leave the playback outcome unevaluated
+    - And in an enabled attempt an independent witness of the engine entering playback supports the L7
+      effect
+    - And a wrong first frame violates the outcome and leaves L8 unmet
+  - id: SPECLINK-LIFECYCLE-0060-ROLLBACK
+    scenario: Require fresh evidence after a rollback
+    steps:
+    - Given activation A1 succeeded and B1 regressed
+    - When the rollout switches back to the A artifact in activation A2
+    - Then retain A1 and B1 in their closed intervals and reject both as current runtime evidence
+    - And replay of a fresh A2 attempt preserves all three activations without adding an execution
+gate_state: none

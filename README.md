@@ -26,7 +26,7 @@ public struct RouteSelector: Sendable {
 
 ## Карта SpecLink в SpecSpace
 
-[SwiftProof · план M11–M16](.specgraph-workspace/docs/proposals/0017-swiftproof-roadmap.md) ведёт от разбора изменений требования до проверки SDK в другом проекте. [Предпросмотр в SpecSpace](Tools/README-roadmap.md) показывает шесть черновиков вместе с каноническими узлами.
+[План SwiftProof M11–M16](.specgraph-workspace/docs/proposals/0017-swiftproof-roadmap.md) принят. [В SpecSpace](Tools/README-roadmap.md) видны все шесть канонических узлов. В работу вошли M11–M13 — анализ изменений требования, привязки Swift и генерация тестов. M14–M16 остаются в плане.
 
 [Канонический граф](.specgraph-workspace/specs/nodes/) начинается с [SPECLINK-SPEC-0016](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0016.yaml). Каждый YAML-узел задаёт текущие `status` и `gate_state`, связи, критерии и сценарии. [При принятии структуры](.specgraph-workspace/docs/reviews/roadmap-adoption.md) из 43 узлов 42 получили статус `outlined`, а [0025 · M1](.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0025.yaml) — `specified`.
 

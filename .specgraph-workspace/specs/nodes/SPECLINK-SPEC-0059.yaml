@@ -1,0 +1,90 @@
+id: SPECLINK-SPEC-0059
+title: M13 · Generated Swift Testing cases
+kind: spec
+created_at: '2027-01-01T22:16:22Z'
+updated_at: '2027-01-02T01:07:19Z'
+status: outlined
+depends_on:
+- SPECLINK-SPEC-0058
+relates_to:
+- SPECLINK-SPEC-0041
+- SPECLINK-SPEC-0057
+refines:
+- SPECLINK-SPEC-0013
+inputs:
+- docs/proposals/0017-swiftproof-roadmap.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0059.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0059.yaml
+acceptance:
+- Generate Swift Testing cases for reviewed criteria and ordered BDD steps against the typed bindings
+  of 0058. Check each generated step against its pinned source address and order. Account for every selected
+  obligation, including unsupported steps and missing expectations, before running any case.
+- Derive boundary, negative, loss and ordering cases from reviewed rules and examples. Require an oracle
+  independent of the implementation and observations. Preserve a confirmed counterexample as a regression
+  test tied to the original criterion revision.
+- Compare the expected case inventory with the generated source, selected tests and actual results. Bind
+  each result to the case, declaration revision, SwiftPM test target, build and run. Distinguish a missing
+  binding, filtered case, failing assertion and passing case. A passing test cannot fill a missing observation
+  or discharge another obligation.
+- Regenerate deterministically and run an unmodified control and seeded defects. Show which case caught
+  each defect, which escaped and how many unsupported cases remain. A surviving defect blocks a claim
+  of detection even when all generated tests pass.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Help a developer find the smallest missing test that
+  would have caught a known defect.
+specification:
+  objective: Help a developer find the smallest missing test that would have caught a known defect.
+  scope:
+    in:
+    - A pinned Swift client with a reviewed example table, explicit expectations and native BDD identities.
+    - Case generation, execution accounting and fault injection isolated to the test fixture.
+    out:
+    - Guessing semantics from prose, rewriting the contract to fit available tests or granting admission.
+  bdd_scenarios:
+  - id: SPECLINK-TESTS-0059-INVENTORY
+    scenario: Catch a generator that silently drops a case
+    steps:
+    - Given three reviewed cases with distinct identities in a pinned test plan
+    - When the generator emits only two and both tests pass
+    - Then name the omitted case and its criterion as uncovered
+    - And reject an expectation derived by calling the implementation under test
+  - id: SPECLINK-TESTS-0059-STEPS
+    scenario: Preserve the assertion despite stable case identities
+    steps:
+    - Given a passing case and a new declaration revision with the same test count and IDs
+    - When generation drops a Then step or swaps its order with another assertion
+    - Then report the scenario ID and ordered step pointer of the first difference
+    - And withhold credit for the case even if the previous revision passed
+  - id: SPECLINK-TESTS-0059-BOUNDARY
+    scenario: Detect a strict inequality at an inclusive limit
+    steps:
+    - Given a reviewed numeric oracle with a 42000 ms target and 500 ms inclusive tolerance
+    - When the generated comparator tests run
+    - Then 41500 and 42500 qualify while 41499 and 42501 fail the predicate
+    - And both exact limits detect a strict comparison without claiming a displayed frame
+  - id: SPECLINK-TESTS-0059-ORDER
+    scenario: Preserve a restart as a regression
+    steps:
+    - Given an approved example with a 42 second target, zero first and 42 seconds later
+    - When generated tests exercise a mutant that accepts any matching frame
+    - Then the regression catches the mutant and the original implementation passes the test
+    - And reject the passing result from the control build and run when checking the mutant
+    - And reversing the frame order yields a valid start
+    - And losing the first observation leaves the first-frame result unknown
+  - id: SPECLINK-TESTS-0059-FILTER
+    scenario: Distinguish selection from execution
+    steps:
+    - Given a client with one bound case and one obligation without a binding
+    - When a filter excludes the bound case
+    - Then report no_result for that case and missing_binding for the other obligation
+    - And rerunning the bound case supplies a result only for its own identity
+  - id: SPECLINK-TESTS-0059-SURVIVOR
+    scenario: Expose a gap in otherwise green tests
+    steps:
+    - Given a suite without a case for a known zero and a conflicting saved position
+    - When a mutant preferring the saved position survives all generated tests
+    - Then report the missed defect even if the suite is green
+    - And replaying generation with the same inputs preserves the case inventory and source
+gate_state: none

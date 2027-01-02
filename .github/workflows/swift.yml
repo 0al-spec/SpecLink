@@ -112,6 +112,10 @@ jobs:
               python3 -B Tools/check-parcel-proof.py "$work/parcel" \
                 --scratch-path "$work/build" --cache-path "$work/cache"
               ;;
+            client-player-example)
+              python3 -B Tools/test-player-example.py
+              python3 -B Tools/check-player-example.py --scratch-path "$work/build" --cache-path "$work/cache"
+              ;;
             client-generated-player-tests)
               python3 -B Experiments/GeneratedPlayerTests/check.py --work "$work/player" \
                 --scratch-path "$work/build" --cache-path "$work/cache"

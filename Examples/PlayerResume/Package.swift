@@ -24,7 +24,10 @@ let package = Package(
         .testTarget(name: "ScenarioGeneratorTests", dependencies: [
             .product(name: "ScenarioProjection", package: "Tools")
         ]),
-        .testTarget(name: "PlayerResumeTests", dependencies: [admission], plugins: [
+        .testTarget(name: "PlayerResumeTests", dependencies: [
+            admission,
+            .product(name: "SwiftProofBindings", package: "Tools")
+        ], plugins: [
             .plugin(name: "GenerateSpecScenarios", package: "Tools")
         ])
     ]

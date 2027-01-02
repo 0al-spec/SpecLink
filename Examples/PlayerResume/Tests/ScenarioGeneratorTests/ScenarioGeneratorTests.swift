@@ -116,7 +116,7 @@ struct ScenarioGeneratorTests {
             #expect(throws: Invalid.self) {
                 var copy = data
                 copy[6] = source
-                try project(copy, manifest: changed)
+                _ = try project(copy, manifest: changed)
             }
         }
     }

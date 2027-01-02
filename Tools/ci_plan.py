@@ -24,11 +24,13 @@ PLAYER_INPUTS = SCENARIO_INPUTS | {
     "Experiments/PlayerResume/pilot.py", "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
     "Experiments/OutcomeGeneration/bindings.json", "Experiments/OutcomeGeneration/contracts.json",
 }
-RESUME_INPUTS = {
-    "Experiments/ResumePriority", "Experiments/PlayerResume/Sources/PlayerResume",
-    "Experiments/PlayerResume/Tests/PlayerResumeTests", "Experiments/PlayerResume/passport.json",
-    "Experiments/PlayerResume/pilot.py", "Experiments/PlayerResume/collect.py",
-    "Experiments/PlayerResume/passport.py", PLAYER_NODE,
+# DeliveryLevels links PlayerResume Swift files and verifies the same passport anchors.
+PASSPORT_INPUTS = {
+    PLAYER_NODE, "Experiments/PlayerResume/Sources/PlayerResume", "Experiments/PlayerResume/Tests/PlayerResumeTests",
+    "Experiments/PlayerResume/passport.json", "Experiments/PlayerResume/passport.py",
+}
+RESUME_INPUTS = PASSPORT_INPUTS | {
+    "Experiments/ResumePriority", "Experiments/PlayerResume/pilot.py", "Experiments/PlayerResume/collect.py",
     "Experiments/OutcomeHistory/export.py", "Experiments/OutcomeHistory/history.py",
     "Experiments/OutcomeHistory/sources.py",
 }
@@ -54,6 +56,11 @@ CLIENTS = {
         "Sources/SpecIndex", "Sources/SpecEvidence", "Sources/SpecCatalog", "Sources/SpecTesting",
         ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0050.yaml",
     },
+    "client-delivery-levels": PASSPORT_INPUTS | {
+        "Experiments/DeliveryLevels", "Package.swift", "Sources/SpecLinkRuntime",
+        "Experiments/TraceAdapter/Package.swift", "Experiments/TraceAdapter/Sources",
+        ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml",
+    },
     "client-generated-player-tests": PLAYER_INPUTS | {
         "Experiments/GeneratedPlayerTests", "Plugins/GenerateSpecCatalog",
         ".specgraph-workspace/docs/reviews/player-resume-pilot.md",
@@ -76,7 +83,7 @@ READMES = {
     "README.md", "SpecLink-API.md", "Developer/README.md", "Examples/PlayerResume/README.md",
     "Examples/BoundDispatch/README.md", "Examples/Dispatch/README.md", "Examples/Lane/README.md",
     "Examples/MacroTrial/README.md", "Examples/RouteEffects/README.md", "Examples/RouteObservation/README.md",
-    "Experiments/DeclaredFlow/README.md", "Experiments/FlowAliases/README.md",
+    "Experiments/DeclaredFlow/README.md", "Experiments/DeliveryLevels/README.md", "Experiments/FlowAliases/README.md",
     "Experiments/FlowChecks/README.md", "Experiments/ObservedFlow/README.md",
     "Experiments/SpecObjectFlow/README.md",
     "Experiments/SupervisorPrompt/README.md", "Experiments/SymbolBindings/README.md",

@@ -47,7 +47,7 @@ class PlanTests(unittest.TestCase):
         return event, merge
 
     def test_docs_push_and_pr(self):
-        for name in ("DeclaredFlow", "FlowChecks", "ObservedFlow", "SpecObjectFlow", "TicketGate"):
+        for name in ("DeclaredFlow", "DeliveryLevels", "FlowChecks", "ObservedFlow", "SpecObjectFlow", "TicketGate"):
             with self.subTest(experiment=name):
                 docs = self.commit(f"Experiments/{name}/README.md")
                 self.assertEqual(ci.plan({"before": self.base}, docs)[0], set())
@@ -70,13 +70,15 @@ class PlanTests(unittest.TestCase):
         developer = {"client-developer-install", "client-macro-trial", "client-flow"}
         for paths, clients in (
             (("Examples/Dispatch", "Examples/Dispatch/check.sh"), {"client-dispatch", "client-flow"}),
-            (("Experiments/TraceAdapter/TicketGate/Package.swift", "Package.swift"), {"client-trace-adapter"}),
+            (("Experiments/TraceAdapter/TicketGate/Package.swift",), {"client-trace-adapter"}),
+            (("Package.swift", "Experiments/TraceAdapter/Package.swift", "Experiments/TraceAdapter/Sources/Probe.swift"),
+             {"client-trace-adapter", "client-delivery-levels"}),
             (("Developer/Package.swift", "Developer/Package.resolved"), developer | {
                 "client-parcel-proof", "client-generated-player-tests", "client-player-example",
             }),
             (("Sources/SpecIndex/File.swift",), developer | {"client-parcel-proof"}),
             (("Sources/CatalogGenerator/tool",), developer),
-            (("Sources/SpecLinkRuntime/Probe.swift",), developer | {"client-trace-adapter"}),
+            (("Sources/SpecLinkRuntime/Probe.swift",), developer | {"client-trace-adapter", "client-delivery-levels"}),
             (("Plugins/Plugin.swift",), {"client-developer-install", "client-macro-trial"}),
             (("Examples/Lane/test", "Tools/check-developer-install.py", "Experiments/SupervisorPrompt/test",
               "Design/DecisionUse/test.json"), {"client-developer-install"}),
@@ -189,14 +191,14 @@ class PlanTests(unittest.TestCase):
 
     def test_player_inputs_scope_offline_controls_and_generated_tests(self):
         receipts = {"catalog", "binding-receipts"}
-        for path in ("Experiments/PlayerResume/pilot.py", "Experiments/PlayerResume/passport.json",
-                     ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"):
-            self.assertEqual(ci.required({path}, True), receipts | {
-                "resume-priority", "client-generated-player-tests", "client-player-example",
-            })
+        resume = receipts | {"resume-priority"}
+        player = resume | {"client-generated-player-tests", "client-player-example"}
+        self.assertEqual(ci.required({"Experiments/PlayerResume/pilot.py"}, True), player)
+        self.assertEqual(ci.required({"Experiments/PlayerResume/pilot.py"}, False), receipts)
+        for path in ("Experiments/PlayerResume/passport.json", ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"):
+            self.assertEqual(ci.required({path}, True), player | {"client-delivery-levels"})
             self.assertEqual(ci.required({path}, False), receipts)
-        for path in ("Experiments/PlayerResume/Sources/PlayerResume/Entry.swift", "Experiments/PlayerResume/collect.py"):
-            self.assertEqual(ci.required({path}, True), receipts | {"resume-priority"})
+        self.assertEqual(ci.required({"Experiments/PlayerResume/collect.py"}, True), resume)
         for module in ("history.py", "sources.py", "export.py"):
             path = f"Experiments/OutcomeHistory/{module}"
             self.assertEqual(ci.required({path}, True), receipts | {"resume-priority"})
@@ -204,6 +206,29 @@ class PlanTests(unittest.TestCase):
         for path in ("Experiments/OutcomeHistory/test_history.py", "Experiments/PlayerResume/controls.py"):
             for pr in (True, False):
                 self.assertEqual(ci.required({path}, pr), receipts)
+
+    def test_delivery_levels_scope_and_player_links(self):
+        client = {"catalog", "client-delivery-levels"}
+        for name in ("Package.swift", "Package.resolved", "Sources/DeliveryLevels/Observation.swift",
+                     "Sources/DeliveryReport/Driver.swift", "Sources/PlayerResume/Player.swift",
+                     "Tests/DeliveryLevelsTests/DeliveryLevelsTests.swift", "pilot.py", "collect.py", "test_pilot.py", "policy.json"):
+            path = f"Experiments/DeliveryLevels/{name}"
+            with self.subTest(path=path):
+                self.assertEqual(ci.required({path}, True), client)
+                self.assertEqual(ci.required({path}, False), {"catalog"})
+        self.assertEqual(ci.required({".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml"}, True), client)
+        for source in ("Sources/PlayerResume/Entry.swift", "Sources/PlayerResume/Player.swift", "Sources/PlayerResume/Presentation.swift",
+                       "Sources/PlayerResume/Recording.swift", "Tests/PlayerResumeTests/PlayerResumeTests.swift", "passport.py"):
+            path = f"Experiments/PlayerResume/{source}"
+            self.assertEqual(ci.required({path}, True), client | {"binding-receipts", "resume-priority"})
+        for path in ("Experiments/DeliveryLevelsOld/pilot.py", "Experiments/PlayerResume/Package.swift",
+                     "Experiments/PlayerResume/Sources/ResumeOutcome/Presentation.swift",
+                     "Experiments/TraceAdapter/Tests/SpecLinkTraceTests/Trace.swift",
+                     ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0060.yaml.old"):
+            self.assertNotIn("client-delivery-levels", ci.required({path}, True))
+        head = self.commit("Experiments/DeliveryLevels/Package.resolved")
+        self.assertEqual(ci.plan(*self.pr(head, draft=True))[0], set())
+        self.assertEqual(ci.plan(*self.pr(head))[0], client)
 
     def test_proof_stack_defers_swift_but_runs_offline_controls(self):
         lower = self.commit("Experiments/ResumePriority/test_m11.py")
@@ -229,7 +254,9 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(plan["binding-receipts"], "false")
         self.assertEqual(plan["resume-priority"], "false")
         self.assertEqual(ci.outputs(ci.ALL)["resume-priority"], "true")
-        self.assertEqual(len(json.loads(ci.outputs(ci.ALL)["clients"])), 8)
+        clients = json.loads(ci.outputs(ci.ALL)["clients"])
+        self.assertEqual(len(clients), 9)
+        self.assertIn("client-delivery-levels", clients)
 
     def test_rename_between_clients_selects_both(self):
         old = Path("Examples/Dispatch/a\nfile")
@@ -286,9 +313,12 @@ class PlanTests(unittest.TestCase):
                    display_title=f"Swift PR 68 base {self.base}", status="completed", conclusion="success")
         catalog = dict(name="catalog", status="completed", conclusion="success")
         trace = dict(catalog, name="client-trace-adapter")
-        for results in ([catalog, trace], [catalog]):
+        delivery = dict(catalog, name="client-delivery-levels")
+        for results in ([catalog, trace, delivery], [catalog, trace], [catalog, delivery], [catalog]):
             self.api.side_effect = [dict(total_count=1, workflow_runs=[run]), dict(jobs=results)]
-            expected = set() if trace in results else {"catalog", "client-trace-adapter", "client-dispatch", "client-flow"}
+            expected = set() if trace in results and delivery in results else {
+                "catalog", "client-trace-adapter", "client-delivery-levels", "client-dispatch", "client-flow",
+            }
             self.assertEqual(ci.plan(*self.pr(docs, code))[0], expected)
 
     def test_reuse_ignores_base_only_guides_but_requires_the_original_pr_clients(self):
@@ -298,11 +328,11 @@ class PlanTests(unittest.TestCase):
         self.commit("Examples/MacroTrial/README.md")
         code = self.commit("Package.swift")
         docs = self.commit("README.md")
-        jobs = {"catalog", "client-trace-adapter", "client-macro-trial"}
+        jobs = {"catalog", "client-trace-adapter", "client-delivery-levels", "client-macro-trial"}
         self.assertEqual(ci.plan(*self.pr(code))[0], jobs)
         run = dict(id=77, run_number=10, run_attempt=1, head_sha=code, event="pull_request", path=ci.WORKFLOW,
                    display_title=f"Swift PR 68 base {self.base}", status="completed", conclusion="success")
-        for missing in (None, "client-macro-trial", "client-trace-adapter"):
+        for missing in (None, "client-macro-trial", "client-trace-adapter", "client-delivery-levels"):
             with self.subTest(missing=missing):
                 results = [dict(name=name, status="completed", conclusion="success") for name in jobs if name != missing]
                 self.api.side_effect = [dict(total_count=1, workflow_runs=[run]), dict(jobs=results)]
@@ -320,10 +350,10 @@ class PlanTests(unittest.TestCase):
     def test_missing_evidence_and_code_edits_run_again(self):
         code = self.commit("Package.swift")
         docs = self.commit("README.md")
-        self.assertEqual(ci.plan(*self.pr(docs, code))[0], {"catalog", "client-trace-adapter"})
+        self.assertEqual(ci.plan(*self.pr(docs, code))[0], {"catalog", "client-trace-adapter", "client-delivery-levels"})
         self.api.reset_mock()
         updated = self.commit("Package.swift")
-        self.assertEqual(ci.plan(*self.pr(updated, docs))[0], {"catalog", "client-trace-adapter"})
+        self.assertEqual(ci.plan(*self.pr(updated, docs))[0], {"catalog", "client-trace-adapter", "client-delivery-levels"})
         self.api.assert_not_called()
         self.api.side_effect = subprocess.TimeoutExpired("gh", 12)
         self.assertEqual(ci.select(*self.pr(docs, code))[0], ci.ALL)

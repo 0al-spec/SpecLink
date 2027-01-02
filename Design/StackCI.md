@@ -40,9 +40,17 @@ gh pr ready ci/guide
   Например, правка в `Examples/Dispatch` запускает `client-dispatch` и `client-flow`.
   В Linux-контейнере Swift 6.4.4 `client-parcel-proof` (M12) проверяет `Examples/ParcelProof`,
   а `client-generated-player-tests` (M13) запускает сгенерированные тесты плеера.
-  Правки `Sources/SwiftProofBindings` выбирают обоих клиентов. Правки декларации
-  `Experiments/OutcomeGeneration/Sources/Demo/Video.swift` выбирают только второго.
-  Изменения workflow, планировщика или его тестов запускают все семь клиентских проверок.
+  Изменения `Sources/SwiftProofBindings` выбирают также `client-player-example`.
+  Правки `Experiments/OutcomeGeneration/Sources/Demo/Video.swift` выбирают
+  `client-generated-player-tests` и `client-player-example`.
+- [Пилот M14](../Experiments/DeliveryLevels/README.md) проверяет отдельный клиент
+  `client-delivery-levels`. На Linux он собирает `delivery-report` по закреплённым зависимостям,
+  запускает Swift-тесты и проверяет сбор данных и replay на синтетических входах.
+  Живой прогон с AppKit и Metal выполняют отдельно на Mac. Изменение только кода
+  `Experiments/DeliveryLevels` выбирает этот клиент без быстрых проверок M11.
+  Общие входы, например паспорт `Experiments/PlayerResume/passport.json`, выбирают
+  и `client-delivery-levels`, и `resume-priority`.
+- Изменения workflow, планировщика или его тестов запускают все девять клиентских проверок в готовом PR.
   Сбой одного клиента не отменяет остальные задания. При `push` в `main` клиенты и `resume-priority` пропускаются.
 - После правки только документации в одиночном PR можно зачесть запуск на последнем коммите с кодом
   в этом же PR на том же SHA базы. В одной попытке запуска каждое нужное задание, включая

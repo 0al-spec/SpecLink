@@ -116,6 +116,20 @@ jobs:
               python3 -B Tools/test-player-example.py
               python3 -B Tools/check-player-example.py --scratch-path "$work/build" --cache-path "$work/cache"
               ;;
+            client-delivery-levels)
+              # Portable reader and synthetic collection/replay. Live presentation requires macOS.
+              delivery() {
+                command="$1"
+                shift
+                swift "$command" --package-path Experiments/DeliveryLevels \
+                  --force-resolved-versions --disable-experimental-prebuilts -j 3 \
+                  --scratch-path "$work/build" --cache-path "$work/cache" "$@"
+              }
+              delivery build --product delivery-report
+              delivery test
+              bin="$(delivery build --show-bin-path)"
+              python3 -B Experiments/DeliveryLevels/test_pilot.py --reporter "$bin/delivery-report"
+              ;;
             client-generated-player-tests)
               python3 -B Experiments/GeneratedPlayerTests/check.py --work "$work/player" \
                 --scratch-path "$work/build" --cache-path "$work/cache"

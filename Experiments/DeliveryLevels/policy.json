@@ -1,0 +1,8 @@
+{
+  "id": "speclink.m14.player.v1",
+  "exposure": "required",
+  "L5": "exposure",
+  "L7": "enginePlaying",
+  "L8": "first",
+  "toleranceMS": 500
+}

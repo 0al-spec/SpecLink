@@ -1,0 +1,44 @@
+{
+  "configurationSHA256": "193b990e6398a2933de9ba6afed1ee1aa9f8a80d9353ba6bcc52f4d8c3019414",
+  "node": "SPECLINK-SPEC-0052",
+  "revision": "sha256:2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb",
+  "catalogSHA256": "8b8222f3219a1ac47960347ed3e3a74116e17818a67da6b54ba320131c644f2b",
+  "criterion": "player.resume.preserves-position",
+  "counterexamples": {
+    "restart": {
+      "source": ".specgraph-workspace/docs/reviews/player-resume-pilot.md",
+      "sourceSHA256": "9c4094dc977a932d184e182da5026897451e58987f4136aff525a491d26fa0c6",
+      "origin": "published_restart",
+      "scenario": "SPECLINK-RESUME-0052-REGRESSION",
+      "criterion": "/acceptance/1",
+      "step": "/specification/bdd_scenarios/4/steps/3",
+      "fault": "anyMatch"
+    },
+    "knownZero": {
+      "source": ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml",
+      "origin": "retained_reviewed_extension",
+      "scenario": "SPECLINK-RESUME-0052-KNOWN",
+      "criterion": "/acceptance/0",
+      "step": "/specification/bdd_scenarios/1/steps/3",
+      "fault": "forgetZero"
+    }
+  },
+  "examples": [
+    {"id":"lower",     "scenario":"BOUNDARY",   "step":2, "number":41500, "expect":[42000,null,"met"]},
+    {"id":"upper",     "scenario":"BOUNDARY",   "step":2, "number":42500, "expect":[42000,null,"met"]},
+    {"id":"below",     "scenario":"BOUNDARY",   "step":3, "number":41499, "expect":[42000,null,"violated"]},
+    {"id":"above",     "scenario":"BOUNDARY",   "step":3, "number":42501, "expect":[42000,null,"violated"]},
+    {"id":"reference", "scenario":"REGRESSION", "step":2, "saved":42000, "slots":[42000], "expect":[42000,42000,"met"]},
+    {"id":"restart",   "scenario":"REGRESSION", "step":3, "saved":42000, "slots":[0,42000], "expect":[42000,42000,"violated"]},
+    {"id":"reversed",  "scenario":"REGRESSION", "step":2, "saved":42000, "slots":[42000,0], "expect":[42000,42000,"met"]},
+    {"id":"wrongVideo","scenario":"REGRESSION", "step":4, "saved":42000, "slots":["other"], "expect":[42000,42000,"violated"]},
+    {"id":"loss",      "scenario":"LOSS",       "step":2, "saved":42000, "slots":[null,42000], "expect":[42000,42000,"unknown"]},
+    {"id":"knownTen",  "scenario":"KNOWN",      "step":2, "saved":42000, "remembered":10000, "slots":[10000], "expect":[10000,10000,"met"]},
+    {"id":"knownZero", "scenario":"KNOWN",      "step":3, "saved":42000, "remembered":0, "slots":[0], "expect":[0,0,"met"], "regression":true}
+  ],
+  "unbound": [
+    {"id":"token", "scenario":"INVENTORY", "step":2, "criterion":"player.resume.handles-expired-token", "status":"missing_binding"},
+    {"id":"delivery", "scenario":"OFF", "step":2, "status":"unsupported_step"},
+    {"id":"foreign", "scenario":"FOREIGN", "step":2, "status":"missing_expectation"}
+  ]
+}

@@ -107,6 +107,7 @@ jobs:
             client-flow) python3 Tools/check-flow.py "$work/observations" ;;
             client-parcel-proof)
               apt-get install -y --no-install-recommends python3-yaml
+              python3 -B Tools/test-parcel-proof.py
               sh Tools/prepare.sh
               python3 -B Tools/check-parcel-proof.py "$work/parcel" \
                 --scratch-path "$work/build" --cache-path "$work/cache"

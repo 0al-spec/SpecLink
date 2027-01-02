@@ -169,6 +169,27 @@ def exercise(app, trial, mutation=False):
     return sorted(lines), projected
 
 
+def test_product(directory):
+    # SwiftBuild's Linux launcher loads the tests from the adjacent shared object.
+    runner = directory / "ParcelChecks-test-runner"
+    library = directory / "ParcelChecks.so"
+    bundles = [directory / "ParcelChecks.xctest", directory / "ParcelProofPackageTests.xctest"]
+    candidates = [p for p in directory.iterdir() if p.name.endswith((".xctest", "-test-runner", "Tests.so"))
+                  or p == library]
+    names = sorted(p.name for p in candidates)
+    if set(candidates) == {runner, library}:
+        parts = dict(artifact=library, runner=runner)
+    else:
+        require(len(candidates) == 1 and candidates[0] in bundles, f"expected one Swift test product: {names}")
+        test = candidates[0]
+        if test.is_dir():
+            test = test / "Contents/MacOS" / test.stem
+        parts = dict(artifact=test)
+    for path in parts.values():
+        require(path.is_file() and path.stat().st_size > 0, f"incomplete Swift test product: {path}")
+    return {key: digest(path) for key, path in parts.items()}
+
+
 def composition(app, provider):
     root = app / KIT / "Run.swift"
     operation = app / LABEL
@@ -178,10 +199,7 @@ def composition(app, provider):
         root.write_text(old.replace("    LocalTemplates()", "    RemoteTemplates(state: .current)"))
     rows = exercise(app, provider)
     output = Path(invoke(*swift(app, "build", "--show-bin-path"), cwd=app).strip())
-    executables = [p for p in output.glob("*.xctest") if p.is_file()]
-    executables += list(output.glob("ParcelChecks.xctest/Contents/MacOS/ParcelChecks"))
-    require(len(executables) == 1, f"ambiguous Swift test product: {executables}")
-    return rows, dict(provider=provider, artifact=digest(executables[0]), composition=digest(root),
+    return rows, dict(provider=provider, **test_product(output), composition=digest(root),
                       generation=digest(app / FLOW), rule=digest(operation))
 
 

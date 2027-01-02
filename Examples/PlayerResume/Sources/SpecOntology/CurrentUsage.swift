@@ -75,12 +75,17 @@ struct CurrentUsage {
     }
 
     private func checkPresentation(_ statements: CodeBlockItemListSyntax, attempt: String, line: inout Int?) throws {
-        var report: String?
         let uses = ClientUses(viewMode: .sourceAccurate)
         uses.walk(statements)
+        let pairs = uses.pairs.filter { $0.initializer?.value.as(DeclReferenceExprSyntax.self)?.baseName.text == attempt }
+        if let duplicate = pairs.dropFirst().first {
+            line = duplicate.startLocation(converter: locations).line
+            throw Bridge.Problem.unsupported("unpack \(attempt) once in a direct let in Current.show")
+        }
+        var report: String?
         var checked = Set<SyntaxIdentifier>()
         for item in statements {
-            if let binding = local(item), binding.initializer?.value.as(DeclReferenceExprSyntax.self)?.baseName.text == attempt,
+            if let binding = local(item), binding.id == pairs.first?.id,
                let pair = binding.pattern.as(TuplePatternSyntax.self), pair.elements.count == 2 {
                 report = pair.elements.first?.pattern.as(IdentifierPatternSyntax.self)?.identifier.text
             }
@@ -136,6 +141,7 @@ struct CurrentUsage {
 private final class ClientUses: SyntaxVisitor {
     var displays = [FunctionCallExprSyntax]()
     var branches = [SwitchExprSyntax]()
+    var pairs = [PatternBindingSyntax]()
 
     static func isShow(_ call: FunctionCallExprSyntax) -> Bool {
         if let name = call.calledExpression.as(DeclReferenceExprSyntax.self) { return name.baseName.text == "show" }
@@ -146,6 +152,11 @@ private final class ClientUses: SyntaxVisitor {
 
     override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
         if Self.isShow(node) { displays.append(node) }
+        return .visitChildren
+    }
+
+    override func visit(_ node: PatternBindingSyntax) -> SyntaxVisitorContinueKind {
+        if node.pattern.is(TuplePatternSyntax.self) { pairs.append(node) }
         return .visitChildren
     }
 

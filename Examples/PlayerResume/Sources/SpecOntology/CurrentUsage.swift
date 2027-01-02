@@ -48,8 +48,10 @@ struct CurrentUsage {
     }
 
     private func checkAttempts(_ statements: CodeBlockItemListSyntax, line: inout Int?) throws {
+        let uses = ClientUses(viewMode: .sourceAccurate)
+        uses.walk(statements)
         var attempts = Set<String>()
-        var consumed = false
+        var checked = Set<SyntaxIdentifier>()
         for item in statements {
             if let binding = local(item), let name = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier.text,
                let value = binding.initializer?.value, directCall(value, member: "resume") != nil {
@@ -57,45 +59,59 @@ struct CurrentUsage {
             }
             guard let expression = item.item.as(ExprSyntax.self),
                   let call = unwrap(expression).as(FunctionCallExprSyntax.self),
-                  call.calledExpression.as(DeclReferenceExprSyntax.self)?.baseName.text == "show" else { continue }
+                  ClientUses.isShow(call) else { continue }
             line = call.startLocation(converter: locations).line
             guard call.arguments.count == 2, let name = call.arguments.last?.expression.as(DeclReferenceExprSyntax.self)?.baseName.text,
                   attempts.contains(name) else {
                 throw Invalid("pass a local let from PlaybackBridge.resume directly to show(name, attempt)")
             }
-            consumed = true
+            checked.insert(call.id)
         }
-        guard consumed else { throw Invalid("pass a PlaybackBridge.resume result to show(name, attempt) in Current.main") }
+        if let extra = uses.displays.first(where: { !checked.contains($0.id) }) {
+            line = extra.startLocation(converter: locations).line
+            throw Bridge.Problem.unsupported("move show(name, attempt) to a direct statement in Current.main")
+        }
+        guard !checked.isEmpty else { throw Invalid("pass a PlaybackBridge.resume result to show(name, attempt) in Current.main") }
     }
 
     private func checkPresentation(_ statements: CodeBlockItemListSyntax, attempt: String, line: inout Int?) throws {
         var report: String?
-        var found = false
+        let uses = ClientUses(viewMode: .sourceAccurate)
+        uses.walk(statements)
+        var checked = Set<SyntaxIdentifier>()
         for item in statements {
             if let binding = local(item), binding.initializer?.value.as(DeclReferenceExprSyntax.self)?.baseName.text == attempt,
                let pair = binding.pattern.as(TuplePatternSyntax.self), pair.elements.count == 2 {
                 report = pair.elements.first?.pattern.as(IdentifierPatternSyntax.self)?.identifier.text
             }
             guard let branch = item.item.as(ExpressionStmtSyntax.self)?.expression.as(SwitchExprSyntax.self) else { continue }
-            let call = directCall(branch.subject, member: "first")
-            if call == nil {
-                guard let report else { continue }
-                if let helper = branch.subject.as(FunctionCallExprSyntax.self),
-                   helper.arguments.contains(where: { $0.expression.as(DeclReferenceExprSyntax.self)?.baseName.text == report }) {
-                    line = branch.startLocation(converter: locations).line
-                    throw Bridge.Problem.unsupported("switch directly on PlaybackBridge.first(report) instead of a helper")
-                }
-                guard let access = branch.subject.as(MemberAccessExprSyntax.self), access.declName.baseName.text == "first",
-                      access.base?.as(DeclReferenceExprSyntax.self)?.baseName.text == report else { continue }
+            guard let report else { continue }
+            if !isPresentation(branch.subject, report: report) {
+                guard let helper = branch.subject.as(FunctionCallExprSyntax.self),
+                      helper.arguments.contains(where: { $0.expression.as(DeclReferenceExprSyntax.self)?.baseName.text == report }) else { continue }
+                line = branch.startLocation(converter: locations).line
+                throw Bridge.Problem.unsupported("switch directly on PlaybackBridge.first(report) instead of a helper")
             }
             line = branch.startLocation(converter: locations).line
-            guard !found, let report, let call, call.arguments.count == 1,
+            guard checked.isEmpty, let call = directCall(branch.subject, member: "first"), call.arguments.count == 1,
                   call.arguments.first?.expression.as(DeclReferenceExprSyntax.self)?.baseName.text == report else {
                 throw Invalid("switch directly on PlaybackBridge.first(report) using the report from this attempt")
             }
-            found = true
+            checked.insert(branch.id)
         }
-        guard found else { throw Invalid("restore switch PlaybackBridge.first(report) in Current.show") }
+        if let report, let extra = uses.branches.first(where: { !checked.contains($0.id) && isPresentation($0.subject, report: report) }) {
+            line = extra.startLocation(converter: locations).line
+            throw Bridge.Problem.unsupported("use one direct top-level switch PlaybackBridge.first(report) in Current.show")
+        }
+        guard !checked.isEmpty else { throw Invalid("restore switch PlaybackBridge.first(report) in Current.show") }
+    }
+
+    private func isPresentation(_ subject: ExprSyntax, report: String) -> Bool {
+        if directCall(subject, member: "first") != nil { return true }
+        if let access = subject.as(MemberAccessExprSyntax.self) {
+            return access.declName.baseName.text == "first" && access.base?.as(DeclReferenceExprSyntax.self)?.baseName.text == report
+        }
+        return false
     }
 
     private func local(_ item: CodeBlockItemSyntax) -> PatternBindingSyntax? {
@@ -112,5 +128,29 @@ struct CurrentUsage {
               access.base?.as(DeclReferenceExprSyntax.self)?.baseName.text == "PlaybackBridge",
               access.declName.baseName.text == member else { return nil }
         return call
+    }
+}
+
+/// Walk all syntax branches, including closures and conditional compilation.
+/// Only the direct statements checked above may establish a binding.
+private final class ClientUses: SyntaxVisitor {
+    var displays = [FunctionCallExprSyntax]()
+    var branches = [SwitchExprSyntax]()
+
+    static func isShow(_ call: FunctionCallExprSyntax) -> Bool {
+        if let name = call.calledExpression.as(DeclReferenceExprSyntax.self) { return name.baseName.text == "show" }
+        guard let access = call.calledExpression.as(MemberAccessExprSyntax.self),
+              let base = access.base?.as(DeclReferenceExprSyntax.self) else { return false }
+        return access.declName.baseName.text == "show" && ["Self", "Current"].contains(base.baseName.text)
+    }
+
+    override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
+        if Self.isShow(node) { displays.append(node) }
+        return .visitChildren
+    }
+
+    override func visit(_ node: SwitchExprSyntax) -> SyntaxVisitorContinueKind {
+        branches.append(node)
+        return .visitChildren
     }
 }

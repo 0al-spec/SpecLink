@@ -5,15 +5,16 @@ import Testing
 struct CurrentUsageTests {
     // Only the direct source shape matters here. Keep mutations independent of client formatting.
     private func fixture(first: String = "normal", second: String = "restart", subject: String = "PlaybackBridge.first(report)",
-                         extra: String = "") -> String {
-        """
+                         extra: String = "", restart: String? = nil) -> String {
+        let display = restart ?? "try show(\"restart\", \(second))"
+        return """
         @main struct Current {
             static func main() throws {
                 let normal = try PlaybackBridge.resume(clip, apiMS: 42_000)
                 let restart = try PlaybackBridge.resume(clip, apiMS: 42_000, mode: .regression)
                 let other = try legacy(clip)
                 try show("normal", \(first))
-                try show("restart", \(second))
+                \(display)
             }
 
             static func show(_ name: String, _ attempt: Attempt) {
@@ -58,6 +59,10 @@ struct CurrentUsageTests {
     @Test func bypassedPresentation() throws {
         let unrelated = fixture(extra: "switch name { default: break }")
         #expect(try verify(unrelated, .first).state == .matched)
+        let nested = fixture(extra: "if enabled { switch report.first { default: break } }")
+        let hidden = try verify(nested, .first)
+        #expect(hidden.state == .unresolved)
+        #expect(hidden.line == 14)
         let competing = fixture(extra: "switch PlaybackBridge.first(report) { default: break }")
         #expect(try verify(competing, .first).state == .gap)
         #expect(try verify(fixture(subject: "helper(report)"), .first).state == .unresolved)
@@ -72,6 +77,25 @@ struct CurrentUsageTests {
     }
 
     @Test func unusedResumption() throws {
+        let nested = [
+            "do { try show(\"restart\", other) }",
+            "if enabled { try Self.show(\"restart\", other) }",
+            "let f = { try Current.show(\"restart\", other) }",
+            "#if DEBUG\ntry show(\"restart\", other)\n#endif"
+        ]
+        for display in nested {
+            let row = try verify(fixture(restart: display), .resume)
+            #expect(row.state == .unresolved, "\(display): \(row)")
+            #expect(row.line == (display.hasPrefix("#") ? 8 : 7))
+        }
+        for receiver in ["Self", "Current"] {
+            let valid = fixture(restart: "try \(receiver).show(\"restart\", restart)")
+            #expect(try verify(valid, .resume).state == .matched)
+            let invalid = fixture(restart: "try \(receiver).show(\"restart\", other)")
+            #expect(try verify(invalid, .resume).state == .gap)
+        }
+        let unrelated = fixture(restart: "do { try other.show(\"restart\", other) } // show(\"restart\", other)")
+        #expect(try verify(unrelated, .resume).state == .matched)
         for source in [fixture(first: "other"), fixture(second: "other"), fixture(first: "other", second: "other")] {
             let row = try verify(source, .resume)
             #expect(row.state == .gap)

@@ -147,7 +147,7 @@ flowchart TD
 
 ### Единая версия инструментов
 
-В демонстрации зафиксированы исходники [SpecificationCore 2.3.0](https://github.com/SoundBlaster/SpecificationCore/tree/81531437411bc68b5e31288fc584f0d0f27f1e9f) и [FeaturePassport](https://github.com/0al-spec/FeaturePassport/tree/d41deca2cd548d21a8599fd6532dac493697b10e). Команда `Tools/prepare.sh` сверяет SHA-256 архивов и распаковывает исходники без изменений. Служебный файл фиксирует рецепт и полные деревья файлов. `Tools/prepare.sh --verify` проверяет их перед сборками без сетевых запросов.
+В демонстрации зафиксированы исходники [SpecificationCore 2.3.0](https://github.com/SoundBlaster/SpecificationCore/tree/81531437411bc68b5e31288fc584f0d0f27f1e9f) и [FeaturePassport](https://github.com/0al-spec/FeaturePassport/tree/05d67e706951cdeb48f5d05f14d450fa8f4ef8b7). Команда `Tools/prepare.sh` сверяет SHA-256 архивов и распаковывает исходники без изменений. Служебный файл фиксирует рецепт и полные деревья файлов. `Tools/prepare.sh --verify` проверяет их перед сборками без сетевых запросов.
 
 Если после обновления `Tools/prepare.sh` обнаружит расхождение с установленными файлами, он сохранит текущие зависимости и завершится с ошибкой. Переместите весь каталог `Dependencies` вместе со служебным файлом в отдельный резервный каталог за пределами рабочей копии. Затем повторите `sh Tools/prepare.sh` и проверьте результат командой `sh Tools/prepare.sh --verify`.
 
@@ -155,7 +155,7 @@ flowchart TD
 |---|---|---|
 | Swift | 6.4 | Хост для локальной генерации и запуска тестов |
 | SwiftSyntax | 604.0.0 | Host и FeaturePassport закрепляют одну версию, которую допускает манифест SpecificationCore на Swift 6.4 |
-| swift-crypto | 4.5.1 | Одна версия для проверки точных байтов паспорта и для FeaturePassport |
+| swift-crypto | 5.4.0 | Одна версия для проверки точных байтов паспорта и для FeaturePassport |
 
 При сборке примера корневой пакет SwiftPM — [Host](Host/Package.swift). Версии его зависимостей фиксирует [Host/Package.resolved](Host/Package.resolved). SwiftPM подключает SpecificationCore по локальному пути и читает его манифест. Вложенный `SpecificationCore/Package.resolved` относится к самостоятельной сборке библиотеки. Тестовые зависимости SpecificationCore в граф Host не входят.
 

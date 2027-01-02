@@ -10,9 +10,9 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "Tools", path: "../../Developer"),
-        .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.1"),
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.4.0"),
         .package(url: "https://github.com/0al-spec/FeaturePassport.git",
-                 revision: "d41deca2cd548d21a8599fd6532dac493697b10e")
+                 revision: "05d67e706951cdeb48f5d05f14d450fa8f4ef8b7")
     ],
     targets: [
         .executableTarget(name: "OutcomeGenerator", dependencies: [

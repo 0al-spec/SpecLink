@@ -110,7 +110,7 @@ print(result, events.map(\.code))
 - [План Supervisor](supervisor-plan.json) требует наблюдения на входе рендерера. [Паспорт](supervisor-passport.json) описывает три точки наблюдения. [Изолированный эксперимент](../../Experiments/SupervisorPrompt/README.md#проверка-через-featurepassport) записывает эти события при вызове закреплённого Supervisor. В сам Supervisor наблюдатель не встроен.
 - Эти два плана иллюстрируют проект. Команда `spec-index --verify-use` принимает [отдельный план маршрута с наблюдением входа](../../Examples/Route/Observed/plan.json). Смысл связей `consumes` определяет профиль SpecLink.
 
-Для проверки объявлений из корня SpecLink нужны [CLI FeaturePassport на закреплённой ревизии](https://github.com/0al-spec/FeaturePassport/tree/d41deca2cd548d21a8599fd6532dac493697b10e) и локальный репозиторий SpecGraph с коммитом `a7531de82c0fd30160fd0c08c6c3cb76497c21b1`.
+Для проверки объявлений из корня SpecLink нужны [CLI FeaturePassport на закреплённой ревизии](https://github.com/0al-spec/FeaturePassport/tree/05d67e706951cdeb48f5d05f14d450fa8f4ef8b7) и локальный репозиторий SpecGraph с коммитом `a7531de82c0fd30160fd0c08c6c3cb76497c21b1`.
 
 ```sh
 feature-passport validate Examples/Route/passport.json

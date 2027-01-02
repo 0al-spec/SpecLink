@@ -6,7 +6,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/0al-spec/FeaturePassport.git",
       "state" : {
-        "revision" : "d41deca2cd548d21a8599fd6532dac493697b10e"
+        "revision" : "05d67e706951cdeb48f5d05f14d450fa8f4ef8b7"
       }
     },
     {
@@ -57,8 +57,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-crypto.git",
       "state" : {
-        "revision" : "47d3869a7291f085c1fb9fb1e6d3b97a793f45c6",
-        "version" : "4.5.1"
+        "revision" : "df01f95c89b1e93435419ed15ffd51c9d98293db",
+        "version" : "5.4.0"
       }
     },
     {
@@ -66,8 +66,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ajevans99/swift-json-schema",
       "state" : {
-        "revision" : "c0a9375ea9cd3fd47d875c98ed7f027ea61c03cb",
-        "version" : "0.13.2"
+        "revision" : "b53ceaf8d239135c769ef055b07c628b3887003d",
+        "version" : "0.16.0"
       }
     },
     {

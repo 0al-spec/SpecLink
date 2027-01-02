@@ -76,7 +76,7 @@ fetch_snapshot() {
     tar -xzf "$stage/source.tar.gz" --strip-components=1 -C "$target"
 }
 fetch_snapshot SoundBlaster/SpecificationCore 81531437411bc68b5e31288fc584f0d0f27f1e9f 132caf896e38f44ca0946de1777bf7b1895fbb39b3bac2ad1c7833013ff9eab1
-fetch_snapshot 0al-spec/FeaturePassport d41deca2cd548d21a8599fd6532dac493697b10e b25efeea28e8f47f254dc3a64057c7d16795b5fd94290676c2cef62aa634d628
+fetch_snapshot 0al-spec/FeaturePassport 05d67e706951cdeb48f5d05f14d450fa8f4ef8b7 c024d47a2881abd6328478c35d97070424ef08101adb02654d89adb728b3a84d
 stamp "$stage/Dependencies" "$stage/expected"
 if [ "$existing" = true ]; then
     # A legacy marker can be upgraded only after comparison with the freshly

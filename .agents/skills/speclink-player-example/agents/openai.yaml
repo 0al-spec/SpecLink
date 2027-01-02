@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpecLink Player API Examples"
+  short_description: "Check the runnable Player API against the target design"
+  default_prompt: "Use $speclink-player-example to compare the current and target Player.resume() examples after this SwiftProof milestone and report what changed."

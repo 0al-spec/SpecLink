@@ -1,6 +1,6 @@
 # SpecLink
 
-**[Player.resume() сегодня и в целевом API](Examples/PlayerResume/README.md)** · [Запускаемый Swift](Examples/PlayerResume/Current.swift) · [Эталон](Examples/PlayerResume/Target.swift) · [Тесты](Examples/PlayerResume/Tests/PlayerResumeTests/PlayerResumeTests.swift)
+**[Player.resume() · пять случаев](Examples/PlayerResume/README.md)** · [Рабочий Swift](Examples/PlayerResume/Current.swift) · [Проект API](Examples/PlayerResume/Target.swift) · [Тесты](Examples/PlayerResume/Tests/PlayerResumeTests/)
 
 SpecLink связывает Swift-объект, его тесты и наблюдение о вызове с конкретным сценарием SpecGraph и критерием FeaturePassport. В примере два маршрута проходимы, но первая дорога закрыта. Объект получает доступ к чтению состояния дорог и выбирает второй маршрут.
 

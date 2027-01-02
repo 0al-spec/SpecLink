@@ -11,10 +11,18 @@ WORKFLOW = ".github/workflows/swift.yml"
 MAIN = {"catalog", "static-binding", "binding-receipts"}
 FAST = {"binding-receipts", "resume-priority"}
 PLAYER_NODE = ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"
-PROOF_INPUTS = {
-    "Developer", "Plugins/GenerateSpecCatalog", "Plugins/GenerateSpecScenarios",
+SCENARIO_INPUTS = {
+    "Developer", "Plugins/GenerateSpecScenarios",
     "Sources/SwiftProofBindings", "Sources/ScenarioProjection",
     "Sources/CatalogModel", "Sources/OutcomeCommand",
+}
+PROOF_INPUTS = SCENARIO_INPUTS | {"Plugins/GenerateSpecCatalog"}
+PLAYER_INPUTS = SCENARIO_INPUTS | {
+    PLAYER_NODE, ".specgraph-workspace/specgraph.project.yaml",
+    "Examples/PlayerResume/SpecScenarios.json", "Examples/PlayerResume/scenarios.json",
+    "Experiments/GeneratedPlayerTests/review.json", "Experiments/PlayerResume/passport.json",
+    "Experiments/PlayerResume/pilot.py", "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
+    "Experiments/OutcomeGeneration/bindings.json", "Experiments/OutcomeGeneration/contracts.json",
 }
 RESUME_INPUTS = {
     "Experiments/ResumePriority", "Experiments/PlayerResume/Sources/PlayerResume",
@@ -46,19 +54,25 @@ CLIENTS = {
         "Sources/SpecIndex", "Sources/SpecEvidence", "Sources/SpecCatalog", "Sources/SpecTesting",
         ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0050.yaml",
     },
-    "client-generated-player-tests": PROOF_INPUTS | {
-        "Experiments/GeneratedPlayerTests", PLAYER_NODE, ".specgraph-workspace/specgraph.project.yaml",
+    "client-generated-player-tests": PLAYER_INPUTS | {
+        "Experiments/GeneratedPlayerTests", "Plugins/GenerateSpecCatalog",
         ".specgraph-workspace/docs/reviews/player-resume-pilot.md",
-        "Examples/PlayerResume/SpecScenarios.json", "Examples/PlayerResume/scenarios.json",
-        "Experiments/PlayerResume/passport.json", "Experiments/PlayerResume/pilot.py",
-        "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
-        "Experiments/OutcomeGeneration/bindings.json", "Experiments/OutcomeGeneration/contracts.json",
+    },
+    "client-player-example": PLAYER_INPUTS | {
+        "Tools/check-player-example.py", "Tools/test-player-example.py",
+        "Examples/PlayerResume/Current.swift", "Examples/PlayerResume/Target.swift",
+        "Examples/PlayerResume/Package.swift", "Examples/PlayerResume/Package.resolved",
+        "Examples/PlayerResume/Sources", "Examples/PlayerResume/Tests",
+        "Sources/SpecScenarios", "Sources/SpecLink", "Sources/SpecLinkMacros",
+        "Experiments/OutcomeGeneration/Package.swift", "Experiments/OutcomeGeneration/Plugins/OutcomeGeneration",
+        "Experiments/OutcomeGeneration/Sources/Demo", "Experiments/OutcomeGeneration/Sources/OutcomeGenerator",
+        "Experiments/TicketGate/passport.json",
     },
 }
 ALL = MAIN | FAST | CLIENTS.keys()
 # Experiments/ArchitectureBinding/README.md contains pins checked by XCTest.
 READMES = {
-    "README.md", "SpecLink-API.md", "Developer/README.md",
+    "README.md", "SpecLink-API.md", "Developer/README.md", "Examples/PlayerResume/README.md",
     "Examples/BoundDispatch/README.md", "Examples/Dispatch/README.md", "Examples/Lane/README.md",
     "Examples/MacroTrial/README.md", "Examples/RouteEffects/README.md", "Examples/RouteObservation/README.md",
     "Experiments/DeclaredFlow/README.md", "Experiments/FlowAliases/README.md",

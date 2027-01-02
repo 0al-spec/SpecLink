@@ -224,6 +224,7 @@ class Roadmap(unittest.TestCase):
             self.assertEqual(summary["admission"], "not_evaluated")
             self.assertNotIn("core_review", summary)
             self.assertNotIn("review", manifest)
+            self.assertNotIn("adoption_0017_sources", manifest)
             self.assertEqual(set(manifest["sources"]), set(nodes))
             self.assertEqual(summary["nodes"], len(nodes))
             criteria = scenarios = 0
@@ -252,50 +253,66 @@ class Roadmap(unittest.TestCase):
 
     def test_m11_m16_graph(self):
         canonical = {p.stem: p for p in (WORKSPACE / "specs/nodes").glob("*.yaml")}
-        drafts = {
-            f"SPECLINK-SPEC-{number:04d}": WORKSPACE / f"docs/drafts/0017/SPECLINK-SPEC-{number:04d}.yaml"
-            for number in range(57, 63)
-        }
-        self.assertEqual(len(canonical), 52)
+        drafts = {p.stem: p for p in (WORKSPACE / "docs/drafts/0017").glob("*.yaml")}
+        self.assertEqual(set(drafts), {f"SPECLINK-SPEC-{n:04d}" for n in range(57, 63)})
+        self.assertLessEqual(drafts.keys(), canonical.keys())
         with TemporaryDirectory() as temp:
             output = Path(temp) / "preview"
             command = [sys.executable, "-B", str(TOOL), "--m11-m16", str(SG), str(output)]
             summary = json.loads(subprocess.check_output(command))
             manifest = json.loads((output / "roadmap.json").read_bytes())
-            self.assertFalse(manifest["canonical"])
+            self.assertTrue(manifest["canonical"])
             self.assertEqual(manifest["admission"], "not_evaluated")
             self.assertNotIn("review", manifest)
-            self.assertEqual(summary["nodes"], 58)
-            self.assertEqual(set(manifest["sources"]), canonical.keys() | drafts.keys())
-            reviewed = 0
-            for key, source in (canonical | drafts).items():
+            self.assertEqual(summary["nodes"], len(canonical))
+            self.assertEqual(set(manifest["sources"]), set(canonical))
+            self.assertEqual(set(manifest["adoption_0017_sources"]), set(drafts))
+            for key, source in canonical.items():
                 path = output / "specs/nodes" / source.name
-                projected = yaml.safe_load(path.read_bytes())
                 entry = manifest["sources"][key]
+                self.assertEqual(path.read_bytes(), source.read_bytes(), key)
                 self.assertEqual(entry["path"], source.relative_to(WORKSPACE).as_posix())
                 self.assertEqual(entry["sha256"], sha256(source.read_bytes()).hexdigest())
-                self.assertEqual(entry["preview_sha256"], sha256(path.read_bytes()).hexdigest())
-                if key in canonical:
-                    self.assertEqual(path.read_bytes(), source.read_bytes(), key)
-                    reviewed += projected["status"] == "reviewed"
-                    continue
-                original = yaml.safe_load(source.read_bytes())
-                self.assertEqual(entry["status"], "idea")
-                self.assertEqual(entry["draft_status"], "pre_canonical")
-                self.assertEqual(entry["title"], original["title"])
-                self.assertIn(" · Draft · ", projected["title"])
-                original["title"] = original["title"].replace(" · ", " · Draft · ", 1)
-                self.assertEqual(projected, original, key)
+                self.assertEqual(entry["preview_sha256"], entry["sha256"])
+            for key, draft in drafts.items():
+                archive = manifest["adoption_0017_sources"][key]
+                self.assertEqual(archive["path"], draft.relative_to(WORKSPACE).as_posix())
+                self.assertEqual(archive["sha256"], sha256(draft.read_bytes()).hexdigest())
+                original = yaml.safe_load(draft.read_bytes())
+                path = output / "specs/nodes" / draft.name
+                projected = yaml.safe_load(path.read_bytes())
+                self.assertNotIn("draft_status", projected)
+                self.assertNotIn(" · Draft · ", projected["title"])
+                self.assertEqual(projected["title"], original["title"])
                 sidecar = json.loads(path.with_suffix(".scenarios.json").read_bytes())
-                self.assertEqual(sidecar["node_sha256"], entry["preview_sha256"])
+                self.assertEqual(sidecar["node_sha256"], manifest["sources"][key]["sha256"])
                 self.assertEqual(
                     sidecar["scenario_projection"]["native"], original["specification"]["bdd_scenarios"]
                 )
-            self.assertEqual(reviewed, 11)
+
+    def test_m11_m16_preserves_semantics_across_lifecycle_changes(self):
+        _, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
+        key = "SPECLINK-SPEC-0057"
+        check = PROJECT["check_milestones"]
+        adopted = nodes.pop(key)
+        with self.assertRaisesRegex(ValueError, "0057"):
+            check(WORKSPACE, nodes)
+        nodes[key] = {**adopted, "status": "reviewed"}
+        check(WORKSPACE, nodes)
+        for field in ("title", "inputs", "refines", "depends_on", "relates_to", "acceptance"):
+            nodes[key] = {**adopted, field: "changed" if field == "title" else ["changed"]}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                check(WORKSPACE, nodes)
+        nodes[key] = adopted
+        spec = adopted["specification"]
+        scenarios = spec["bdd_scenarios"]
+        for ordered in (spec["scope"]["in"], scenarios, scenarios[0]["steps"]):
+            ordered.reverse()
+            with self.assertRaisesRegex(ValueError, "specification"):
+                check(WORKSPACE, nodes)
+            ordered.reverse()
 
     def test_m11_m16_conflicts(self):
-        with self.assertRaisesRegex(ValueError, "shadow"):
-            PROJECT["add_milestones"](WORKSPACE, {"SPECLINK-SPEC-0057": {}}, {})
         with TemporaryDirectory() as temp:
             link = Path(temp) / "checkout"
             link.symlink_to(PROJECT["REPO"], target_is_directory=True)
@@ -305,7 +322,8 @@ class Roadmap(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertFalse(target.exists())
 
-    def test_m11_m16_rejects_adoption_or_evidence(self):
+    def test_m11_m16_rejects_changes_to_archived_draft_authority(self):
+        _, nodes, _, _ = PROJECT["read_canonical"](WORKSPACE)
         with TemporaryDirectory() as temp:
             workspace = Path(temp).resolve()
             directory = workspace / "docs/drafts/0017"
@@ -322,7 +340,7 @@ class Roadmap(unittest.TestCase):
             ):
                 with self.subTest(field=field), self.assertRaisesRegex(ValueError, "0057"):
                     path.write_text(yaml.safe_dump({**source, field: value}))
-                    PROJECT["add_milestones"](workspace, {}, {})
+                    PROJECT["check_milestones"](workspace, nodes)
 
     def test_draft_graph(self):
         drafts = {p.stem: p.read_bytes() for p in (WORKSPACE / "docs/drafts").glob("SPECLINK-SPEC-*.yaml")}

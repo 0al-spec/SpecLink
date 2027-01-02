@@ -1,0 +1,85 @@
+id: SPECLINK-SPEC-0058
+title: M12 · SwiftProof Developer Experience
+kind: spec
+created_at: '2027-01-01T22:16:22Z'
+updated_at: '2027-01-02T01:07:19Z'
+status: outlined
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0025
+- SPECLINK-SPEC-0026
+- SPECLINK-SPEC-0051
+refines:
+- SPECLINK-SPEC-0050
+inputs:
+- docs/proposals/0017-swiftproof-roadmap.md
+outputs:
+- specs/nodes/SPECLINK-SPEC-0058.yaml
+allowed_paths:
+- specs/nodes/SPECLINK-SPEC-0058.yaml
+acceptance:
+- Resolve typed Swift addresses from pinned SpecGraph criteria and Ontology declarations through the selected
+  passport mapping. Check the target, role and capability at generation. Diagnose stale or ambiguous references
+  at their source before building an observed call.
+- In a separate SwiftPM client, use @SpecObject, dependency injection and a SpecificationCore predicate
+  to generate the synchronous DecisionFlow wiring. The author supplies domain behavior and selects providers
+  once. Only the binding role can read the template through the generated dependencies.
+- Let the application attach its own observer at the actual receiving boundary. Link the decision, argument
+  and return to one call. Inspect the generated binding and explain the first mismatch or missing observation
+  independently of the final result.
+- Preserve domain calls, effects and results with recording on, off and losing a sample. Require equal
+  fault detection in the explicit and generated clients under the same recording conditions. Missing evidence
+  cannot rule out a substitution.
+- On first integration require zero copied IDs and zero hand-assembled observed calls in the generated
+  client. Count remaining declarations and author actions across setup, mappings, source and tests. Rebuild
+  unchanged inputs without manual transfers or model calls.
+prompt: Refine only this specification within its declared scope and acceptance criteria. Do not edit
+  code. Preserve the following product objective. Let a Swift developer write the rule once and follow
+  an actual call back to its criterion.
+specification:
+  objective: Let a Swift developer write the rule once and follow an actual call back to its criterion.
+  scope:
+    in:
+    - The synchronous choose, bind and render example of 0050 and a separate application witness.
+    - Typed declarations, provider selection, test references and diagnostics for the generated code.
+    out:
+    - Selecting domain policy automatically, proving global isolation or inferring a physical print.
+  bdd_scenarios:
+  - id: SPECLINK-DX-0058-ADDRESS
+    scenario: Detect a stale address before execution
+    steps:
+    - Given one typed service address mapped to a pinned criterion and a declared read port
+    - When a developer inspects the generated operation
+    - Then show the criterion revision, ontology term, Swift declaration, role and test key
+    - And reusing the address after changing the pinned capability blocks generation with its location
+  - id: SPECLINK-DX-0058-PORT
+    scenario: Swap providers without duplicating the rule
+    steps:
+    - Given a binding object that reads a template through an injected dependency
+    - When the developer supplies two compatible readers in separate builds
+    - Then both use the same application rule and generated call
+    - And supplying that reader through the chooser or writing through the read port fails to compile
+  - id: SPECLINK-DX-0058-MASK
+    scenario: Explain a hidden substitution
+    steps:
+    - Given an express decision and a template that always prints EXPRESS
+    - When the application observer sees standard at renderer entry before applying the template
+    - Then explain the mismatch at consumer input with links to the actual call and mapping
+    - And the expected printed word cannot clear it
+  - id: SPECLINK-DX-0058-LOSS
+    scenario: Distinguish a missing input from disabled recording
+    steps:
+    - Given the caller expects one render operation
+    - When the input sample is lost after a real handoff
+    - Then retain a gap alongside the observed return
+    - And a repeat with recording disabled performs no projections and preserves the render result
+    - And neither trace can establish correct transfer from the return alone
+  - id: SPECLINK-DX-0058-REPEAT
+    scenario: Check the cost of integration and a second build
+    steps:
+    - Given equivalent explicit and generated clients with known good and substituted inputs
+    - When a developer sets up both clients and rebuilds with unchanged pins
+    - Then initial generated setup requires no copied IDs or manual composition of the observed call
+    - And both detect the substitution with complete recording and agree on gaps under equal loss
+    - And the generated client reuses the same bindings without manual transfers or model calls
+gate_state: none

@@ -1,9 +1,13 @@
 # 0017 · SwiftProof roadmap · M11–M16
 
-**Proposed for review · 1 January 2027.** A viewer resumes a video at
-42 seconds. The player receives 42, shows zero, then jumps to 42. A test
-of the argument passes. What would let the author spot the regression,
-keep it out of the next build and tell whether the fix reached the viewer?
+**Accepted · 2 January 2027.** The [adoption record](../reviews/m11-m16-adoption.md)
+links the original proposal and six drafts to canonical nodes 0057–0062.
+The owner requested implementation of M11–M13. M14–M16 remain planned.
+
+A viewer resumes a video at 42 seconds. The player receives 42, shows
+zero, then jumps to 42. A test of the argument passes. What would let
+the author spot the regression, keep it out of the next build and tell
+whether the fix reached the viewer?
 
 [Executable Intent](0010-executable-intent.md) sets the
 [accepted direction](../reviews/m10-adoption.md). At each step compare
@@ -15,19 +19,19 @@ The `speclink` SpecDraft sketch records the direction and request at
 revision `f3a8c79c1e3e4a3f8b3e780d7e6fe6aa`. The source references are
 `roadmap-evidence`, `roadmap-swift`, `roadmap-next`, `roadmap-m11` through
 `roadmap-m16`, `roadmap-next-order`, `roadmap-next-cost` and
-`roadmap-next-request`. The six drafts below are `idea` and `pre_canonical`.
-Agreement to plan them leaves adoption, implementation and release decisions open.
+`roadmap-next-request`. All six nodes entered at `outlined` with
+`gate_state: none`. The adoption decision adds no acceptance evidence.
 
 ## Where to start
 
-**Review M11 → M12 → M13 first.** Find a change that matters, make the
+**Implement M11 → M12 → M13 first.** Find a change that matters, make the
 actual call observable, then generate a test that would catch the defect.
 In parallel, review evidence separately for [0050 · generated dependencies][50],
 [0051 · SpecificationTrace][51] and [0052 · Player.resume()][52].
 All three are canonical and `outlined` at this writing. Keep their existing
 criteria, findings and lifecycle decisions intact.
 
-| Draft | Question to answer | Canonical parent |
+| Canonical node | Question to answer | Canonical parent |
 | --- | --- | --- |
 | [0057 · M11 Semantic Diff][57] | Which behavior would become acceptable? | [0030 · Criterion mapping][30] |
 | [0058 · M12 SwiftProof Developer Experience][58] | Can I declare a rule once and inspect what the receiver got? | [0050 · Generated dependencies][50] |
@@ -37,9 +41,9 @@ criteria, findings and lifecycle decisions intact.
 | [0062 · M16 SwiftProof SDK][62] | Can another developer reproduce the failure in their own project? | [0034 · SDK readiness][34] |
 
 In the [SpecSpace preview](../../../Tools/README-roadmap.md), follow each
-parent to its draft. In YAML, `refines` points back to that parent.
+parent to its milestone. In YAML, `refines` points back to that parent.
 Only M13 `depends_on` M12 because its generated cases consume the typed
-addresses. The review order above is a priority. A `relates_to` edge
+addresses. The implementation order above is a priority. A `relates_to` edge
 offers context, for example M11's playback example in 0052. It triggers
 no automatic invalidation or lifecycle change.
 
@@ -248,11 +252,11 @@ engine is optional. Local reports remain `provider_reported` with
 [50]: ../../specs/nodes/SPECLINK-SPEC-0050.yaml
 [51]: ../../specs/nodes/SPECLINK-SPEC-0051.yaml
 [52]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
-[57]: ../drafts/0017/SPECLINK-SPEC-0057.yaml
-[58]: ../drafts/0017/SPECLINK-SPEC-0058.yaml
-[59]: ../drafts/0017/SPECLINK-SPEC-0059.yaml
-[60]: ../drafts/0017/SPECLINK-SPEC-0060.yaml
-[61]: ../drafts/0017/SPECLINK-SPEC-0061.yaml
-[62]: ../drafts/0017/SPECLINK-SPEC-0062.yaml
+[57]: ../../specs/nodes/SPECLINK-SPEC-0057.yaml
+[58]: ../../specs/nodes/SPECLINK-SPEC-0058.yaml
+[59]: ../../specs/nodes/SPECLINK-SPEC-0059.yaml
+[60]: ../../specs/nodes/SPECLINK-SPEC-0060.yaml
+[61]: ../../specs/nodes/SPECLINK-SPEC-0061.yaml
+[62]: ../../specs/nodes/SPECLINK-SPEC-0062.yaml
 [levels]: https://github.com/0al-spec/FeaturePassport/blob/d41deca2cd548d21a8599fd6532dac493697b10e/docs/proposals/0001_feature_runtime_evidence_layer.md
 [signals]: https://github.com/0al-spec/FeaturePassport/blob/d41deca2cd548d21a8599fd6532dac493697b10e/docs/contracts/linked-delivery-signals-v1.md

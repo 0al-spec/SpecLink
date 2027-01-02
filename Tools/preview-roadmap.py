@@ -80,30 +80,38 @@ def read_canonical(workspace):
     return roots[0], nodes, sources, originals
 
 
-def add_milestones(workspace, nodes, sources):
+def check_milestones(workspace, nodes):
     directory = workspace / "docs/drafts/0017"
     milestones = {f"SPECLINK-SPEC-{n:04d}": f"M{i}" for i, n in enumerate(range(57, 63), start=11)}
-    if nodes.keys() & milestones.keys():
-        raise ValueError("M11–M16 would shadow canonical nodes")
+    missing = milestones.keys() - nodes.keys()
+    if missing:
+        raise ValueError(f"Incomplete M11–M16 adoption. Missing canonical IDs: {sorted(missing)}")
     files = set(directory.glob("*.yaml")) | set(directory.glob("*.yml"))
     if files != {directory / f"{key}.yaml" for key in milestones}:
         raise ValueError("Expected exactly the six M11–M16 drafts in docs/drafts/0017")
+    archives = {}
     for key, label in milestones.items():
-        node, source = read_candidate(workspace, directory / f"{key}.yaml")
+        draft, source = read_candidate(workspace, directory / f"{key}.yaml")
         if (
-            node.get("gate_state", "none") != "none"
-            or node.get("admission", "not_evaluated") != "not_evaluated"
-            or node.get("evidence_claims")
+            draft.get("gate_state", "none") != "none"
+            or draft.get("admission", "not_evaluated") != "not_evaluated"
+            or draft.get("evidence_claims")
         ):
-            raise ValueError(f"Unexpected gate or admission on {key}")
-        if not all(isinstance(node.get(r), list) for r in ("refines", "depends_on", "relates_to")):
+            raise ValueError(f"Unexpected gate or admission on archived {key}")
+        if not all(isinstance(draft.get(r), list) for r in ("refines", "depends_on", "relates_to")):
             raise ValueError(f"Expected explicit roadmap edges on {key}")
-        prefix = f"{label} · "
-        if not isinstance(node.get("title"), str) or not node["title"].startswith(prefix):
+        if not isinstance(draft.get("title"), str) or not draft["title"].startswith(f"{label} · "):
             raise ValueError(f"Expected {label} on {key}")
-        source.update(title=node["title"], status=node["status"], draft_status=node["draft_status"])
-        node["title"] = prefix + "Draft · " + node["title"].removeprefix(prefix)
-        nodes[key], sources[key] = node, source
+        node = nodes[key]
+        if "draft_status" in node or not node.get("status") or node["status"] == "idea":
+            raise ValueError(f"Expected an adopted milestone at {key}")
+        # Compare ordered criteria and the entire native specification, including every BDD step.
+        for field in ("id", "kind", "title", "inputs", "refines", "depends_on", "relates_to",
+                      "acceptance", "specification"):
+            if field not in draft or node.get(field) != draft[field]:
+                raise ValueError(f"{key}: {field} differs from the 0017 draft")
+        archives[key] = source
+    return archives
 
 
 def check_graph(root, nodes):
@@ -175,10 +183,9 @@ def build(sg, preview, *, draft=False, m11_m16=False):
         root, nodes, sources = read_drafts()
     else:
         root, nodes, sources, originals = read_canonical(WORKSPACE)
-        if m11_m16:
-            check_graph(root, nodes)
-            add_milestones(WORKSPACE, nodes, sources)
     check_graph(root, nodes)
+    if m11_m16:
+        archives = check_milestones(WORKSPACE, nodes)
     if draft:
         review = annotate_review(nodes, sources, sg)
     directory = preview / "specs/nodes"
@@ -232,7 +239,7 @@ def build(sg, preview, *, draft=False, m11_m16=False):
         "--target-spec-ids",
         root,
         "--operator-intent",
-        "Inspect the SpecLink roadmap draft only." if draft or m11_m16 else "Inspect the SpecLink roadmap.",
+        "Inspect the SpecLink roadmap draft only." if draft else "Inspect the SpecLink roadmap.",
     )
     delta = json.loads((preview / "runs/implementation_delta_snapshot.json").read_text())
     if delta["validation_findings"] or set(delta["target"]["resolved_target_spec_ids"]) != set(nodes):
@@ -240,7 +247,7 @@ def build(sg, preview, *, draft=False, m11_m16=False):
     run("supervisor.py", "--build-implementation-work-index")
     summary = dict(
         root=root,
-        canonical=not (draft or m11_m16),
+        canonical=not draft,
         nodes=len(nodes),
         scenarios=len(scenarios),
         criteria=sum(len(n["acceptance"]) for n in nodes.values()),
@@ -251,6 +258,8 @@ def build(sg, preview, *, draft=False, m11_m16=False):
     manifest = dict(summary, sources=sources)
     if draft:
         manifest["review"] = review
+    if m11_m16:
+        manifest["adoption_0017_sources"] = archives
     (preview / "roadmap.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return summary
 
@@ -259,7 +268,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--draft", action="store_true", help="Project the historical drafts and Core review")
-    mode.add_argument("--m11-m16", action="store_true", help="Overlay six 0017 drafts on the canonical graph")
+    mode.add_argument("--m11-m16", action="store_true", help="Check canonical M11–M16 against the 0017 drafts")
     parser.add_argument("specgraph", type=Path, help="Trusted SpecGraph checkout")
     parser.add_argument("destination", type=Path, help="New preview directory outside the project workspace")
     args = parser.parse_args()

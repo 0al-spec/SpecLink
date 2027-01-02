@@ -9,6 +9,21 @@ import subprocess
 
 WORKFLOW = ".github/workflows/swift.yml"
 MAIN = {"catalog", "static-binding", "binding-receipts"}
+FAST = {"binding-receipts", "resume-priority"}
+PLAYER_NODE = ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"
+PROOF_INPUTS = {
+    "Developer", "Plugins/GenerateSpecCatalog", "Plugins/GenerateSpecScenarios",
+    "Sources/SwiftProofBindings", "Sources/ScenarioProjection",
+    "Sources/CatalogModel", "Sources/OutcomeCommand",
+}
+RESUME_INPUTS = {
+    "Experiments/ResumePriority", "Experiments/PlayerResume/Sources/PlayerResume",
+    "Experiments/PlayerResume/Tests/PlayerResumeTests", "Experiments/PlayerResume/passport.json",
+    "Experiments/PlayerResume/pilot.py", "Experiments/PlayerResume/collect.py",
+    "Experiments/PlayerResume/passport.py", PLAYER_NODE,
+    "Experiments/OutcomeHistory/export.py", "Experiments/OutcomeHistory/history.py",
+    "Experiments/OutcomeHistory/sources.py",
+}
 # Keys are the exact Actions job names, both for the matrix and for reuse.
 CLIENTS = {
     "client-dispatch": {"Examples/Dispatch"},
@@ -23,8 +38,23 @@ CLIENTS = {
     "client-flow": {
         "Examples/RouteObservation", "Examples/BoundDispatch", "Examples/Dispatch", "Developer", "Tools/check-flow.py",
     },
+    "client-parcel-proof": PROOF_INPUTS | {
+        "Examples/ParcelProof", "Tools/check-parcel-proof.py", "Tools/parcel_setup.py", "Tools/prepare.sh",
+        "Examples/Dispatch/passport.json", "Examples/Dispatch/plan.json", "Examples/Dispatch/mapping.json",
+        "Sources/ParcelProofGenerator", "Sources/SpecLink", "Sources/SpecLinkMacros",
+        "Sources/SpecIndex", "Sources/SpecEvidence", "Sources/SpecCatalog", "Sources/SpecTesting",
+        ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0050.yaml",
+    },
+    "client-generated-player-tests": PROOF_INPUTS | {
+        "Experiments/GeneratedPlayerTests", PLAYER_NODE, ".specgraph-workspace/specgraph.project.yaml",
+        ".specgraph-workspace/docs/reviews/player-resume-pilot.md",
+        "Examples/PlayerResume/SpecScenarios.json", "Examples/PlayerResume/scenarios.json",
+        "Experiments/PlayerResume/passport.json", "Experiments/PlayerResume/pilot.py",
+        "Experiments/OutcomeGeneration/Sources/Demo/Video.swift",
+        "Experiments/OutcomeGeneration/bindings.json", "Experiments/OutcomeGeneration/contracts.json",
+    },
 }
-ALL = MAIN | CLIENTS.keys()
+ALL = MAIN | FAST | CLIENTS.keys()
 # Experiments/ArchitectureBinding/README.md contains pins checked by XCTest.
 READMES = {
     "README.md", "SpecLink-API.md", "Developer/README.md",
@@ -61,6 +91,10 @@ def changes(old, new, *options, readers=None):
     return paths
 
 
+def touches(path, roots):
+    return any(path == root or path.startswith(root + "/") for root in roots)
+
+
 def required(paths, pr, readers=()):
     if not paths:
         return set()
@@ -73,13 +107,15 @@ def required(paths, pr, readers=()):
             if path.startswith(("Sources/Catalog", "Sources/Spec")):
                 jobs.update({"client-developer-install", "client-macro-trial", "client-flow"})
             for client, roots in CLIENTS.items():
-                if any(path == root or path.startswith(root + "/") for root in roots):
+                if touches(path, roots):
                     jobs.add(client)
     for path in paths:
         if (path.startswith(("Experiments/SymbolBindings/", "Experiments/OutcomeHistory/",
                              "Experiments/PlayerResume/"))
-                or path == ".specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml"):
+                or path == PLAYER_NODE):
             jobs.add("binding-receipts")
+        if pr and touches(path, RESUME_INPUTS):
+            jobs.add("resume-priority")
         if pr and (path.startswith(("Experiments/ArchitectureBinding/", "Sources/CatalogModel/"))
                    or path in ("Tools/prepare.sh", "Tools/check-preparation.sh")
                    or re.fullmatch(r"Tools/[^/]+-architecture-[^/]+\.py", path)
@@ -161,7 +197,7 @@ def plan(event, checkout):
     if pr["draft"] is True or not tip:
         print("Swift checks deferred until ready for review." if pr["draft"] else
               "Swift checks deferred to the stack tip.")
-        return jobs & {"binding-receipts"}, base
+        return jobs & FAST, base
     if stack is not None or event["action"] != "synchronize" or changes(event["before"], head):
         print("Checking the full code change against the base.")
         return jobs, base
@@ -194,7 +230,7 @@ def outputs(selected):
     clients = sorted(selected.intersection(CLIENTS))
     return {
         "clients": json.dumps(clients),
-        **{job: str(job in selected).lower() for job in sorted(MAIN)},
+        **{job: str(job in selected).lower() for job in sorted(MAIN | FAST)},
     }
 
 

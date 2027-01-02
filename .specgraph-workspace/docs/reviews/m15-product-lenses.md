@@ -64,7 +64,7 @@ Private inputs are retained locally for at most one day.
 The digests cannot reconstruct the run. A fresh collection produces its own evidence.
 
 [61]: ../../specs/nodes/SPECLINK-SPEC-0061.yaml
-[52]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
 [guide]: ../../../Experiments/DeliveryLevels/Lenses.md
 [tests]: ../../../Experiments/DeliveryLevels/Tests/DeliveryLevelsTests/LensTests.swift
 [source]: https://github.com/0al-spec/SpecLink/tree/80be0e9385e41993bf68203cf7763a2371cf0281/Experiments/DeliveryLevels

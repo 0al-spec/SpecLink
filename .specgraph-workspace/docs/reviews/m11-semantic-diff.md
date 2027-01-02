@@ -99,7 +99,7 @@ attempts and explicit controls. It cannot establish general equivalence or
 what a viewer perceived. Findings remain `provider_reported` with
 `bdd_verdict` and `admission` at `not_evaluated`.
 
-[52]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
 [57]: ../../specs/nodes/SPECLINK-SPEC-0057.yaml
 [17]: ../proposals/0017-swiftproof-roadmap.md
 [live]: ../../../Experiments/OutcomeGeneration/README.md#check-live-playback

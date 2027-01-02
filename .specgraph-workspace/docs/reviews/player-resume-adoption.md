@@ -61,4 +61,4 @@ policy and grants no release approval. Local findings stay
 
 [proposal]: https://github.com/0al-spec/SpecLink/blob/5353c838c10d0da97686b4df0875754c5ec2e892/.specgraph-workspace/docs/proposals/0012-player-resume.md
 [draft]: https://github.com/0al-spec/SpecLink/blob/5353c838c10d0da97686b4df0875754c5ec2e892/.specgraph-workspace/docs/drafts/0012/SPECLINK-SPEC-0052.yaml
-[node]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
+[node]: https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml

@@ -32,7 +32,7 @@ return. A trusted local sensor assigns the attempt and order.
 | Valid ticket, lost first reading | admit → admit | missing → open | unknown |
 
 [M10](../../specs/nodes/SPECLINK-SPEC-0050.yaml) motivates the independent
-transfer control. [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml) supplies
+transfer control. [0052](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) supplies
 the precedent for a first effect that a later match cannot repair. This
 experiment checks one Swift model. The [TicketGate passport](../../../Experiments/TicketGate/passport.json)
 points to a separate implementation. No result establishes full

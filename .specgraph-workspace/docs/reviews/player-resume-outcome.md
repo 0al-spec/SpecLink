@@ -8,7 +8,7 @@ Of 20 player launches per run, 19 reached `play` and 18 had an observed first fr
 The [original pilot](player-resume-pilot.md) in [#75](https://github.com/0al-spec/SpecLink/pull/75) used draft SHA-256
 `c392903558d408269866bc6bd5f5114904af391a56603b0842733d5d9c715664`.
 After [#76](https://github.com/0al-spec/SpecLink/pull/76), two format 2 runs bound
-`player.resume.preserves-position` to [0052](../../specs/nodes/SPECLINK-SPEC-0052.yaml) at `/acceptance/0`,
+`player.resume.preserves-position` to [0052](https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml) at `/acceptance/0`,
 SHA-256 `2368547b39286ebc76192e7eb1b3f82c74358ac145f50e72316cf6b8918033bb`.
 
 | Control | What the first frame established |

@@ -251,7 +251,7 @@ engine is optional. Local reports remain `provider_reported` with
 [34]: ../../specs/nodes/SPECLINK-SPEC-0034.yaml
 [50]: ../../specs/nodes/SPECLINK-SPEC-0050.yaml
 [51]: ../../specs/nodes/SPECLINK-SPEC-0051.yaml
-[52]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
 [57]: ../../specs/nodes/SPECLINK-SPEC-0057.yaml
 [58]: ../../specs/nodes/SPECLINK-SPEC-0058.yaml
 [59]: ../../specs/nodes/SPECLINK-SPEC-0059.yaml

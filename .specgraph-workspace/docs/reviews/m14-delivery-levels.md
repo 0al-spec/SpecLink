@@ -84,6 +84,6 @@ tests, production coverage and [admission][33] at `not_evaluated`.
 [source]: https://github.com/0al-spec/SpecLink/tree/4deab182e82dffffd1e31e188ca41b5160dbe2be/Experiments/DeliveryLevels
 [passport]: ../../../Experiments/PlayerResume/passport.json
 [policy]: ../../../Experiments/DeliveryLevels/policy.json
-[52]: ../../specs/nodes/SPECLINK-SPEC-0052.yaml
+[52]: https://github.com/0al-spec/SpecLink/blob/3279a9a0637d50f0dbb1f3e3d24fe4b4ce3cfba8/.specgraph-workspace/specs/nodes/SPECLINK-SPEC-0052.yaml
 [60]: ../../specs/nodes/SPECLINK-SPEC-0060.yaml
 [33]: ../../specs/nodes/SPECLINK-SPEC-0033.yaml

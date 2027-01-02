@@ -43,6 +43,8 @@ revision is the full `sha256:` content digest of Label.swift. It identifies loca
 The value type `Service` occurs twice. A consumer address carries a different
 stage parameter from the choice address. The negative compilation checks swap them,
 omit the reader, attempt to write through it and attempt to access it outside binding.
+Against the built `ParcelKit` module, `swiftc -typecheck` must accept a valid read
+and reject all five examples at the expected lines with the specified diagnostics.
 
 `spec-proof verify` checks the staged index snapshot, including which test has
 `@Test(.verifies(DispatchSpec.priorityMark))`. The driver takes a fresh snapshot
@@ -73,7 +75,9 @@ UUIDs stay in private per-run files. Cross-build comparisons use stage names,
 losses, observed codes, findings and application effects.
 
 `report.json` includes the real product and composition hashes of the local and
-remote reader builds. Only the default provider selection changes in Run.swift.
+remote reader builds. For split Linux builds it records separate digests for
+`ParcelChecks-test-runner` (`runner`) and `ParcelChecks.so` (`artifact`).
+Only the default provider selection changes in Run.swift.
 Both builds retain the same rule and generated call. Seven cases in three modes
 cover priority, ordinary, remote cache, two pieces, substitution, changed mark and
 refusal. A separate disposable predicate fault selects standard for two pieces.

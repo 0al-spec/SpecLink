@@ -1,0 +1,71 @@
+id: SPECLINK-SPEC-0063
+title: Check the request and presentation bindings for Player.resume() before playback
+kind: spec
+created_at: '2027-01-02T11:11:29Z'
+updated_at: '2027-01-02T11:17:47Z'
+status: idea
+draft_status: pre_canonical
+depends_on: []
+relates_to:
+- SPECLINK-SPEC-0052
+refines: []
+inputs:
+- docs/proposals/0018-player-ontology-bindings.md
+acceptance:
+- Start from two independently reviewed uses at the pinned 0052 criterion, passport and Swift site. Resolve
+  each adapter declaration against fresh normalized playback IR from the same pinned ontologyc revision
+  as the SwiftPM plugin before running Current. Check the intended relation, subject, action, object,
+  required fields and reference targets.
+- Compile the Swift role projections. Distinguish a type error from a valid relation used in the wrong
+  place. Keep declaration checks, compiler results and observed outcomes separately inspectable.
+- Account for both uses even with no bindings. Locate each gap or conflict, show expected and observed
+  values when available and suggest a repair. Report needs_rework for gaps, invalid bindings or unresolved
+  checks. Identify missing or stale inputs without attributing an adapter defect to them.
+- Compare the first presentation slot with an independent expectation for the requested video and session.
+  Treat the session ID as returned data and both subject handles as local. Preserve the verdict for each
+  attempt regardless of binding coverage or successful command transfer.
+specification:
+  objective: Let an agent locate a wrong Player binding and see what still requires a playback observation.
+  scope:
+    in:
+    - Two uses at ResumePosition.perform in the Swift 6.4+ Player example and its local model.
+    out:
+    - A mandatory application protocol, a one-to-one type mapping, token savings and release admission.
+  bdd_scenarios:
+  - id: SPECLINK-BINDINGS-0063-RELATION
+    scenario: Use an existing relation for the wrong purpose
+    steps:
+    - Given a checked request and a checked presentation at the same site
+    - When the request declares playback:FramePresentation with type-correct presentation roles
+    - Then identify the request location and suggest playback:VideoResumption
+    - And report required=2 matched=1 invalid=1 and needs_rework even if the adapter type-checks
+  - id: SPECLINK-BINDINGS-0063-ROLE
+    scenario: Supply a reference of the wrong kind
+    steps:
+    - Given the resume action requires a session reference
+    - When the adapter supplies Ref<Video, String> instead of Ref<Session, String>
+    - Then reject the projection at compile time and identify the session field
+    - And a relation marker alone cannot establish that the field is bound
+  - id: SPECLINK-BINDINGS-0063-INVENTORY
+    scenario: Omit the observation binding
+    steps:
+    - Given the reviewed inventory requires both uses
+    - When the observation declaration is missing and the request is repeated
+    - Then identify the duplicate request and missing presentation with required=2 invalid=1 gaps=1
+    - And removing both methods from a readable bridge leaves matched=0 gaps=2
+  - id: SPECLINK-BINDINGS-0063-INPUT
+    scenario: Distinguish an unknown name from unavailable evidence
+    steps:
+    - Given current normalized IR for the pinned package
+    - When the declaration names an absent term or an absent relation
+    - Then identify the name and its role or relation address for correction
+    - And with missing or stale IR report matched=0 unresolved=2 and identify the input to restore
+  - id: SPECLINK-BINDINGS-0063-FIRST
+    scenario: Show a different video of the same type
+    steps:
+    - Given both bindings check and compile and the API supplies 42000 ms with no known position
+    - When the first frame shows a different video at 42000 ms
+    - Then the outcome is violated even if a matching frame follows
+    - And a missing first observation remains unknown even after a later match
+    - And the numeric comparator accepts offsets of plus or minus 500 ms and rejects 501 ms either way
+    - And a known zero for this video and session changes the expected position to zero
